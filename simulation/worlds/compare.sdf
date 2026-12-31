@@ -1,0 +1,119 @@
+<?xml version="1.0" ?>
+<!--
+  Side-by-side world: two drones inspect two identical towers at once.
+    drone_rule  (lane y=-6)  = hard-rules decision engine  (RED nose)
+    drone_ai    (lane y=+6)  = AI brain / Jev              (BLUE nose)
+  Both face the same borderline anomaly; the demo shows them diverge.
+  Self-contained (no Fuel). Each drone: VelocityControl + PosePublisher, gravity off.
+-->
+<sdf version="1.9">
+  <world name="compare">
+
+    <gui fullscreen="1">
+      <plugin filename="MinimalScene" name="3D View">
+        <gz-gui>
+          <property type="bool" key="showTitleBar">false</property>
+          <property type="string" key="state">docked</property>
+        </gz-gui>
+        <engine>ogre2</engine>
+        <scene>scene</scene>
+        <ambient_light>0.5 0.5 0.5</ambient_light>
+        <background_color>0.7 0.8 0.9</background_color>
+        <camera_pose>-13 0 15 0 0.27 0</camera_pose>
+      </plugin>
+      <plugin filename="GzSceneManager" name="Scene Manager">
+        <gz-gui><property key="showTitleBar" type="bool">false</property>
+          <property key="state" type="string">floating</property>
+          <property key="width" type="double">5</property><property key="height" type="double">5</property>
+          <property key="z" type="double">0</property></gz-gui>
+      </plugin>
+      <plugin filename="InteractiveViewControl" name="Interactive view control">
+        <gz-gui><property key="showTitleBar" type="bool">false</property>
+          <property key="state" type="string">floating</property>
+          <property key="width" type="double">5</property><property key="height" type="double">5</property>
+          <property key="z" type="double">0</property></gz-gui>
+      </plugin>
+    </gui>
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.004</max_step_size><real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"></plugin>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"></plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"></plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows><pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse><specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision"><geometry><plane><normal>0 0 1</normal><size>200 200</size></plane></geometry></collision>
+        <visual name="visual"><geometry><plane><normal>0 0 1</normal><size>200 200</size></plane></geometry>
+          <material><ambient>0.3 0.35 0.3 1</ambient><diffuse>0.3 0.4 0.3 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Two identical towers, one per lane. -->
+    <model name="tower_rule">
+      <static>true</static><pose>15 -6 10 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><cylinder><radius>1.0</radius><length>20</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>1.0</radius><length>20</length></cylinder></geometry>
+          <material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.7 0.7 0.75 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="tower_ai">
+      <static>true</static><pose>15 6 10 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><cylinder><radius>1.0</radius><length>20</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>1.0</radius><length>20</length></cylinder></geometry>
+          <material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.7 0.7 0.75 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- drone_rule: hard-rules engine, RED nose. -->
+    <model name="drone_rule">
+      <pose>0 -6 2 0 0 0</pose>
+      <link name="base_link">
+        <gravity>false</gravity>
+        <inertial><mass>1.5</mass><inertia><ixx>0.03</ixx><iyy>0.03</iyy><izz>0.05</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <collision name="c"><geometry><box><size>1.0 1.0 0.3</size></box></geometry></collision>
+        <visual name="body"><geometry><box><size>1.0 1.0 0.3</size></box></geometry>
+          <material><ambient>0.15 0.1 0.1 1</ambient><diffuse>0.2 0.12 0.12 1</diffuse></material></visual>
+        <visual name="nose"><pose>0.55 0 0 0 0 0</pose><geometry><box><size>0.3 0.3 0.25</size></box></geometry>
+          <material><ambient>0.9 0.1 0.1 1</ambient><diffuse>1.0 0.1 0.1 1</diffuse></material></visual>
+      </link>
+      <plugin filename="gz-sim-velocity-control-system" name="gz::sim::systems::VelocityControl"></plugin>
+      <plugin filename="gz-sim-pose-publisher-system" name="gz::sim::systems::PosePublisher">
+        <publish_link_pose>false</publish_link_pose><publish_model_pose>true</publish_model_pose>
+        <use_pose_vector_msg>false</use_pose_vector_msg><update_frequency>50</update_frequency>
+      </plugin>
+    </model>
+
+    <!-- drone_ai: AI brain / Jev, BLUE nose. -->
+    <model name="drone_ai">
+      <pose>0 6 2 0 0 0</pose>
+      <link name="base_link">
+        <gravity>false</gravity>
+        <inertial><mass>1.5</mass><inertia><ixx>0.03</ixx><iyy>0.03</iyy><izz>0.05</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <collision name="c"><geometry><box><size>1.0 1.0 0.3</size></box></geometry></collision>
+        <visual name="body"><geometry><box><size>1.0 1.0 0.3</size></box></geometry>
+          <material><ambient>0.1 0.1 0.16 1</ambient><diffuse>0.12 0.12 0.22 1</diffuse></material></visual>
+        <visual name="nose"><pose>0.55 0 0 0 0 0</pose><geometry><box><size>0.3 0.3 0.25</size></box></geometry>
+          <material><ambient>0.1 0.3 0.9 1</ambient><diffuse>0.1 0.4 1.0 1</diffuse></material></visual>
+      </link>
+      <plugin filename="gz-sim-velocity-control-system" name="gz::sim::systems::VelocityControl"></plugin>
+      <plugin filename="gz-sim-pose-publisher-system" name="gz::sim::systems::PosePublisher">
+        <publish_link_pose>false</publish_link_pose><publish_model_pose>true</publish_model_pose>
+        <use_pose_vector_msg>false</use_pose_vector_msg><update_frequency>50</update_frequency>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>
