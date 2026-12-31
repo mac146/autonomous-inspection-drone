@@ -124,12 +124,15 @@ PX4 SITL (optional flight dynamics) is in `simulation/setup/02_build_px4_gazebo.
 
 ## 4. Check real drone photos for blade damage
 
+On Windows, drag a folder of photos onto **`check_photos.bat`**. The report opens by itself and is
+saved next to the folder, as `<folder>_report`. Or, from the Ubuntu shell:
+
 ```bash
 bash simulation/setup/04_blade_detector_data.sh --network-only   # once, 14 MB
 python3 perception/inspect_photos.py MY_PHOTOS --out report       # then open report/index.html
 ```
 
-Run it in the Ubuntu shell (it needs OpenCV); about half a second per photo, no GPU. In tests
+About half a second per photo, no GPU. In tests
 on real photos it found about three of four defects, so **"nothing found" does not mean a
 blade is healthy**. Results and limits are in [RESEARCH.md](RESEARCH.md) section 6.
 

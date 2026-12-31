@@ -183,7 +183,7 @@ class Cockpit:
         with self.lock:
             if not ok:
                 self.pilot.mode, self.pilot.auto = "LANDED", None
-                self._event("warning", "PX4 refused to start the motors: see ~/sim/px4_7.log")
+                self._event("warning", f"PX4 refused to start the motors: see {self.px4.log.name}")
             self.arming = False
 
     def draw_loop(self):
@@ -322,7 +322,7 @@ def stop_gazebo(proc):
             pass
 
 
-def start_px4(choice, wind):
+def start_px4(choice, wind, port):
     """Start PX4, or return None to use the simple drone."""
     if choice == "simple":
         return None
@@ -336,10 +336,11 @@ def start_px4(choice, wind):
             sys.exit(f"{missing}. Run simulation/setup/03_install_px4.sh first.")
         print(f"Using the simple drone ({missing}; see simulation/setup/03_install_px4.sh).")
         return None
-    link = Px4Link(wind=(-0.8 * wind, 0.6 * wind))     # a diagonal headwind
+    # Each cockpit port gets its own PX4 slot, so two can run side by side.
+    link = Px4Link(instance=(port - 8765) % 10, wind=(-0.8 * wind, 0.6 * wind))     # a diagonal headwind
     if not link.wait_ready():
         link.close()
-        sys.exit("PX4 did not start. Details: ~/sim/px4_7.log")
+        sys.exit(f"PX4 did not start. Details: {link.log.name}")
     return link
 
 
@@ -371,7 +372,7 @@ def main():
     px4 = None
     gazebo = start_gazebo(build_world(default_site()))
     try:
-        px4 = start_px4(args.flight, args.wind)
+        px4 = start_px4(args.flight, args.wind, args.port)
         cockpit.use_px4(px4)
         threading.Thread(target=web.serve_forever, daemon=True).start()
         threading.Thread(target=cockpit.control_loop, daemon=True).start()
