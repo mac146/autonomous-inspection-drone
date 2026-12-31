@@ -170,6 +170,7 @@ class Cockpit:
                     threading.Thread(target=self._arm, daemon=True).start()
                 link.set_velocity(0, 0, 0)
                 return
+            self.pilot.wind_now, self.pilot.on_ground = link.wind_estimate, link.on_ground
             _, _, _, turn = self.pilot.step(dt, now, *self.pose, self.detections, self.frame_id)
             link.set_velocity(*self.pilot.vel, turn)
             if self.pilot.mode == "LANDED" and link.armed and now - self.land_at > 1.0:

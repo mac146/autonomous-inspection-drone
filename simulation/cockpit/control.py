@@ -30,7 +30,12 @@ STANDOFF, CLOSE_UP = 5.0, 3.0     # camera-side distance from the tower surface
 SCAN_BOTTOM, SCAN_TOP, SCAN_SPEED = 3.0, 14.0, 2.0
 DWELL_S, RELOOK_S = 2.5, 1.0
 CONFIRM_FRAMES = 3
-MAX_WIND = 10.0                   # m/s. On PX4, 8 is flown safely and 12 blows the drone away
+REACHED_M = 0.8                   # gusts make a tighter tolerance unreachable
+# Measured on PX4: this drone cannot fly faster than about 9.5 m/s through the air.
+MAX_WIND = 6.0                    # m/s, average at takeoff
+WIND_GO_HOME, WIND_LAND = 7.5, 9.5
+MAX_AIRSPEED = 7.5                # the rest is margin for gusts
+WIND_SMOOTH_S = 1.5
 BLOWN_AWAY_M = 2.0                # this far outside the fence: land at once
 SAME_DEFECT_M = 1.5
 
@@ -118,7 +123,8 @@ class Autopilot:
         self.engine, self.turbines, self.on_event = engine, turbines, on_event
         self.safety = SafetyPolicy()
         self.i = 0
-        self.phase = "APPROACH"      # APPROACH | SCAN | RELOOK | DWELL | HOME
+        self.phase = "CLIMB"         # CLIMB | APPROACH | SCAN | RELOOK | DWELL | HOME
+        self.pad = None              # where the climb started
         self.timer = 0.0
         self.seen = 0
         self.last_frame = -1
@@ -196,9 +202,16 @@ class Autopilot:
         new_frame = frame_id != self.last_frame
         self.last_frame = frame_id
 
+        if self.phase == "CLIMB":        # straight up first; PX4 will not lift off sideways
+            if self.pad is None:
+                self.pad = (pos[0], pos[1], max(SCAN_BOTTOM, pos[2]))
+            if pos[2] < SCAN_BOTTOM - 0.5:
+                return self.pad, MAX_CLIMB
+            self.phase = "APPROACH"
+
         if self.phase == "APPROACH":
             target = (column, t.y, SCAN_BOTTOM)
-            if math.dist(pos, target) < 0.4:
+            if math.dist(pos, target) < REACHED_M:
                 self.phase = "SCAN"
                 self.on_event("info", f"Inspecting {t.id}")
             return target, MAX_SPEED
@@ -211,13 +224,13 @@ class Autopilot:
                     self.focus = found
                     self._apply(self._decide(pos, battery))
                     return pos, SCAN_SPEED
-            if pos[2] >= SCAN_TOP - 0.2:
+            if pos[2] >= SCAN_TOP - 0.5:
                 self._next_turbine()
                 return pos, SCAN_SPEED
             return (column, t.y, SCAN_TOP), SCAN_SPEED
 
         target = (close, t.y, clamp(self.focus[0], SCAN_BOTTOM - 1, SCAN_TOP))
-        if math.dist(pos, target) < 0.4:
+        if math.dist(pos, target) < REACHED_M:
             self.timer += dt
         if self.phase == "RELOOK" and self.timer >= RELOOK_S:
             again = self._candidate(pos, detections)
@@ -247,7 +260,11 @@ class Pilot:
     def __init__(self, engine, turbines, on_event=lambda kind, text: None):
         self.engine, self.turbines, self.on_event = engine, turbines, on_event
         self.mode = "LANDED"         # LANDED | MANUAL | TAKEOFF | AUTO | HOME | LANDING
-        self.wind = 0.0
+        self.wind = 0.0              # reported before takeoff
+        self.wind_now = (0.0, 0.0)   # the drone's own estimate in flight (x, y)
+        self.on_ground = False       # touchdown sensed by the flight controller
+        self.watch_wind = True
+        self._wind_avg = 0.0
         self.input = (0.0, 0.0, 0.0, 0.0)
         self.input_at = -1e9
         self.energy_wh = BATTERY_WH
@@ -299,12 +316,21 @@ class Pilot:
         elif name == "home" and self.mode != "LANDED":
             self.mode = "HOME"
 
+    def _ground_speed_limit(self, speed, d, dist):
+        """Slow down into the wind so the drone keeps control margin for gusts."""
+        wx, wy = self.wind_now
+        ux, uy = d[0] / dist, d[1] / dist
+        while speed > 1.0 and math.hypot(speed * ux - wx, speed * uy - wy) > MAX_AIRSPEED:
+            speed -= 0.25
+        return speed
+
     def _steer(self, pos, target, speed):
         point = route_around(pos, target, self.turbines)
         d = [point[k] - pos[k] for k in range(3)]
         dist = math.sqrt(sum(c * c for c in d))
         if dist < 1e-6:
             return (0.0, 0.0, 0.0)
+        speed = self._ground_speed_limit(speed, d, dist)
         s = min(speed, 2.0 * dist, math.sqrt(6.0 * dist)) / dist     # brake at 3 m/s^2
         return (d[0] * s, d[1] * s, d[2] * s)
 
@@ -317,6 +343,16 @@ class Pilot:
         if self.mode not in ("LANDED", "LANDING") and outside > BLOWN_AWAY_M:
             self.on_event("warning", "Pushed out of the flight area: landing now")
             self.mode, self.auto = "LANDING", None
+
+        self._wind_avg += ((math.hypot(*self.wind_now) - self._wind_avg)
+                           * min(1.0, dt / WIND_SMOOTH_S))
+        if self.watch_wind and self.mode not in ("LANDED", "LANDING"):
+            if self._wind_avg > WIND_LAND:
+                self.on_event("warning", "Wind is overpowering the drone: landing now")
+                self.mode, self.auto = "LANDING", None
+            elif self._wind_avg > WIND_GO_HOME and self.mode in ("AUTO", "TAKEOFF"):
+                self.on_event("warning", "Wind is getting too strong: returning")
+                self.mode, self.auto = "HOME", None
 
         if self.mode not in ("LANDED", "HOME", "LANDING") and self.battery <= self._critical():
             self.on_event("warning", "Battery critical: returning to base")
@@ -335,8 +371,8 @@ class Pilot:
             if abs(pos[2] - 3.0) < 0.2:
                 self.mode = "MANUAL"
         elif self.mode == "LANDING":
-            want = (0.0, 0.0, -1.0)
-            if pos[2] - PAD[2] < 0.15:
+            want = (0.0, 0.0, -1.5)
+            if pos[2] - PAD[2] < 0.15 or self.on_ground:
                 self.mode = "LANDED"
                 self.on_event("warning", "Landed away from the pad")
         elif self.mode in ("AUTO", "HOME"):
@@ -346,10 +382,12 @@ class Pilot:
                 if target is None:
                     self.mode = "HOME"
             if target is None:
-                near = math.hypot(pos[0] - PAD[0], pos[1] - PAD[1]) < 0.4
+                # Once descending over the pad, do not climb again for a small drift.
+                reach = 0.5 if pos[2] > 2.8 else 1.5
+                near = math.hypot(pos[0] - PAD[0], pos[1] - PAD[1]) < reach
                 target = PAD if near else (PAD[0], PAD[1], clamp(pos[2], 3.0, SCAN_TOP))
                 speed = MAX_CLIMB if near else MAX_SPEED
-                if near and pos[2] - PAD[2] < 0.15:
+                if near and (pos[2] - PAD[2] < 0.15 or self.on_ground):
                     self.mode, self.auto = "LANDED", None
                     self.energy_wh = BATTERY_WH
                     self.on_event("info", "Landed and recharged")

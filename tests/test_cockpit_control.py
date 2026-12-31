@@ -169,6 +169,26 @@ def test_refuses_to_take_off_in_strong_wind():
     assert "wind" in w.events[0][1]
 
 
+def test_rising_wind_sends_it_home_then_down():
+    w = World()
+    w.pilot.command("auto", w.t)
+    for _ in range(200):
+        w.tick()
+    w.pilot.wind_now = (0, 12)
+    for _ in range(6):                    # a short gust
+        w.tick()
+    assert w.pilot.mode == "AUTO"
+    w.pilot.wind_now = (0, 8)
+    for _ in range(120):
+        w.tick()
+    assert w.pilot.mode == "HOME"
+    w.pilot.wind_now = (0, 11)
+    for _ in range(120):
+        w.tick()
+    assert w.pilot.mode in ("LANDING", "LANDED")
+    assert [k for k, _ in w.events].count("warning") >= 2
+
+
 def test_lands_at_once_when_blown_out_of_the_area():
     w = World(pos=(-18, 0, 8))
     w.pilot.mode = "HOME"
@@ -180,3 +200,18 @@ def test_lands_at_once_when_blown_out_of_the_area():
     for _ in range(400):
         w.tick()
     assert w.pilot.mode == "LANDED"
+
+
+def test_flies_slower_into_the_wind():
+    p = World().pilot
+    p.wind_now = (-5, 0)
+    assert p._ground_speed_limit(5.0, (10, 0, 0), 10) <= 2.5      # upwind
+    assert p._ground_speed_limit(5.0, (-10, 0, 0), 10) == 5.0     # downwind
+
+
+def test_autopilot_climbs_before_moving_sideways():
+    w = World()
+    w.pilot.command("auto", w.t)
+    while w.pos[2] < 2:
+        w.tick()
+    assert math.hypot(w.pos[0], w.pos[1]) < 0.1

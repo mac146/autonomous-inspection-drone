@@ -34,12 +34,17 @@ OFFBOARD = 6                       # PX4 custom main mode
 POS_VEL_YAWRATE = 0b0000_0101_1100_0000  # use position, velocity and yaw rate
 LEASH_M = 0.8                      # how far the held point may lead the drone
 SEND_S = 0.05
+# Air drag per unit mass, 1/s: how hard the drone must lean at a given airspeed. Measured
+# for PX4's simulated quadrotor; a real drone needs its own value from a hover test.
+DRAG = 1.03
+WIND_SMOOTH_S = 1.0
 
 
 class Px4Link:
     def __init__(self, instance: int = 7, wind=(0.0, 0.0), params=None, speed: float = 1.0):
-        """`wind` is (forward, left) in m/s, in our frame. `instance` offsets the ports."""
+        """`wind` is the way the air moves, (forward, left) in m/s, in our frame. `instance` offsets the ports."""
         self.lock = threading.Lock()
+        self.wind = wind
         self.wind_speed = round(math.hypot(*wind), 1)
         self.estimate = self.truth = None       # ((x, y, z), yaw)
         self.truth_quat = None                  # (w, x, y, z) in our frame
@@ -51,9 +56,15 @@ class Px4Link:
         self._target = (0.0, 0.0, 0.0, 0.0)
         self._hold = None                       # the point PX4 is asked to be at
         self.pitch = 0.0                        # nose up, radians, as estimated
+        self.wind_estimate = (0.0, 0.0)         # from the drone's own lean and motion
+        self._roll = 0.0
+        self._last_v = None                     # (time, vx, vy) for acceleration
         self._running = True
 
-        self.folder = tempfile.mkdtemp(prefix="px4_")
+        self.folder = tempfile.mkdtemp(
+            prefix="px4_", dir="/dev/shm" if os.path.isdir("/dev/shm") else None)
+        # In memory: PX4 re-saves its settings whenever the simulated wind changes, and on
+        # disk a save can overlap the next change and fail.
         env = dict(os.environ, PX4_SIM_MODEL="sihsim_quadx", PX4_SIM_SPEED_FACTOR=str(speed))
         self.log = open(Path.home() / "sim" / f"px4_{instance}.log", "w")
         self.proc = start_child(
@@ -65,7 +76,6 @@ class Px4Link:
             f"udpin:127.0.0.1:{port}", source_system=245, source_component=190)
         self.truth_link = mavutil.mavlink_connection(f"udpin:127.0.0.1:{19410 + instance}")
         self.params = {
-            "SIH_WIND_N": wind[0], "SIH_WIND_E": -wind[1],
             "COM_RCL_EXCEPT": 4,        # no radio controller needed in offboard mode
             "NAV_RCL_ACT": 0, "NAV_DLL_ACT": 0,
             "COM_OF_LOSS_T": 1.0,       # our program stops talking for 1 s ...
@@ -75,6 +85,11 @@ class Px4Link:
         }
         for loop in (self._read_loop, self._truth_loop, self._send_loop):
             threading.Thread(target=loop, daemon=True).start()
+
+    def set_wind(self, forward, left):
+        """Change the simulated wind, also in flight. PX4 wants where it comes FROM."""
+        self.set_param("SIH_WIND_N", -float(forward))
+        self.set_param("SIH_WIND_E", float(left))
 
     # --- incoming ---
     def _read_loop(self):
@@ -87,10 +102,12 @@ class Px4Link:
             with self.lock:
                 if kind == "ATTITUDE":
                     yaw, self.pitch = -m.yaw, m.pitch
+                    self._roll = m.roll
                 elif kind == "LOCAL_POSITION_NED" and yaw is not None:
                     self.estimate = ((m.x, -m.y, -m.z), yaw)
                     self.velocity = (m.vx, -m.vy, -m.vz)
                     self.estimate_at = time.monotonic()
+                    self._estimate_wind(m.time_boot_ms / 1e3, m.vx, -m.vy, yaw)
                 elif kind == "HEARTBEAT" and m.autopilot == mav.MAV_AUTOPILOT_PX4:
                     self.armed = bool(m.base_mode & mav.MAV_MODE_FLAG_SAFETY_ARMED)
                     self.offboard = (m.custom_mode >> 16) & 0xFF == OFFBOARD
@@ -100,6 +117,27 @@ class Px4Link:
                     self.messages.append(m.text)
                 elif kind == "GPS_GLOBAL_ORIGIN":
                     self._home = (m.latitude / 1e7, m.longitude / 1e7, m.altitude / 1e3)
+
+    def _estimate_wind(self, t, vx, vy, yaw):
+        """Wind = ground velocity minus velocity through the air.
+
+        Leaning pushes the drone sideways. Whatever part of that push does not speed it
+        up must be balancing drag, and drag gives the airspeed.
+        """
+        if self._last_v is None or not self.armed or self.on_ground:
+            self._last_v, self.wind_estimate = (t, vx, vy), (0.0, 0.0)
+            return
+        t0, vx0, vy0 = self._last_v
+        dt = t - t0
+        if dt < 0.1:
+            return
+        self._last_v = (t, vx, vy)
+        ahead, left = -9.81 * math.tan(self.pitch), -9.81 * math.tan(self._roll)
+        co, si = math.cos(yaw), math.sin(yaw)
+        push = (ahead * co - left * si, ahead * si + left * co)
+        raw = (vx - (push[0] - (vx - vx0) / dt) / DRAG, vy - (push[1] - (vy - vy0) / dt) / DRAG)
+        k = min(1.0, dt / WIND_SMOOTH_S)
+        self.wind_estimate = tuple(w + (n - w) * k for w, n in zip(self.wind_estimate, raw))
 
     def _truth_loop(self):
         while self._running:
@@ -176,6 +214,7 @@ class Px4Link:
             if self.link.target_system:
                 for name, value in self.params.items():
                     self.set_param(name, value)
+                self.set_wind(*self.wind)
                 self.command(mav.MAV_CMD_REQUEST_MESSAGE, mav.MAVLINK_MSG_ID_GPS_GLOBAL_ORIGIN)
                 self.command(mav.MAV_CMD_SET_MESSAGE_INTERVAL,
                              mav.MAVLINK_MSG_ID_EXTENDED_SYS_STATE, 200000)
