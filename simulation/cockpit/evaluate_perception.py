@@ -64,9 +64,14 @@ def main():
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--views", type=int, default=120)
     ap.add_argument("--threshold", type=float, default=0.45)
+    ap.add_argument("--detector", choices=["rust", "blade"], default="rust")
     ap.add_argument("--save", action="store_true", help="write config/perception_measured.json")
     ap.add_argument("--images", help="folder for the images it got wrong")
     args = ap.parse_args()
+    detect = detect_corrosion
+    if args.detector == "blade":
+        from perception.blade_detector import BladeDetector
+        detect = BladeDetector()
     rng = random.Random(args.seed)
     site = random_site(rng)
 
@@ -118,7 +123,7 @@ def main():
                     continue
                 rgb = to_rgb(frame["msg"])
             used += 1
-            dets = [d for d in detect_corrosion(rgb, CAM_HFOV) if d.confidence >= args.threshold]
+            dets = [d for d in detect(rgb, CAM_HFOV) if d.confidence >= args.threshold]
             heights = [d.locate(want[2], dist)[0] for d in dets]
             half = dist * math.tan(CAM_HFOV / 2) * CAM_H / CAM_W
             visible = [m for m in t.marks if abs(m.z - want[2]) < half - 0.6 * m.size]
@@ -145,7 +150,7 @@ def main():
     hits = tally["rust"][0] + tally["faint_rust"][0]
     shown = tally["rust"][1] + tally["faint_rust"][1]
     result = {
-        "source": "simulated images", "seed": args.seed, "views": used,
+        "source": "simulated images", "detector": args.detector, "seed": args.seed, "views": used,
         "threshold": args.threshold,
         "recall": round(hits / shown, 3), "recall_95ci": wilson(hits, shown),
         "defects_shown": shown,

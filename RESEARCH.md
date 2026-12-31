@@ -82,7 +82,7 @@ honestly (the PRD's stance).
 | 1. Real quadrotor dynamics | done (`dynamics/quadrotor.py`) |
 | 2. Energy model | done (`dynamics/energy.py`) |
 | 3. Wind-farm mission | done, plus random layouts (`missions/wind_farm.py`) |
-| 4. Realistic perception | **partly done**: a camera detector works in the simulator; no real photos yet |
+| 4. Realistic perception | **done for photos** (section 6); the simulator still uses the simple rust detector |
 | 5. Realistic benchmark | done for the local engines; Jev not run yet |
 
 The camera detector (`perception/camera_detector.py`) found 56 of 56 defects with no false
@@ -97,8 +97,8 @@ on a different site (average precision 0.995 falling to 0.223 in
 
 1. **Run Jev on the random layouts** against `budget_planner`. This answers the project's
    main question, and needs an API key.
-2. **Train and test a detector on real blade photos** (for example the public Blade30 or
-   DTU sets), testing on a site it was not trained on. Feed its error rates into the benchmark.
+2. **Collect photos of healthy blades**, ideally from your own drone and site, then retrain
+   and retest. This is now the detector's main gap.
 3. **Build a larger simulator site where battery really limits the mission.** On the current
    four turbines a close look costs seconds, so energy budgeting has nothing to decide; the
    autopilot therefore passes battery level only.
@@ -125,3 +125,29 @@ strong wind in flight is therefore still unsafe**; only the takeoff check preven
 
 Limits: constant wind with no gusts, a generic small quadrotor, one run per condition, and
 defects "seen" geometrically in these runs rather than by the camera.
+
+## 6. Damage detection on real photos
+
+`perception/train_blade_detector.py` trains on 1,065 labelled blade photos (six defect types,
+CC BY 4.0). A frozen, pretrained MobileNetV2 feeds a small trained network. Scores are on
+photos not used for training; near-copies are kept on one side of the split.
+
+| | defects found | alarms on real damage |
+|---|---|---|
+| New detector, 3 different splits | 73% to 77% | 84% to 88% |
+| Old rust-colour rule, same photos as split 0 | 8% | 35% |
+
+- "Found" means a detection overlaps the labelled defect (IoU at least 0.1). Outlines are
+  rough: only 21% to 24% reach the usual, stricter 0.5.
+- On damage-free areas cut from held-out photos it raised a false alarm on 10% (13 of 128),
+  or 14% where the area had visible texture. It has not been tested on whole healthy blades.
+- About a third of the photos have a near-copy in the set and some are edited. That did not
+  inflate scores: the dataset's own split, which ignores copies, gives 72%.
+- **Do not use it on simulator images:** it raised false alarms on 67% of clean simulated
+  views (31 of 46). The cockpit keeps the rust-colour detector, which only suits the simulator.
+- It says nothing yet about a different wind farm, camera or drone.
+
+With the measured miss rate (27%), `budget_planner` still catches about 0.32 more of the
+high-priority defects than the rules at any false-alarm rate tried (5%, 20%, 40%):
+
+    python run_flight_comparison.py --miss 0.27 --false-alarm 0.2

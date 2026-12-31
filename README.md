@@ -122,6 +122,21 @@ Recording uses a virtual display (Xvfb) + ffmpeg, so it works headless:
 
 PX4 SITL (optional flight dynamics) is in `simulation/setup/02_build_px4_gazebo.sh`.
 
+## 4. Check real drone photos for blade damage
+
+```bash
+bash simulation/setup/04_blade_detector_data.sh --network-only   # once, 14 MB
+python3 perception/inspect_photos.py MY_PHOTOS --out report       # then open report/index.html
+```
+
+Run it in the Ubuntu shell (it needs OpenCV); about half a second per photo, no GPU. In tests
+on real photos it found about three of four defects, so **"nothing found" does not mean a
+blade is healthy**. Results and limits are in [RESEARCH.md](RESEARCH.md) section 6.
+
+Trained on "Multiclass Dataset for Intelligent Detection of Wind Turbine Blade Defects Using
+Drone Imagery" ([doi 10.6084/m9.figshare.30210175](https://doi.org/10.6084/m9.figshare.30210175),
+CC BY 4.0).
+
 ## Layout
 
 ```

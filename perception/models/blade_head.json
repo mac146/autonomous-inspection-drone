@@ -1,0 +1,102 @@
+{
+  "data": "CC BY 4.0, doi 10.6084/m9.figshare.30210175",
+  "saved_model_is_from_split": 0,
+  "splits": [
+    {
+      "photos": 161,
+      "defects": 229,
+      "defects_found": 0.734,
+      "found_with_tight_box": 0.236,
+      "photos_with_a_defect_found": 0.832,
+      "alarms": 252,
+      "alarms_on_real_damage": 0.865,
+      "f1": 0.794,
+      "found_by_class": {
+        "corrosion": "25/32",
+        "crack": "33/34",
+        "craze": "25/34",
+        "hide_craze": "37/55",
+        "surface_injure": "41/64",
+        "thunderstrike": "7/10"
+      }
+    },
+    {
+      "photos": 207,
+      "defects": 323,
+      "defects_found": 0.743,
+      "found_with_tight_box": 0.235,
+      "photos_with_a_defect_found": 0.865,
+      "alarms": 325,
+      "alarms_on_real_damage": 0.843,
+      "f1": 0.79,
+      "found_by_class": {
+        "corrosion": "22/32",
+        "crack": "27/31",
+        "craze": "53/63",
+        "hide_craze": "66/97",
+        "surface_injure": "61/86",
+        "thunderstrike": "11/14"
+      }
+    },
+    {
+      "photos": 160,
+      "defects": 241,
+      "defects_found": 0.768,
+      "found_with_tight_box": 0.212,
+      "photos_with_a_defect_found": 0.887,
+      "alarms": 283,
+      "alarms_on_real_damage": 0.876,
+      "f1": 0.818,
+      "found_by_class": {
+        "corrosion": "34/40",
+        "crack": "34/37",
+        "craze": "39/48",
+        "hide_craze": "35/54",
+        "surface_injure": "31/50",
+        "thunderstrike": "12/12"
+      }
+    }
+  ],
+  "rust_colour_rule_on_split_0": {
+    "photos": 161,
+    "defects": 229,
+    "defects_found": 0.083,
+    "found_with_tight_box": 0.0,
+    "photos_with_a_defect_found": 0.099,
+    "alarms": 168,
+    "alarms_on_real_damage": 0.345,
+    "f1": 0.134,
+    "found_by_class": {
+      "corrosion": "8/32",
+      "crack": "1/34",
+      "craze": "2/34",
+      "hide_craze": "0/55",
+      "surface_injure": "8/64",
+      "thunderstrike": "0/10"
+    }
+  },
+  "official_split_with_copies": {
+    "photos": 161,
+    "defects": 238,
+    "defects_found": 0.718,
+    "found_with_tight_box": 0.273,
+    "photos_with_a_defect_found": 0.87,
+    "alarms": 249,
+    "alarms_on_real_damage": 0.916,
+    "f1": 0.805,
+    "found_by_class": {
+      "corrosion": "30/46",
+      "crack": "25/31",
+      "craze": "26/38",
+      "hide_craze": "39/53",
+      "surface_injure": "34/53",
+      "thunderstrike": "17/17"
+    }
+  },
+  "clean_areas_of_split_0": {
+    "areas": 128,
+    "false_alarm_rate": 0.102,
+    "textured_areas": 90,
+    "false_alarm_rate_textured": 0.144
+  }
+}

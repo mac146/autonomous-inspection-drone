@@ -13,6 +13,7 @@ No winner is asserted; metrics are reported and averaged over seeds.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import random
@@ -72,10 +73,10 @@ def paired_ci(a, b, n=2000):
             round(means[int(0.025 * n)], 3), round(means[int(0.975 * n)], 3))
 
 
-def random_layouts(engines, model):
+def random_layouts(engines, model, noise):
     """Same engines on randomly placed priorities and defects."""
     count = HOSTED_LAYOUTS if len(engines) > 3 else RANDOM_LAYOUTS
-    runs = {name: [run_flight_scenario(eng, random_wind_farm_mission(s), model, seed=s).summary()
+    runs = {name: [run_flight_scenario(eng, random_wind_farm_mission(s), model, seed=s, **noise).summary()
                    for s in range(count)] for name, eng in engines}
     agg = {name: {k: _avg([r.get(k) for r in rs]) for k in KEYS} for name, rs in runs.items()}
     key = "high_priority_caught_rate"
@@ -92,6 +93,12 @@ def print_table(agg, names, lw=38, cw=16):
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description="AI vs rules with real flight energy")
+    ap.add_argument("--miss", type=float, default=0.15, help="share of defects the camera misses")
+    ap.add_argument("--false-alarm", type=float, default=0.10,
+                    help="share of healthy turbines the camera flags")
+    args = ap.parse_args()
+    noise = {"false_neg": args.miss, "false_pos": args.false_alarm}
     print("calibrating the flight-energy model from the real plant ...")
     model = FlightEnergyModel.calibrate()
     print("  ", model.to_dict())
@@ -103,7 +110,7 @@ def main() -> None:
     agg = {}
     sample = None
     for name, eng in engines:
-        runs = [run_flight_scenario(eng, mission, model, seed=s).summary() for s in SEEDS]
+        runs = [run_flight_scenario(eng, mission, model, seed=s, **noise).summary() for s in SEEDS]
         sample = runs[0]
         agg[name] = {k: _avg([r.get(k) for r in runs]) for k in KEYS}
 
@@ -113,7 +120,7 @@ def main() -> None:
           f"start_battery={mission['start_battery_pct']}%  pack={model.battery_wh}Wh  seeds={SEEDS}\n")
     print_table(agg, names)
 
-    count, random_agg, diffs = random_layouts(engines, model)
+    count, random_agg, diffs = random_layouts(engines, model, noise)
     print(f"\n=== random layouts (n={count}; priorities and defects placed at random) ===\n")
     print_table(random_agg, names)
     print("\nHIGH-priority catch rate vs rule_based, same layouts (95% interval):")
@@ -121,7 +128,7 @@ def main() -> None:
         print(f"  {name}: {mean:+.3f}  [{lo:+.3f}, {hi:+.3f}]")
 
     os.makedirs("results", exist_ok=True)
-    out = {"seeds": SEEDS, "energy_model": model.to_dict(),
+    out = {"seeds": SEEDS, "detection_noise": noise, "energy_model": model.to_dict(),
            "start_battery_pct": mission["start_battery_pct"], "engines": agg,
            "random_layouts": {"n": count, "engines": random_agg,
                               "high_priority_diff_vs_rules_95ci": diffs}}
