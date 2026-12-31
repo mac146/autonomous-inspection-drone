@@ -24,13 +24,13 @@ is active, so Gazebo's GUI renders through the GPU.
 Open the distro:  `wsl -d Ubuntu-24.04`  (first run sets up your Linux user).
 
 ```bash
-# from the Windows project, the scripts are at /mnt/c/Users/mayank\ kumar\ singh/drone-inspection-ai/simulation/setup
+# from the Windows project, the scripts are at /mnt/c/Users/<you>/autonomous-inspection-drone/simulation/setup
 # copy them into the Linux home for speed (optional), or run in place:
 cd ~
-bash "/mnt/c/Users/mayank kumar singh/drone-inspection-ai/simulation/setup/01_install_ros2_gazebo.sh"
+bash "/mnt/c/Users/<you>/autonomous-inspection-drone/simulation/setup/01_install_ros2_gazebo.sh"
 # ^ ROS 2 Jazzy desktop + Gazebo Harmonic + ros_gz + dev tools (~15-25 min, several GB)
 
-bash "/mnt/c/Users/mayank kumar singh/drone-inspection-ai/simulation/setup/02_build_px4_gazebo.sh"
+bash "/mnt/c/Users/<you>/autonomous-inspection-drone/simulation/setup/02_build_px4_gazebo.sh"
 # ^ clone PX4-Autopilot, run its ubuntu.sh, build px4_sitl gz_x500 (long: 20-40+ min)
 ```
 

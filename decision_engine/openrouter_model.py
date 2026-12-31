@@ -120,7 +120,7 @@ def make_openrouter_model(model: str = "deepseek/deepseek-v4-flash",
             url, data=json.dumps(body).encode("utf-8"), method="POST")
         req.add_header("Authorization", f"Bearer {key}")
         req.add_header("Content-Type", "application/json")
-        req.add_header("X-Title", "drone-inspection-ai")
+        req.add_header("X-Title", "autonomous-inspection-drone")
         with urllib.request.urlopen(req, timeout=http_timeout) as resp:
             out = json.loads(resp.read().decode("utf-8"))
         content = (out.get("choices") or [{}])[0].get("message", {}).get("content")

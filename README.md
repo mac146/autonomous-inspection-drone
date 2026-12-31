@@ -36,7 +36,7 @@ interchangeable decision engines:
 Pure standard library. Rule-based vs the local heuristic across three scenarios:
 
 ```bash
-cd drone-inspection-ai
+cd autonomous-inspection-drone
 python run_benchmark.py        # single scenario, rule-based vs AI
 python run_comparison.py       # 3 scenarios (clear / tight-battery / revisit-memory)
 python -m pytest tests/        # or: python -m unittest discover -s tests

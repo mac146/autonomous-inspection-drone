@@ -32,7 +32,7 @@ That installs ROS 2 Jazzy + Gazebo Harmonic + the `ros_gz` bridge.
 
 ```bash
 # inside Ubuntu-24.04 WSL:
-cd /mnt/c/Users/<you>/drone-inspection-ai/simulation
+cd /mnt/c/Users/<you>/autonomous-inspection-drone/simulation
 ./run_sim.sh            # headless (prints the decision trace; good for CI)
 ./run_sim.sh gui        # with the Gazebo window via WSLg
 RUN_SECONDS=60 ./run_sim.sh    # stop after N seconds
