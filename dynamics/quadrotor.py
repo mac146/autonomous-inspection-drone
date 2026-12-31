@@ -91,20 +91,29 @@ class QuadrotorPlant:
 
     # --- one physics tick toward a waypoint ---
     def step_towards(self, target_xyz, yaw: float = 0.0,
-                     max_speed: float = 4.0) -> tuple:
+                     max_speed: float = 4.0, lookahead: float = 3.0) -> tuple:
         """Advance the real dynamics one dt toward target_xyz.
 
-        A velocity-limited setpoint is handed to the SE3 controller, which produces
-        motor speeds that the rigid-body model integrates. Energy is accumulated
-        from the resulting rotor speeds.
+        Pure-pursuit: the controller is given a nearby "carrot" setpoint a fixed
+        `lookahead` ahead along the straight path (not the far endpoint, which makes
+        the position-error term overshoot and oscillate) plus a cruise-speed velocity
+        feedforward. This produces steady, roughly constant-speed cruise, so energy
+        is ~linear in distance. The SE3 controller turns that into motor speeds the
+        rigid-body model integrates; energy is accumulated from the rotor speeds.
         """
         pos = self.state["x"]
         err = np.asarray(target_xyz, dtype=float) - pos
         dist = float(np.linalg.norm(err))
-        # desired velocity toward the target, capped
-        v_des = (err / dist) * min(max_speed, 1.5 * dist) if dist > 1e-6 else np.zeros(3)
+        if dist > 1e-6:
+            direction = err / dist
+            carrot = pos + direction * min(dist, lookahead)
+            # cruise at max_speed, easing to a stop over the final ~2 m
+            v_des = direction * min(max_speed, max(0.0, dist - 0.5) * 2.0)
+        else:
+            carrot = np.asarray(target_xyz, dtype=float)
+            v_des = np.zeros(3)
         flat = {
-            "x": np.asarray(target_xyz, dtype=float),
+            "x": carrot,
             "x_dot": v_des,
             "x_ddot": np.zeros(3), "x_dddot": np.zeros(3), "x_ddddot": np.zeros(3),
             "yaw": yaw, "yaw_dot": 0.0, "yaw_ddot": 0.0,

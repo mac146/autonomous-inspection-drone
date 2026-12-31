@@ -24,6 +24,9 @@ class RunMetrics:
     stranded: bool = False                      # battery hit 0 with route unfinished
     ticks: int = 0
     battery_used: float = 0.0
+    energy_wh: float = 0.0                       # real energy spent (flight_runner)
+    distance_m: float = 0.0                      # metres actually flown
+    flight_time_s: float = 0.0                   # seconds of flight + inspection
     invalid_decisions: int = 0
     safe_fallbacks: int = 0
     redundant_reinvestigations: int = 0         # re-investigated an already-found defect
@@ -46,5 +49,9 @@ class RunMetrics:
         d["high_priority_caught_rate"] = (
             round(self.high_priority_caught / self.high_priority_present, 3)
             if self.high_priority_present else None)
+        # Literature metric: energy spent per genuinely useful (correct) inspection.
+        d["wh_per_useful_inspection"] = (
+            round(self.energy_wh / self.correct_investigations, 3)
+            if self.correct_investigations else None)
         del d["decision_latencies_ms"]
         return d
