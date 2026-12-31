@@ -1,0 +1,78 @@
+"""Blade-damage detector trained on real photographs.
+
+A pretrained MobileNetV2 (ImageNet, frozen) turns the image into a grid of features and
+a small network trained by perception/train_blade_detector.py scores each grid cell as
+damaged or not. Neighbouring damaged cells become one detection. Runs on a CPU through
+OpenCV; no PyTorch.
+
+Accuracy on held-out photos is in perception/models/blade_head.json. Read it first.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from perception.camera_detector import Detection
+
+BACKBONE = Path(os.environ.get("BLADE_BACKBONE", Path.home() / "data" / "mobilenetv2-7.onnx"))
+HEAD = Path(__file__).parent / "models" / "blade_head.npz"
+SIDE = 640                       # network input; the grid is SIDE / 16
+MEAN = np.array([0.485, 0.456, 0.406], np.float32)
+STD = np.array([0.229, 0.224, 0.225], np.float32)
+
+
+class Backbone:
+    """MobileNetV2 features on a 40 x 40 grid: fine detail plus wider context."""
+
+    PREFIX = "onnx_node!mobilenetv20_features_"
+    LAYERS = [PREFIX + "linearbottleneck13_relu0_fwd",    # 576 values, 40 x 40
+              PREFIX + "relu1_fwd"]                       # 1280 values, 20 x 20
+
+    def __init__(self, path=BACKBONE):
+        self.net = cv2.dnn.readNetFromONNX(str(path))
+
+    def __call__(self, rgb: np.ndarray) -> np.ndarray:
+        """Return (cells, features), row by row."""
+        x = cv2.resize(rgb, (SIDE, SIDE), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+        self.net.setInput(((x - MEAN) / STD).transpose(2, 0, 1)[None])
+        fine, coarse = (o[0].transpose(1, 2, 0) for o in self.net.forward(self.LAYERS))
+        coarse = coarse.repeat(2, axis=0).repeat(2, axis=1)
+        both = np.concatenate([fine, coarse], axis=2)
+        return both.reshape(-1, both.shape[2])
+
+
+def score_cells(features, head) -> np.ndarray:
+    hidden = np.maximum(0, (features - head["mean"]) / head["std"] @ head["w1"] + head["b1"])
+    return 1 / (1 + np.exp(-(hidden @ head["w2"] + head["b2"]).ravel()))
+
+
+def cells_to_boxes(scores, threshold, width, height, min_cells=2):
+    """Group damaged cells. Returns [(x, y, w, h, confidence)] in pixels."""
+    grid = int(round(len(scores) ** 0.5))
+    heat = scores.reshape(grid, grid).astype(np.float32)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(
+        (heat >= threshold).astype(np.uint8), connectivity=8)
+    out = []
+    for i in range(1, count):
+        x, y, w, h, area = (int(v) for v in stats[i])
+        if area >= min_cells:
+            top = np.sort(heat[labels == i])[-4:].mean()
+            out.append((int(x * width / grid), int(y * height / grid),
+                        int(w * width / grid), int(h * height / grid), float(top)))
+    return sorted(out, key=lambda b: -b[4])
+
+
+class BladeDetector:
+    def __init__(self, backbone=BACKBONE, head=HEAD):
+        self.backbone = Backbone(backbone)
+        self.head = dict(np.load(head))
+
+    def __call__(self, rgb: np.ndarray, hfov: float = 1.2) -> list:
+        h, w = rgb.shape[:2]
+        boxes = cells_to_boxes(score_cells(
+            (self.backbone(rgb) - self.head["center"]) @ self.head["axes"], self.head),
+                               float(self.head["threshold"]), w, h)
+        return [Detection(b[:4], round(b[4], 2), (w, h), hfov) for b in boxes]
