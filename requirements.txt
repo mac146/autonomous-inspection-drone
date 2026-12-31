@@ -1,8 +1,14 @@
-# Research core: Python 3.8+ standard library only — no third-party packages required.
+# Decision core + benchmark (run_benchmark.py, run_comparison.py, tests): Python 3.10+
+# standard library only. Hosted decision models use urllib (stdlib). No pip install
+# needed to run the comparison with the rule-based / local-heuristic engines.
+
+# Real flight dynamics (dynamics/quadrotor.py) -- validated quadrotor physics:
+numpy
+rotorpy
+
+# Optional, later milestones (NOT required for the above):
+#   flask                        # web dashboard
+#   opencv-python, torch         # real perception
 #
-# Optional, for later milestones (NOT needed to run run_benchmark.py or the tests):
-#   flask                       # web dashboard (dashboard/)
-#   numpy, opencv-python, torch # real perception layer (perception/)
-#
-# The simulation milestone (ROS 2 Jazzy, Gazebo, PX4 SITL) is a system install on
-# Ubuntu 24.04 (WSL2 or native), not a pip dependency.
+# The Gazebo simulation (simulation/) is a system install of ROS 2 Jazzy + Gazebo on
+# Ubuntu 24.04 (see simulation/setup/), not a pip dependency.
