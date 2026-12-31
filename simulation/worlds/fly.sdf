@@ -1,0 +1,102 @@
+<?xml version="1.0" ?>
+<!--
+  Manual-fly world: inspect the tower yourself. The GUI includes a Teleop panel
+  and a Key Publisher, so you drive the drone with the on-screen arrows or the
+  keyboard (W/A/S/D + Q/E), publishing to /model/drone/cmd_vel. No ROS bridge or
+  extra terminal needed. Drone has gravity off, so it hovers when you stop.
+-->
+<sdf version="1.9">
+  <world name="fly">
+
+    <gui>
+      <plugin filename="MinimalScene" name="3D View">
+        <gz-gui>
+          <property type="bool" key="showTitleBar">false</property>
+          <property type="string" key="state">docked</property>
+        </gz-gui>
+        <engine>ogre2</engine>
+        <scene>scene</scene>
+        <ambient_light>0.5 0.5 0.5</ambient_light>
+        <background_color>0.7 0.8 0.9</background_color>
+        <camera_pose>-9 -12 8 0 0.33 0.6</camera_pose>
+      </plugin>
+      <plugin filename="GzSceneManager" name="Scene Manager">
+        <gz-gui><property key="showTitleBar" type="bool">false</property>
+          <property key="state" type="string">floating</property>
+          <property key="width" type="double">5</property><property key="height" type="double">5</property>
+          <property key="z" type="double">0</property></gz-gui>
+      </plugin>
+      <plugin filename="InteractiveViewControl" name="Interactive view control">
+        <gz-gui><property key="showTitleBar" type="bool">false</property>
+          <property key="state" type="string">floating</property>
+          <property key="width" type="double">5</property><property key="height" type="double">5</property>
+          <property key="z" type="double">0</property></gz-gui>
+      </plugin>
+      <plugin filename="WorldControl" name="World control">
+        <gz-gui>
+          <property type="bool" key="showTitleBar">false</property>
+          <property type="bool" key="resizable">false</property>
+          <property type="double" key="height">72</property>
+          <property type="double" key="width">121</property>
+          <property type="double" key="z">1</property>
+          <property type="string" key="state">floating</property>
+          <anchors target="3D View"><line own="left" target="left"/><line own="bottom" target="bottom"/></anchors>
+        </gz-gui>
+        <play_pause>true</play_pause><step>true</step><start_paused>false</start_paused>
+      </plugin>
+      <!-- Keyboard input -> key events the Teleop panel can use. -->
+      <plugin filename="KeyPublisher" name="Key Publisher"/>
+      <!-- On-screen + keyboard drive for the drone. -->
+      <plugin filename="Teleop" name="Teleop">
+        <topic>/model/drone/cmd_vel</topic>
+      </plugin>
+    </gui>
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.004</max_step_size><real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"></plugin>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"></plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"></plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows><pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse><specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="c"><geometry><plane><normal>0 0 1</normal><size>200 200</size></plane></geometry></collision>
+        <visual name="v"><geometry><plane><normal>0 0 1</normal><size>200 200</size></plane></geometry>
+          <material><ambient>0.3 0.35 0.3 1</ambient><diffuse>0.3 0.4 0.3 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="tower">
+      <static>true</static><pose>12 0 10 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><cylinder><radius>1.0</radius><length>20</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>1.0</radius><length>20</length></cylinder></geometry>
+          <material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.7 0.7 0.75 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="drone">
+      <pose>0 0 3 0 0 0</pose>
+      <link name="base_link">
+        <gravity>false</gravity>
+        <inertial><mass>1.5</mass><inertia><ixx>0.03</ixx><iyy>0.03</iyy><izz>0.05</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <collision name="c"><geometry><box><size>1.0 1.0 0.3</size></box></geometry></collision>
+        <visual name="body"><geometry><box><size>1.0 1.0 0.3</size></box></geometry>
+          <material><ambient>0.1 0.1 0.12 1</ambient><diffuse>0.15 0.15 0.2 1</diffuse></material></visual>
+        <visual name="nose"><pose>0.55 0 0 0 0 0</pose><geometry><box><size>0.3 0.3 0.25</size></box></geometry>
+          <material><ambient>0.9 0.2 0.1 1</ambient><diffuse>1.0 0.2 0.1 1</diffuse></material></visual>
+      </link>
+      <plugin filename="gz-sim-velocity-control-system" name="gz::sim::systems::VelocityControl"></plugin>
+    </model>
+
+  </world>
+</sdf>
