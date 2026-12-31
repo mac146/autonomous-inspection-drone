@@ -74,3 +74,32 @@ for its own sake.
 Success criterion: on the *realistic* benchmark, does the adaptive decision layer still
 beat fixed rules on high-value-per-charge — and by how much? If not, we report that
 honestly (the PRD's stance).
+
+## 4. Status (31 December 2026)
+
+| step | state |
+|---|---|
+| 1. Real quadrotor dynamics | done (`dynamics/quadrotor.py`) |
+| 2. Energy model | done (`dynamics/energy.py`) |
+| 3. Wind-farm mission | done, plus random layouts (`missions/wind_farm.py`) |
+| 4. Realistic perception | **partly done**: a camera detector works in the simulator; no real photos yet |
+| 5. Realistic benchmark | done for the local engines; Jev not run yet |
+
+The camera detector (`perception/camera_detector.py`) found 56 of 56 defects with no false
+alarms in 127 clean views, on simulated images it was not tuned on. That shows the images
+are easy, **not** that the detector is good: it only looks for rust colour. Published
+detectors on real blade photos report about 93% precision and recall
+([WTB-DINO](https://pmc.ncbi.nlm.nih.gov/articles/PMC12923570)), and accuracy can collapse
+on a different site (average precision 0.995 falling to 0.223 in
+[BladeNet](https://arxiv.org/pdf/2112.00556)). So the benchmark keeps its assumed noise.
+
+### Next, in order
+
+1. **Run Jev on the random layouts** against `budget_planner`. This answers the project's
+   main question, and needs an API key.
+2. **Train and test a detector on real blade photos** (for example the public Blade30 or
+   DTU sets), testing on a site it was not trained on. Feed its error rates into the benchmark.
+3. **Build a larger simulator site where battery really limits the mission.** On the current
+   four turbines a close look costs seconds, so energy budgeting has nothing to decide; the
+   autopilot therefore passes battery level only.
+4. **Replace the simplified flight model in Gazebo with PX4**, adding wind and position error.

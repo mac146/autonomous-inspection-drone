@@ -1,0 +1,26 @@
+{
+  "source": "simulated images",
+  "seed": 101,
+  "views": 200,
+  "threshold": 0.45,
+  "recall": 1.0,
+  "recall_95ci": [
+    0.936,
+    1.0
+  ],
+  "defects_shown": 56,
+  "false_alarm_rate": 0.0,
+  "false_alarm_95ci": [
+    0.0,
+    0.029
+  ],
+  "clean_views": 127,
+  "precision": 1.0,
+  "flagged_by_kind": {
+    "rust": "10/10",
+    "faint_rust": "46/46",
+    "red_band": "0/56",
+    "mud": "0/17",
+    "label": "0/26"
+  }
+}

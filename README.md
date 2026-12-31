@@ -18,16 +18,38 @@ perception → environment_state → decision_engine → safety_policy → fligh
 ```
 
 The decision layer only chooses **high-level actions** — it never issues motor
-commands, and the deterministic safety layer validates every decision. Three
-interchangeable decision engines:
+commands, and the deterministic safety layer validates every decision. Interchangeable decision engines:
 
 | engine | what it is | keys? |
 |---|---|---|
 | `rule_based` | fixed thresholds on confidence + battery | no |
 | `ai_heuristic` | a small hand-written policy weighing battery/distance/confidence | no |
+| `budget_planner` | sets energy aside for high-priority targets before spending it | no |
 | `jev` (TypeSafe System One) or OpenRouter models | a hosted decision model | yes |
 
 **Actions:** `CONTINUE_INSPECTION · INVESTIGATE_ANOMALY · REVISIT_LOCATION · SKIP_LOW_PRIORITY_TARGET · PAUSE_INSPECTION · RETURN_TO_BASE`
+
+---
+
+## Fly the drone (one window)
+
+On Windows, double-click **`fly.bat`**. It starts the simulator out of sight and opens
+one browser page with the live view, the controls and an **Inspect for me** button.
+On Ubuntu 24.04, run `bash simulation/cockpit.sh`. Install the simulator first (section 3).
+
+| Key (hold) | Action |
+|---|---|
+| `W` `S` `A` `D` | forward, back, left, right |
+| `↑` `↓` | up, down |
+| `Q` `E` or `←` `→` | turn |
+| `Space` | stop and hover |
+
+Let go and the drone hovers. It also stops if the page loses focus or connection, keeps
+clear of towers and blades, and returns by itself when the battery is critical.
+Close the terminal window to stop everything.
+
+**Inspect for me** checks each turbine with the nose camera. `--engine rules`,
+`--engine heuristic` or `--engine budget` (default) picks who makes the decisions.
 
 ---
 
@@ -39,6 +61,7 @@ Pure standard library. Rule-based vs the local heuristic across three scenarios:
 cd autonomous-inspection-drone
 python run_benchmark.py        # single scenario, rule-based vs AI
 python run_comparison.py       # 3 scenarios (clear / tight-battery / revisit-memory)
+python run_flight_comparison.py  # wind farm with real flight energy (needs numpy, rotorpy)
 python -m pytest tests/        # or: python -m unittest discover -s tests
 ```
 
@@ -94,12 +117,12 @@ PX4 SITL (optional flight dynamics) is in `simulation/setup/02_build_px4_gazebo.
 
 ```
 environment_state/   structured state handed to the decision layer
-perception/          observation schema + mock detector (real CV later)
-decision_engine/     rule_based · ai_adapter (+ heuristic) · openrouter_model · typesafe_model
+perception/          observation schema, mock detector, OpenCV camera detector
+decision_engine/     rule_based · budget_planner · ai_adapter (+ heuristic) · openrouter_model · typesafe_model
 safety_policy/       deterministic validation + fallback (never bypassed)
 benchmarking/        repeatable scenarios, metrics, runner
 simulation/          Gazebo worlds, ROS 2 bridge nodes, run/record scripts, setup
-tests/               unit tests (20)
+tests/               unit tests
 run_benchmark.py     single-scenario benchmark
 run_comparison.py    3-scenario AI-vs-rules comparison
 COMPARISON.md        methodology + results + conclusion

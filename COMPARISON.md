@@ -74,3 +74,34 @@ clear-cut inspection, a cheap deterministic policy is competitive and more predi
 
 **Takeaway:** use an AI decision layer where context and trade-offs dominate; keep
 deterministic rules + an un-bypassable safety layer for everything else.
+
+---
+
+## Update: wind farm with real flight energy
+
+`run_flight_comparison.py` charges each action the energy measured from the RotorPy
+flight model, instead of a made-up cost. `budget_planner` is a new local, deterministic
+engine that sets energy aside for the high-priority turbines still ahead.
+
+| metric | better | rule_based | ai_heuristic | **budget_planner** |
+|---|---|---|---|---|
+| High-priority defects caught, fixed layout (5 seeds) | ↑ | 0.93 | 0.53 | **1.00** |
+| High-priority defects caught, 200 random layouts | ↑ | 0.48 | 0.76 | **0.84** |
+| All correct investigations, random layouts | ↑ | 2.45 | **3.81** | 3.13 |
+| False investigations, random layouts | ↓ | **0.14** | 0.48 | 0.33 |
+| Missed anomalies, random layouts | ↓ | **0.83** | 1.15 | 2.05 |
+| Finished the route, random layouts | ↑ | 0.91 | 0.54 | **1.00** |
+
+On the same random layouts, `budget_planner` beats the rules on high-priority catches by
+0.36 (95% interval 0.31 to 0.41).
+
+How to read this:
+
+- **The gain comes from planning energy, not from "AI".** The best engine here is a short
+  deterministic planner. A hosted model has to beat it, not just the simple rules.
+- **It has a cost.** It deliberately skips lower-priority defects, so it misses more overall.
+- **The fixed layout was misleading.** There, the older heuristic looked worse than the
+  rules; on random layouts it is better. Prefer the random-layout numbers.
+- **Not yet tested:** Jev on this benchmark. It needs an API key:
+  `AI_PROVIDER=typesafe python run_flight_comparison.py`.
+- Detection noise is assumed (15% missed, 10% false alarms), not measured.

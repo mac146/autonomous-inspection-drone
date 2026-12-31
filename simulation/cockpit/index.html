@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drone cockpit</title>
+<style>
+  :root { --bg:#10161c; --panel:#1a232c; --line:#2e3b47; --text:#eef3f7; --dim:#9fb0bf;
+          --go:#ffb224; --bad:#ff6b5e; --ok:#56d08a; }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; background:var(--bg); color:var(--text);
+         font:15px/1.45 "Segoe UI",system-ui,sans-serif; display:grid;
+         grid-template-columns:minmax(0,1fr) 310px; }
+  #view { position:relative; overflow:hidden; background:#000; min-height:0; }
+  #main { width:100%; height:100%; object-fit:cover; display:block; }
+  #pip { position:absolute; right:14px; top:14px; width:27%; padding:0; border:2px solid var(--line);
+         border-radius:8px; overflow:hidden; background:#000; cursor:pointer; }
+  #pip img { width:100%; display:block; }
+  #pip span { position:absolute; left:0; bottom:0; right:0; background:#000a; color:var(--text);
+              font-size:12px; padding:3px 8px; text-align:left; }
+  #warn { position:absolute; left:50%; top:18px; transform:translateX(-50%); background:var(--bad);
+          color:#1b0503; font-weight:600; padding:7px 16px; border-radius:6px; }
+  #cover { position:absolute; inset:0; display:grid; place-items:center; background:#10161ce0; font-size:20px; }
+  [hidden] { display:none !important; }
+  .pad { position:absolute; bottom:18px; display:grid; grid-template-columns:repeat(3,58px);
+         grid-auto-rows:58px; gap:6px; touch-action:none; }
+  #move { left:18px; } #lift { right:18px; }
+  .pad button { background:#141c24cc; color:var(--text); border:1px solid #ffffff3a; border-radius:9px;
+                font:600 15px/1.15 inherit; font-family:inherit; cursor:pointer; user-select:none; }
+  .pad button small { display:block; font-weight:400; font-size:11px; color:#d5dfe7; }
+  .pad button.on { background:var(--go); color:#221500; } .pad button.on small { color:#221500; }
+  aside { background:var(--panel); border-left:1px solid var(--line); padding:16px; overflow-y:auto;
+          display:flex; flex-direction:column; gap:14px; }
+  #mode { font-size:21px; font-weight:600; } #hint { color:var(--dim); }
+  .cmd { display:grid; gap:8px; }
+  .cmd button { font:600 15px inherit; font-family:inherit; padding:11px; border-radius:8px; cursor:pointer;
+                border:1px solid var(--line); background:#25313c; color:var(--text); }
+  .cmd button.primary { background:var(--go); border-color:var(--go); color:#221500; }
+  .cmd button:disabled { opacity:.4; cursor:default; }
+  button:focus-visible { outline:3px solid #7cc4ff; outline-offset:2px; }
+  .bar { height:9px; background:#0c1116; border-radius:5px; overflow:hidden; margin-top:5px; }
+  .bar i { display:block; height:100%; background:var(--ok); }
+  dl { margin:0; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  dt { color:var(--dim); } dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
+  #map { width:100%; background:#0c1116; border-radius:8px; }
+  h2 { font-size:15px; margin:0 0 6px; }
+  #log { list-style:none; margin:0; padding:0; display:grid; gap:7px; font-size:13.5px; color:var(--dim); }
+  #log .finding { color:var(--text); } #log .finding b { color:var(--go); } #log .warning { color:var(--bad); }
+  #log img { width:100%; border-radius:6px; margin-top:4px; display:block; }
+  @media (max-width:820px) { body { height:auto; grid-template-columns:1fr; } #view { height:62vh; }
+    aside { border-left:0; } .pad { grid-template-columns:repeat(3,48px); grid-auto-rows:48px; } }
+</style>
+</head>
+<body>
+<div id="view">
+  <img id="main" src="/video/chase" alt="Live view">
+  <button id="pip" aria-label="Swap camera views"><img id="small" src="/video/nose" alt=""><span id="piplabel">Drone camera (click to swap)</span></button>
+  <div id="warn" role="status" hidden></div>
+  <div class="pad" id="move">
+    <button data-k="turnL">↺<small>Q</small></button><button data-k="fwd">↑<small>W</small></button><button data-k="turnR">↻<small>E</small></button>
+    <button data-k="left">←<small>A</small></button><button data-k="back">↓<small>S</small></button><button data-k="right">→<small>D</small></button>
+  </div>
+  <div class="pad" id="lift" style="grid-template-columns:78px">
+    <button data-k="up">Up<small>↑ or R</small></button><button data-k="down">Down<small>↓ or F</small></button>
+  </div>
+  <div id="cover">Connecting to the drone…</div>
+</div>
+<aside>
+  <div><div id="mode">Starting</div><div id="hint"></div></div>
+  <div class="cmd">
+    <button id="b-takeoff" class="primary">Take off</button>
+    <button id="b-auto">Inspect for me</button>
+    <button id="b-home">Return and land</button>
+    <button id="b-stop">Stop and hover (Space)</button>
+  </div>
+  <div><span>Battery <span id="batt"></span></span><div class="bar"><i id="bar"></i></div></div>
+  <dl><dt>Height</dt><dd id="alt"></dd><dt>Speed</dt><dd id="spd"></dd><dt>Camera sees</dt><dd id="sees"></dd></dl>
+  <canvas id="map" width="280" height="190" role="img" aria-label="Map of drone and turbines"></canvas>
+  <div><h2>What happened</h2><ul id="log"></ul></div>
+</aside>
+<script>
+const $ = id => document.getElementById(id);
+const post = (path, body) => fetch(path, {method:"POST", headers:{"X-Cockpit":"1"}, body:JSON.stringify(body)}).catch(() => {});
+const KEYS = {KeyW:"fwd", KeyS:"back", KeyA:"left", KeyD:"right", KeyQ:"turnL", KeyE:"turnR",
+  ArrowLeft:"turnL", ArrowRight:"turnR", ArrowUp:"up", ArrowDown:"down", KeyR:"up", KeyF:"down"};
+const held = new Map();           // source (key code or pointer) -> action
+let sending = false, wasActive = false;
+
+function vector() {
+  const on = new Set(held.values()), v = (a, b) => (on.has(a) ? 1 : 0) - (on.has(b) ? 1 : 0);
+  document.querySelectorAll(".pad button").forEach(b => b.classList.toggle("on", on.has(b.dataset.k)));
+  return {forward:v("fwd","back"), left:v("left","right"), up:v("up","down"), turn:v("turnL","turnR")};
+}
+// One request at a time, so a delayed "go" can never arrive after a "stop".
+async function pump() {
+  if (sending) return;
+  const v = vector(), active = held.size > 0;
+  if (!active && !wasActive) return;
+  sending = true; wasActive = active;
+  await post("/input", v);
+  sending = false;
+  if (!held.size && active) pump();
+}
+setInterval(pump, 100);
+const release = () => { held.clear(); pump(); vector(); };
+
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === "Space") { e.preventDefault(); if (!e.repeat) stop(); return; }
+  if (KEYS[e.code]) { e.preventDefault(); held.set(e.code, KEYS[e.code]); pump(); }
+});
+addEventListener("keyup", e => { if (e.code === "Space") e.preventDefault(); if (held.delete(e.code)) { vector(); pump(); } });
+addEventListener("blur", release);
+document.addEventListener("visibilitychange", () => { if (document.hidden) release(); });
+document.querySelectorAll(".pad button").forEach(b => {
+  b.addEventListener("pointerdown", e => { b.setPointerCapture(e.pointerId); held.set("p" + e.pointerId, b.dataset.k); pump(); });
+  for (const t of ["pointerup", "pointercancel", "lostpointercapture"])
+    b.addEventListener(t, e => { if (held.delete("p" + e.pointerId)) { vector(); pump(); } });
+  b.addEventListener("contextmenu", e => e.preventDefault());
+});
+function stop() { release(); post("/command", {name:"stop"}); }
+$("b-stop").onclick = stop;
+for (const n of ["takeoff", "auto", "home"]) $("b-" + n).onclick = () => { release(); post("/command", {name:n}); };
+
+let swapped = false;
+$("pip").onclick = () => {
+  swapped = !swapped;
+  [$("main").src, $("small").src] = [$("small").src, $("main").src];
+  $("piplabel").textContent = (swapped ? "Outside view" : "Drone camera") + " (click to swap)";
+};
+
+const MODES = {
+  LANDED:["On the pad", "Press Take off, or let it inspect by itself."],
+  TAKEOFF:["Taking off", ""],
+  MANUAL:["You are flying", "Hold a key to move. Let go to hover."],
+  AUTO:["Inspecting by itself", "Press any flight key to take over."],
+  HOME:["Returning to land", ""]};
+let logKey = "";
+function draw(s) {
+  $("cover").hidden = s.ready;
+  const [name, hint] = MODES[s.mode];
+  $("mode").textContent = name + (s.target ? ` (${s.target})` : ""); $("hint").textContent = hint;
+  $("b-takeoff").disabled = s.mode !== "LANDED"; $("b-auto").disabled = s.mode === "AUTO";
+  $("b-home").disabled = s.mode === "LANDED" || s.mode === "HOME"; $("b-stop").disabled = s.mode === "LANDED";
+  $("batt").textContent = `${Math.round(s.battery)}% (about ${Math.round(s.minutes)} min)`;
+  $("bar").style.width = s.battery + "%";
+  $("bar").style.background = s.battery < 25 ? "var(--bad)" : "var(--ok)";
+  $("alt").textContent = s.pos[2].toFixed(1) + " m"; $("spd").textContent = s.speed.toFixed(1) + " m/s";
+  $("sees").textContent = s.sees.length ? `corrosion ${Math.round(s.sees[0] * 100)}%` : "nothing";
+  $("warn").hidden = !s.warning; $("warn").textContent = s.warning || "";
+  const key = s.events.length ? s.events[s.events.length - 1].id : "";
+  if (key !== logKey) {
+    logKey = key;
+    $("log").replaceChildren(...s.events.slice().reverse().map(e => {
+      const li = document.createElement("li"); li.className = e.kind;
+      if (e.kind === "finding") { const b = document.createElement("b"); b.textContent = "Found: "; li.append(b); }
+      li.append(e.text);
+      if (e.photo) { const i = new Image(); i.src = e.photo; i.alt = e.text; li.append(i); }
+      return li;
+    }));
+  }
+  // Map: the drone starts at the bottom, turbines are ahead (up).
+  const c = $("map").getContext("2d"), px = (x, y) => [140 - y * 3.1, 145 - x * 3.1];
+  c.clearRect(0, 0, 280, 190); c.font = "12px Segoe UI, sans-serif"; c.textAlign = "center";
+  c.fillStyle = "#9fb0bf"; let [a, b] = px(0, 0); c.fillRect(a - 5, b - 5, 10, 10); c.fillText("Pad", a, b + 20);
+  for (const t of s.turbines) { [a, b] = px(t.x, t.y); c.fillStyle = t.id === s.target ? "#ffb224" : "#eef3f7";
+    c.beginPath(); c.arc(a, b, 5, 0, 7); c.fill(); c.fillText(t.id, a, b - 10); }
+  [a, b] = px(s.pos[0], s.pos[1]); c.save(); c.translate(a, b); c.rotate(-s.yaw); c.fillStyle = "#ff6b5e";
+  c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 7); c.lineTo(-6, 7); c.fill(); c.restore();
+}
+(async function poll() {
+  try { draw(await (await fetch("/status")).json()); }
+  catch { $("cover").hidden = false; $("cover").textContent = "The simulator is closed. Start it again, then reload."; }
+  setTimeout(poll, 200);
+})();
+</script>
+</body>
+</html>

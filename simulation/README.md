@@ -1,5 +1,11 @@
 # Drone inspection simulation (ROS 2 Jazzy + Gazebo Harmonic)
 
+> **To fly the drone, use the cockpit:** `fly.bat` on Windows or `bash simulation/cockpit.sh`.
+> See the main README. The code is in `cockpit/`: `server.py` (simulator and web page),
+> `control.py` (flying, safety limits, autopilot), `world.py` and `layout.py` (the site),
+> `evaluate_perception.py` (detector accuracy). The rest of this page covers the older
+> ROS-based demo.
+
 An AI-decision-layer testbed: the existing pure-Python core (`perception →
 environment_state → decision_engine → safety_policy`) autonomously flies a drone
 through an inspection mission in Gazebo. **No PX4 required** — the drone is

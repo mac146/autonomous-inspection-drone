@@ -1,0 +1,295 @@
+"""One-window cockpit: runs Gazebo unseen and serves the controls to a browser.
+
+    bash simulation/cockpit.sh          (or double-click fly.bat on Windows)
+
+Listens on this computer only. Uses Gazebo's own Python bindings, so there is no ROS
+bridge or extra terminal to start.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+from collections import deque
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+import cv2
+import numpy as np
+from gz.msgs10.image_pb2 import Image
+from gz.msgs10.pose_pb2 import Pose
+from gz.msgs10.twist_pb2 import Twist
+from gz.transport13 import Node
+
+from decision_engine.ai_adapter import AIModelAdapter
+from decision_engine.budget_planner import BudgetPlannerEngine
+from decision_engine.rule_based import RuleBasedEngine
+from perception.camera_detector import detect_corrosion
+from simulation.cockpit.control import Pilot
+from simulation.cockpit.layout import CAM_HFOV, default_site
+from simulation.cockpit.world import build_world
+
+TICK_S = 0.05
+ENGINES = {"budget": BudgetPlannerEngine, "rules": RuleBasedEngine, "heuristic": AIModelAdapter}
+
+
+def to_rgb(msg):
+    return np.frombuffer(msg.data, np.uint8).reshape(msg.height, msg.width, 3)
+
+
+def to_jpeg(rgb, quality=80):
+    ok, buf = cv2.imencode(".jpg", cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR),
+                           [cv2.IMWRITE_JPEG_QUALITY, quality])
+    return buf.tobytes()
+
+
+class Feed:
+    """Latest JPEG of one camera; viewers wait for the next one."""
+
+    def __init__(self):
+        self.cond = threading.Condition()
+        self.jpeg, self.n = None, 0
+
+    def put(self, jpeg):
+        with self.cond:
+            self.jpeg, self.n = jpeg, self.n + 1
+            self.cond.notify_all()
+
+    def wait(self, seen, timeout=2.0):
+        with self.cond:
+            self.cond.wait_for(lambda: self.n != seen, timeout)
+            return self.jpeg, self.n
+
+
+class Cockpit:
+    def __init__(self, engine):
+        self.lock = threading.Lock()
+        self.events = deque(maxlen=60)
+        self.photos: dict = {}
+        self.findings: list = []
+        self.feeds = {"nose": Feed(), "chase": Feed()}
+        self.pose, self.pose_at = None, 0.0
+        self.detections, self.frame_id = [], 0
+        self.pilot = Pilot(engine, default_site(), self._event)
+        self.node = Node()
+        self.pub = self.node.advertise("/model/drone/cmd_vel", Twist)
+        self.node.subscribe(Pose, "/model/drone/pose", self._on_pose)
+        self.node.subscribe(Image, "/cockpit/nose", self._on_nose)
+        self.node.subscribe(Image, "/cockpit/chase", self._on_chase)
+
+    # Called with self.lock held (from the control loop or a web request).
+    def _event(self, kind, text):
+        entry = {"id": time.time_ns(), "kind": kind, "text": text}
+        if kind == "finding" and self.feeds["nose"].jpeg:
+            entry["photo"] = f"/photo/{len(self.photos)}.jpg"
+            self.photos[entry["photo"]] = self.feeds["nose"].jpeg
+        self.events.append(entry)
+        print(f"[{kind}] {text}", flush=True)
+
+    def _on_pose(self, m):
+        p, q = m.position, m.orientation
+        yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y ** 2 + q.z ** 2))
+        self.pose, self.pose_at = ((p.x, p.y, p.z), yaw), time.monotonic()
+
+    def _on_nose(self, m):
+        rgb = to_rgb(m)
+        found = detect_corrosion(rgb, CAM_HFOV)
+        view = rgb.copy()
+        for d in found:
+            x, y, w, h = d.box
+            cv2.rectangle(view, (x, y), (x + w, y + h), (255, 210, 0), 2)
+            cv2.putText(view, f"corrosion {d.confidence:.0%}", (x, max(16, y - 8)),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 210, 0), 2)
+        self.feeds["nose"].put(to_jpeg(view))
+        with self.lock:
+            self.detections, self.frame_id = found, self.frame_id + 1
+
+    def _on_chase(self, m):
+        self.feeds["chase"].put(to_jpeg(to_rgb(m)))
+
+    @property
+    def ready(self):
+        return self.pose is not None and all(f.jpeg for f in self.feeds.values())
+
+    def control_loop(self):
+        last = time.monotonic()
+        while True:
+            time.sleep(TICK_S)
+            now = time.monotonic()
+            dt, last = min(0.2, now - last), now
+            cmd = Twist()
+            if self.pose and now - self.pose_at < 0.5:     # stale position -> hold still
+                pos, yaw = self.pose
+                with self.lock:
+                    vx, vy, vz, w = self.pilot.step(
+                        dt, now, pos, yaw, self.detections, self.frame_id)
+                cmd.linear.x, cmd.linear.y, cmd.linear.z, cmd.angular.z = vx, vy, vz, w
+            self.pub.publish(cmd)
+
+    def status(self):
+        with self.lock:
+            p = self.pilot
+            pos, yaw = self.pose or ((0, 0, 0), 0)
+            auto = p.auto
+            return {
+                "ready": self.ready, "mode": p.mode, "battery": round(p.battery, 1),
+                "minutes": round(p.energy_wh / 0.016568 / 60, 1),
+                "pos": [round(v, 2) for v in pos], "yaw": round(yaw, 3),
+                "speed": round(math.sqrt(sum(v * v for v in p.vel)), 1),
+                "warning": p.warning, "engine": p.engine.name,
+                "target": (auto.turbines[auto.i].id if auto and auto.i < len(auto.turbines)
+                           else None),
+                "sees": [round(d.confidence, 2) for d in self.detections],
+                "turbines": [{"id": t.id, "x": t.x, "y": t.y} for t in p.turbines],
+                "events": list(self.events),
+            }
+
+
+def make_handler(cockpit, port):
+    page = (Path(__file__).parent / "index.html").read_bytes()
+    hosts = {f"localhost:{port}", f"127.0.0.1:{port}"}
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *args):
+            pass
+
+        def _send(self, body, kind="application/json", code=200):
+            self.send_response(code)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.headers.get("Host") not in hosts:
+                return self._send(b"{}", code=403)
+            if self.path == "/":
+                self._send(page, "text/html; charset=utf-8")
+            elif self.path == "/status":
+                self._send(json.dumps(cockpit.status()).encode())
+            elif self.path in cockpit.photos:
+                self._send(cockpit.photos[self.path], "image/jpeg")
+            elif self.path.startswith("/video/") and self.path[7:] in cockpit.feeds:
+                self._stream(cockpit.feeds[self.path[7:]])
+            else:
+                self._send(b"{}", code=404)
+
+        def _stream(self, feed):
+            self.close_connection = True
+            self.send_response(200)
+            self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            seen = 0
+            try:
+                while True:
+                    jpeg, seen = feed.wait(seen)
+                    if jpeg:
+                        self.wfile.write(b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                                         + str(len(jpeg)).encode() + b"\r\n\r\n" + jpeg + b"\r\n")
+            except OSError:
+                pass
+
+        def do_POST(self):
+            body = self.rfile.read(min(4096, int(self.headers.get("Content-Length") or 0)))
+            # The custom header stops other websites from sending commands.
+            if self.headers.get("Host") not in hosts or self.headers.get("X-Cockpit") != "1":
+                return self._send(b"{}", code=403)
+            try:
+                data = json.loads(body)
+                now = time.monotonic()
+                with cockpit.lock:
+                    if self.path == "/input":
+                        cockpit.pilot.set_input(*(float(data[k]) for k in
+                                                  ("forward", "left", "up", "turn")), now)
+                    elif self.path == "/command":
+                        cockpit.pilot.command(str(data["name"]), now)
+                    else:
+                        return self._send(b"{}", code=404)
+            except (ValueError, KeyError, TypeError):
+                return self._send(b"{}", code=400)
+            self._send(b"{}")
+
+    return Handler
+
+
+def start_gazebo(world_xml, name="cockpit"):
+    folder = Path.home() / "sim"
+    folder.mkdir(exist_ok=True)
+    world = folder / f"{name}.sdf"
+    world.write_text(world_xml)
+    log = open(folder / f"{name}.log", "w")
+    # Its own process group, so stopping never touches another simulator.
+    return subprocess.Popen(["gz", "sim", "-s", "-r", str(world)], stdout=log,
+                            stderr=subprocess.STDOUT, start_new_session=True)
+
+
+def stop_gazebo(proc):
+    for sig in (signal.SIGINT, signal.SIGKILL):
+        try:
+            os.killpg(proc.pid, sig)
+            proc.wait(4)
+        except (ProcessLookupError, subprocess.TimeoutExpired):
+            pass
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--engine", choices=ENGINES, default="budget")
+    ap.add_argument("--no-browser", action="store_true")
+    args = ap.parse_args()
+    url = f"http://localhost:{args.port}"
+
+    ThreadingHTTPServer.daemon_threads = True
+    cockpit = Cockpit(ENGINES[args.engine]())
+    try:
+        web = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(cockpit, args.port))
+    except OSError:
+        sys.exit(f"Port {args.port} is busy. The cockpit may already be open at {url}")
+
+    def quit_now(*_):
+        raise KeyboardInterrupt
+    for s in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(s, quit_now)
+
+    print("Starting the simulator...", flush=True)
+    gazebo = start_gazebo(build_world(default_site()))
+    try:
+        threading.Thread(target=web.serve_forever, daemon=True).start()
+        threading.Thread(target=cockpit.control_loop, daemon=True).start()
+        deadline = time.monotonic() + 60
+        while not cockpit.ready:
+            if gazebo.poll() is not None or time.monotonic() > deadline:
+                sys.exit("The simulator did not start. Details: ~/sim/cockpit.log")
+            time.sleep(0.2)
+        print(f"\nReady. Fly here:  {url}\nTo stop: close this window or press Ctrl+C.\n",
+              flush=True)
+        if not args.no_browser:
+            try:
+                subprocess.Popen(["/mnt/c/Windows/explorer.exe", url],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError:
+                pass
+        gazebo.wait()
+        sys.exit("The simulator stopped. Details: ~/sim/cockpit.log")
+    except KeyboardInterrupt:
+        print("Stopping...", flush=True)
+    finally:
+        stop_gazebo(gazebo)
+
+
+if __name__ == "__main__":
+    main()
