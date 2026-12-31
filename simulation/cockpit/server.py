@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT))
 
 import cv2
 import numpy as np
+from gz.msgs10.boolean_pb2 import Boolean
 from gz.msgs10.image_pb2 import Image
 from gz.msgs10.pose_pb2 import Pose
 from gz.msgs10.twist_pb2 import Twist
@@ -34,8 +35,9 @@ from decision_engine.ai_adapter import AIModelAdapter
 from decision_engine.budget_planner import BudgetPlannerEngine
 from decision_engine.rule_based import RuleBasedEngine
 from perception.camera_detector import detect_corrosion
+from simulation.cockpit.child import start_child
 from simulation.cockpit.control import Pilot
-from simulation.cockpit.layout import CAM_HFOV, default_site
+from simulation.cockpit.layout import CAM_HFOV, PAD, default_site
 from simulation.cockpit.world import build_world
 
 TICK_S = 0.05
@@ -72,6 +74,8 @@ class Feed:
 
 class Cockpit:
     def __init__(self, engine):
+        self.px4 = None              # None: idealised drone moved directly by Gazebo
+        self.arming = False
         self.lock = threading.Lock()
         self.events = deque(maxlen=60)
         self.photos: dict = {}
@@ -95,7 +99,14 @@ class Cockpit:
         self.events.append(entry)
         print(f"[{kind}] {text}", flush=True)
 
+    def use_px4(self, link):
+        self.px4 = link
+        self.pilot.wind = link.wind_speed if link else 0.0
+        self.pose = None             # from now on only PX4 says where the drone is
+
     def _on_pose(self, m):
+        if self.px4:
+            return
         p, q = m.position, m.orientation
         yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y ** 2 + q.z ** 2))
         self.pose, self.pose_at = ((p.x, p.y, p.z), yaw), time.monotonic()
@@ -103,6 +114,8 @@ class Cockpit:
     def _on_nose(self, m):
         rgb = to_rgb(m)
         found = detect_corrosion(rgb, CAM_HFOV)
+        for d in found:
+            d.pitch = self.px4.pitch if self.px4 else 0.0
         view = rgb.copy()
         for d in found:
             x, y, w, h = d.box
@@ -126,6 +139,9 @@ class Cockpit:
             time.sleep(TICK_S)
             now = time.monotonic()
             dt, last = min(0.2, now - last), now
+            if self.px4:
+                self._px4_tick(dt, now)
+                continue
             cmd = Twist()
             if self.pose and now - self.pose_at < 0.5:     # stale position -> hold still
                 pos, yaw = self.pose
@@ -135,12 +151,70 @@ class Cockpit:
                 cmd.linear.x, cmd.linear.y, cmd.linear.z, cmd.angular.z = vx, vy, vz, w
             self.pub.publish(cmd)
 
+    def _px4_tick(self, dt, now):
+        """Fly on what PX4 believes; the true position is only used for the picture."""
+        link = self.px4
+        if link.proc.poll() is not None:
+            return
+        if link.estimate:
+            (x, y, z), yaw = link.estimate
+            self.pose, self.pose_at = ((x, y, z + PAD[2]), yaw), link.estimate_at
+        if not self.pose or now - self.pose_at > 0.5:
+            link.set_velocity(0, 0, 0)
+            return
+        with self.lock:
+            mode = self.pilot.mode
+            if mode != "LANDED" and not (link.armed and link.offboard):
+                if not self.arming:
+                    self.arming = True
+                    threading.Thread(target=self._arm, daemon=True).start()
+                link.set_velocity(0, 0, 0)
+                return
+            _, _, _, turn = self.pilot.step(dt, now, *self.pose, self.detections, self.frame_id)
+            link.set_velocity(*self.pilot.vel, turn)
+            if self.pilot.mode == "LANDED" and link.armed and now - self.land_at > 1.0:
+                self.land_at = now
+                link.land()          # PX4 touches down and disarms itself
+
+    land_at = 0.0
+
+    def _arm(self):
+        ok = self.px4.arm()
+        with self.lock:
+            if not ok:
+                self.pilot.mode, self.pilot.auto = "LANDED", None
+                self._event("warning", "PX4 refused to start the motors: see ~/sim/px4_7.log")
+            self.arming = False
+
+    def draw_loop(self):
+        """Show the drone where it truly is, with its real tilt."""
+        while True:
+            time.sleep(1 / 30)
+            with self.px4.lock:
+                truth, q = self.px4.truth, self.px4.truth_quat
+            if not truth:
+                continue
+            m = Pose()
+            m.name = "drone"
+            m.position.x, m.position.y = truth[0][0], truth[0][1]
+            m.position.z = truth[0][2] + PAD[2]
+            m.orientation.w, m.orientation.x, m.orientation.y, m.orientation.z = q
+            self.node.request("/world/cockpit/set_pose", m, Pose, Boolean, 200)
+
+    def _flight_info(self):
+        if not self.px4:
+            return {"name": "simple", "error": None, "arming": False}
+        e, t = self.px4.estimate, self.px4.truth
+        return {"name": "PX4", "arming": self.arming, "wind": self.px4.wind_speed,
+                "error": round(math.dist(e[0], t[0]), 2) if e and t else None}
+
     def status(self):
         with self.lock:
             p = self.pilot
             pos, yaw = self.pose or ((0, 0, 0), 0)
             auto = p.auto
             return {
+                "flight": self._flight_info(),
                 "ready": self.ready, "mode": p.mode, "battery": round(p.battery, 1),
                 "minutes": round(p.energy_wh / 0.016568 / 60, 1),
                 "pos": [round(v, 2) for v in pos], "yaw": round(yaw, 3),
@@ -170,8 +244,11 @@ def make_handler(cockpit, port):
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.end_headers()
+                self.wfile.write(body)
+            except OSError:              # the browser went away
+                self.close_connection = True
 
         def do_GET(self):
             if self.headers.get("Host") not in hosts:
@@ -233,8 +310,7 @@ def start_gazebo(world_xml, name="cockpit"):
     world.write_text(world_xml)
     log = open(folder / f"{name}.log", "w")
     # Its own process group, so stopping never touches another simulator.
-    return subprocess.Popen(["gz", "sim", "-s", "-r", str(world)], stdout=log,
-                            stderr=subprocess.STDOUT, start_new_session=True)
+    return start_child(["gz", "sim", "-s", "-r", str(world)], stdout=log)
 
 
 def stop_gazebo(proc):
@@ -246,10 +322,34 @@ def stop_gazebo(proc):
             pass
 
 
+def start_px4(choice, wind):
+    """Start PX4, or return None to use the simple drone."""
+    if choice == "simple":
+        return None
+    try:
+        from simulation.cockpit.px4_link import PX4_DIR, Px4Link
+        missing = None if (PX4_DIR / "bin/px4").exists() else f"PX4 is not in {PX4_DIR}"
+    except ImportError as exc:
+        missing = str(exc)
+    if missing:
+        if choice == "px4":
+            sys.exit(f"{missing}. Run simulation/setup/03_install_px4.sh first.")
+        print(f"Using the simple drone ({missing}; see simulation/setup/03_install_px4.sh).")
+        return None
+    link = Px4Link(wind=(-0.8 * wind, 0.6 * wind))     # a diagonal headwind
+    if not link.wait_ready():
+        link.close()
+        sys.exit("PX4 did not start. Details: ~/sim/px4_7.log")
+    return link
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--engine", choices=ENGINES, default="budget")
+    ap.add_argument("--flight", choices=["auto", "px4", "simple"], default="auto",
+                    help="px4: real autopilot software; simple: idealised drone")
+    ap.add_argument("--wind", type=float, default=3.0, help="wind speed in m/s (PX4 only)")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
     # Not "localhost": Windows tries IPv6 first there, adding 2 s to each connection.
@@ -268,10 +368,15 @@ def main():
         signal.signal(s, quit_now)
 
     print("Starting the simulator...", flush=True)
+    px4 = None
     gazebo = start_gazebo(build_world(default_site()))
     try:
+        px4 = start_px4(args.flight, args.wind)
+        cockpit.use_px4(px4)
         threading.Thread(target=web.serve_forever, daemon=True).start()
         threading.Thread(target=cockpit.control_loop, daemon=True).start()
+        if px4:
+            threading.Thread(target=cockpit.draw_loop, daemon=True).start()
         deadline = time.monotonic() + 60
         while not cockpit.ready:
             if gazebo.poll() is not None or time.monotonic() > deadline:
@@ -290,6 +395,8 @@ def main():
     except KeyboardInterrupt:
         print("Stopping...", flush=True)
     finally:
+        if px4:
+            px4.close()
         stop_gazebo(gazebo)
 
 

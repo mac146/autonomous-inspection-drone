@@ -24,13 +24,15 @@ class Detection:
     confidence: float
     image_size: tuple         # w, h
     hfov: float
+    pitch: float = 0.0        # camera tilt when taken, radians, up is positive
 
     def locate(self, camera_z: float, distance: float):
         """(height, offset to the left) in metres for a surface `distance` ahead."""
         w, h = self.image_size
         focal = (w / 2) / math.tan(self.hfov / 2)
         cx, cy = self.box[0] + self.box[2] / 2, self.box[1] + self.box[3] / 2
-        return (camera_z - (cy - h / 2) / focal * distance,
+        up = math.atan((h / 2 - cy) / focal) + self.pitch
+        return (camera_z + math.tan(up) * distance,
                 -(cx - w / 2) / focal * distance)
 
 

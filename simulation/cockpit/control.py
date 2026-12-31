@@ -18,7 +18,7 @@ from simulation.cockpit.layout import (
     BLADE_LENGTH, CAM_FORWARD, HUB_HEIGHT, PAD, TOWER_RADIUS)
 
 MAX_SPEED, MAX_CLIMB, MAX_YAW = 5.0, 3.0, 1.2
-MAX_ACCEL = 4.0
+MAX_ACCEL = 3.0
 INPUT_TIMEOUT_S = 0.5             # no fresh input -> stop
 FLOOR_Z, CEILING_Z = PAD[2], 30.0
 FENCE_X, FENCE_Y = (-15.0, 45.0), (-45.0, 45.0)
@@ -30,6 +30,8 @@ STANDOFF, CLOSE_UP = 5.0, 3.0     # camera-side distance from the tower surface
 SCAN_BOTTOM, SCAN_TOP, SCAN_SPEED = 3.0, 14.0, 2.0
 DWELL_S, RELOOK_S = 2.5, 1.0
 CONFIRM_FRAMES = 3
+MAX_WIND = 10.0                   # m/s. On PX4, 8 is flown safely and 12 blows the drone away
+BLOWN_AWAY_M = 2.0                # this far outside the fence: land at once
 SAME_DEFECT_M = 1.5
 
 # 18 Wh pack and hover/cruise draw, from dynamics.energy.FlightEnergyModel.calibrate().
@@ -228,6 +230,8 @@ class Autopilot:
         elif self.phase == "DWELL" and self.timer >= DWELL_S:
             again = self._candidate(pos, detections)
             conf = max(self.focus[1], again[1]) if again else self.focus[1]
+            if again:            # steady and close: a better height than the first sighting
+                self.focus = (again[0], conf)
             finding = {"target_id": t.id, "height": round(self.focus[0], 1),
                        "confidence": round(conf, 2), "anomaly_type": "corrosion"}
             self.findings.append(finding)
@@ -242,7 +246,8 @@ class Pilot:
 
     def __init__(self, engine, turbines, on_event=lambda kind, text: None):
         self.engine, self.turbines, self.on_event = engine, turbines, on_event
-        self.mode = "LANDED"         # LANDED | MANUAL | TAKEOFF | AUTO | HOME
+        self.mode = "LANDED"         # LANDED | MANUAL | TAKEOFF | AUTO | HOME | LANDING
+        self.wind = 0.0
         self.input = (0.0, 0.0, 0.0, 0.0)
         self.input_at = -1e9
         self.energy_wh = BATTERY_WH
@@ -254,12 +259,21 @@ class Pilot:
     def battery(self) -> float:
         return 100.0 * self.energy_wh / BATTERY_WH
 
+    def _too_windy(self) -> bool:
+        if self.mode == "LANDED" and self.wind > MAX_WIND:
+            self.on_event("warning", f"Not taking off: wind is {self.wind:g} m/s, "
+                          f"the limit is {MAX_WIND:g}")
+            return True
+        return False
+
     def set_input(self, forward, left, up, turn, now):
         self.input = tuple(clamp(float(v), -1.0, 1.0) for v in (forward, left, up, turn))
         self.input_at = now
-        if any(self.input) and self.mode != "MANUAL":
+        if any(self.input) and self.mode not in ("MANUAL", "LANDING"):
             if self.mode == "LANDED" and self.input[2] <= 0:
                 return               # on the pad only "up" does anything
+            if self.mode == "LANDED" and self.wind > MAX_WIND:
+                return
             if self.mode == "HOME" and self.battery <= self._critical():
                 return               # a forced return cannot be cancelled
             if self.mode in ("AUTO", "HOME"):
@@ -270,6 +284,8 @@ class Pilot:
         return SafetyPolicy().critical_battery
 
     def command(self, name, now):
+        if self.mode == "LANDING" or (name in ("takeoff", "auto") and self._too_windy()):
+            return
         if name == "stop":
             self.input = (0.0, 0.0, 0.0, 0.0)
             if self.mode != "LANDED":
@@ -296,7 +312,13 @@ class Pilot:
         """Advance one tick. Returns body-frame (vx, vy, vz, yaw rate)."""
         want, turn = (0.0, 0.0, 0.0), 0.0
 
-        if self.mode != "LANDED" and self.mode != "HOME" and self.battery <= self._critical():
+        outside = max(FENCE_X[0] - pos[0], pos[0] - FENCE_X[1],
+                      FENCE_Y[0] - pos[1], pos[1] - FENCE_Y[1])
+        if self.mode not in ("LANDED", "LANDING") and outside > BLOWN_AWAY_M:
+            self.on_event("warning", "Pushed out of the flight area: landing now")
+            self.mode, self.auto = "LANDING", None
+
+        if self.mode not in ("LANDED", "HOME", "LANDING") and self.battery <= self._critical():
             self.on_event("warning", "Battery critical: returning to base")
             self.mode, self.auto = "HOME", None
 
@@ -312,6 +334,11 @@ class Pilot:
             want = self._steer(pos, target, MAX_CLIMB)
             if abs(pos[2] - 3.0) < 0.2:
                 self.mode = "MANUAL"
+        elif self.mode == "LANDING":
+            want = (0.0, 0.0, -1.0)
+            if pos[2] - PAD[2] < 0.15:
+                self.mode = "LANDED"
+                self.on_event("warning", "Landed away from the pad")
         elif self.mode in ("AUTO", "HOME"):
             target = None
             if self.mode == "AUTO":

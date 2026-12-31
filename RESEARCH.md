@@ -102,4 +102,26 @@ on a different site (average precision 0.995 falling to 0.223 in
 3. **Build a larger simulator site where battery really limits the mission.** On the current
    four turbines a close look costs seconds, so energy budgeting has nothing to decide; the
    autopilot therefore passes battery level only.
-4. **Replace the simplified flight model in Gazebo with PX4**, adding wind and position error.
+4. **Move from PX4's built-in physics to a real flight controller** (hardware in the loop),
+   then a small real drone.
+
+## 5. Flying on PX4
+
+The cockpit autopilot flies PX4 v1.18 with its built-in physics (SIH); Gazebo draws the
+picture. Flight code sees only PX4's own position estimate. The scores below use the true
+position (one run per wind speed, `simulation/cockpit/evaluate_flight.py`):
+
+| wind | both defects found | landed on pad | closest to a tower | landing miss | mean / max position error |
+|---|---|---|---|---|---|
+| 0 m/s | yes | yes | 2.18 m | 0.23 m | 0.43 / 0.92 m |
+| 4 m/s | yes | yes | 1.89 m | 0.34 m | 0.46 / 1.09 m |
+| 8 m/s | yes | yes | 1.71 m | 0.20 m | 0.29 / 0.70 m |
+| 12 m/s | no | no | 0.90 m | blown 263 m away | 0.31 / 0.88 m |
+
+The 12 m/s failure led to two protections: no takeoff above 10 m/s, and an immediate
+landing once the drone is pushed 2 m outside its area. In a repeat at 12 m/s with the
+takeoff check bypassed, it landed 59 m away but passed 0.29 m from a tower. **Sudden
+strong wind in flight is therefore still unsafe**; only the takeoff check prevents it.
+
+Limits: constant wind with no gusts, a generic small quadrotor, one run per condition, and
+defects "seen" geometrically in these runs rather than by the camera.

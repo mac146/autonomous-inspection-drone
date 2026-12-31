@@ -23,3 +23,11 @@ def test_finds_strong_and_faint_rust(rgb):
 @pytest.mark.parametrize("rgb", [(190, 18, 15), (215, 180, 25), (107, 97, 80), (190, 190, 185)])
 def test_ignores_paint_labels_and_dirt(rgb):
     assert detect_corrosion(_tower(rgb)) == []
+
+
+def test_height_is_corrected_for_camera_tilt():
+    level = detect_corrosion(_tower((120, 60, 28)))[0]
+    tilted = detect_corrosion(_tower((120, 60, 28)))[0]
+    tilted.pitch = 0.1
+    rise = tilted.locate(10.0, 5.0)[0] - level.locate(10.0, 5.0)[0]
+    assert abs(rise - 0.5) < 0.02

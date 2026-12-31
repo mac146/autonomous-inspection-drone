@@ -9,4 +9,5 @@ if [ ! -f /opt/ros/jazzy/setup.bash ]; then
 fi
 set +u; source /opt/ros/jazzy/setup.bash; set -u
 export GZ_PARTITION="cockpit_$$"      # keep separate from any other running simulator
-exec python3 "$HERE/cockpit/server.py" "$@"
+PY=python3; [ -x "$HOME/venv-drone/bin/python" ] && PY="$HOME/venv-drone/bin/python"
+exec "$PY" "$HERE/cockpit/server.py" "$@"

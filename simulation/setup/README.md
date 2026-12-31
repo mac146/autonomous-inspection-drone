@@ -1,3 +1,6 @@
+> **PX4 the easy way:** `03_install_px4.sh` installs the official prebuilt PX4 (6 MB) for the
+> cockpit. The long source build in `02_...` below is only needed to change PX4 itself.
+
 # Simulation setup — ROS 2 Jazzy + Gazebo Harmonic + PX4 SITL (WSL2 / Ubuntu 24.04)
 
 Phase 1 of the project: get a **visible quadcopter flying in Gazebo** on this laptop.

@@ -74,7 +74,7 @@
     <button id="b-stop">Stop and hover (Space)</button>
   </div>
   <div><span>Battery <span id="batt"></span></span><div class="bar"><i id="bar"></i></div></div>
-  <dl><dt>Height</dt><dd id="alt"></dd><dt>Speed</dt><dd id="spd"></dd><dt>Camera sees</dt><dd id="sees"></dd></dl>
+  <dl><dt>Height</dt><dd id="alt"></dd><dt>Speed</dt><dd id="spd"></dd><dt>Wind</dt><dd id="wind"></dd><dt>Position error</dt><dd id="err"></dd><dt>Camera sees</dt><dd id="sees"></dd></dl>
   <canvas id="map" width="280" height="190" role="img" aria-label="Map of drone and turbines"></canvas>
   <div><h2>What happened</h2><ul id="log"></ul></div>
 </aside>
@@ -134,7 +134,8 @@ const MODES = {
   TAKEOFF:["Taking off", ""],
   MANUAL:["You are flying", "Hold a key to move. Let go to hover."],
   AUTO:["Inspecting by itself", "Press any flight key to take over."],
-  HOME:["Returning to land", ""]};
+  HOME:["Returning to land", ""],
+  LANDING:["Emergency landing", "The drone was pushed out of its area."]};
 let logKey = "";
 function draw(s) {
   $("cover").hidden = s.ready;
@@ -146,6 +147,9 @@ function draw(s) {
   $("bar").style.width = s.battery + "%";
   $("bar").style.background = s.battery < 25 ? "var(--bad)" : "var(--ok)";
   $("alt").textContent = s.pos[2].toFixed(1) + " m"; $("spd").textContent = s.speed.toFixed(1) + " m/s";
+  $("wind").textContent = s.flight.wind != null ? s.flight.wind + " m/s" : "none";
+  $("err").textContent = s.flight.error != null ? s.flight.error.toFixed(2) + " m" : "none";
+  if (s.flight.arming) $("hint").textContent = "PX4 is checking and starting the motors…";
   $("sees").textContent = s.sees.length ? `corrosion ${Math.round(s.sees[0] * 100)}%` : "nothing";
   $("warn").hidden = !s.warning; $("warn").textContent = s.warning || "";
   const key = s.events.length ? s.events[s.events.length - 1].id : "";

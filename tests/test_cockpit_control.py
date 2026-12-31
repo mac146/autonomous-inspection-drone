@@ -156,3 +156,27 @@ def test_world_names_are_unique():
         visuals = [e.get("name") for e in link.findall("visual")]
         sensors = [e.get("name") for e in link.findall("sensor")]
         assert len(visuals + sensors) == len(set(visuals + sensors))
+
+
+def test_refuses_to_take_off_in_strong_wind():
+    w = World()
+    w.pilot.wind = c.MAX_WIND + 1
+    for name in ("takeoff", "auto"):
+        w.pilot.command(name, 0)
+        assert w.pilot.mode == "LANDED"
+    w.pilot.set_input(0, 0, 1, 0, 0)
+    assert w.pilot.mode == "LANDED"
+    assert "wind" in w.events[0][1]
+
+
+def test_lands_at_once_when_blown_out_of_the_area():
+    w = World(pos=(-18, 0, 8))
+    w.pilot.mode = "HOME"
+    w.tick()
+    assert w.pilot.mode == "LANDING"
+    w.pilot.set_input(1, 0, 0, 0, w.t)
+    w.pilot.command("stop", w.t)
+    assert w.pilot.mode == "LANDING"
+    for _ in range(400):
+        w.tick()
+    assert w.pilot.mode == "LANDED"

@@ -48,6 +48,15 @@ Let go and the drone hovers. It also stops if the page loses focus or connection
 clear of towers and blades, and returns by itself when the battery is critical.
 Close the terminal window to stop everything.
 
+### Real flight software
+
+`bash simulation/setup/03_install_px4.sh` (once, in Ubuntu) installs the official PX4
+autopilot, about 6 MB. The cockpit then flies on PX4 automatically: noisy GPS, motor and
+arming checks, tilt, inertia and wind. Without it you get an idealised drone.
+
+    fly.bat --wind 6            wind in m/s (default 3; it refuses to take off above 10)
+    fly.bat --flight simple     the idealised drone
+
 **Inspect for me** checks each turbine with the nose camera. `--engine rules`,
 `--engine heuristic` or `--engine budget` (default) picks who makes the decisions.
 
