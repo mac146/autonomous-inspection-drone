@@ -1,0 +1,8 @@
+{
+  "decision_engine": "ai_model",
+  "inference_timeout_s": 1.0,
+  "rule_based": { "high_confidence": 0.75, "mid_confidence": 0.45, "battery_return": 20.0 },
+  "safety": { "critical_battery": 15.0, "investigate_min_battery": 25.0 },
+  "perception": { "false_positive_rate": 0.10, "false_negative_rate": 0.15 },
+  "benchmark": { "seed": 42, "n_points": 20, "anomaly_every": 4 }
+}

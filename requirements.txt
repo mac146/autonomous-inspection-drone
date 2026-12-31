@@ -1,0 +1,8 @@
+# Research core: Python 3.8+ standard library only — no third-party packages required.
+#
+# Optional, for later milestones (NOT needed to run run_benchmark.py or the tests):
+#   flask                       # web dashboard (dashboard/)
+#   numpy, opencv-python, torch # real perception layer (perception/)
+#
+# The simulation milestone (ROS 2 Jazzy, Gazebo, PX4 SITL) is a system install on
+# Ubuntu 24.04 (WSL2 or native), not a pip dependency.

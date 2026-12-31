@@ -1,0 +1,112 @@
+# Autonomous Inspection Drone — AI Decision Layer
+
+Does a dedicated **AI decision layer** make better high-level decisions than a
+fixed-rule baseline, for autonomous industrial-inspection drones (towers, pipelines,
+power lines)? This project measures it — honestly, with no assumed winner.
+
+- **The answer, with data:** see **[COMPARISON.md](COMPARISON.md)**.
+- **The demo:** `simulation/compare_demo.mp4` — two drones inspect side by side; at a
+  borderline defect the hard-rules drone hesitates and gives up while the AI-brain
+  drone investigates.
+
+## Architecture
+
+```
+perception → environment_state → decision_engine → safety_policy → flight_interface → (Gazebo / PX4)
+                                        ^                  ^
+                               replaceable AI/rule   deterministic, NEVER bypassed
+```
+
+The decision layer only chooses **high-level actions** — it never issues motor
+commands, and the deterministic safety layer validates every decision. Three
+interchangeable decision engines:
+
+| engine | what it is | keys? |
+|---|---|---|
+| `rule_based` | fixed thresholds on confidence + battery | no |
+| `ai_heuristic` | a small hand-written policy weighing battery/distance/confidence | no |
+| `jev` (TypeSafe System One) or OpenRouter models | a hosted decision model | yes |
+
+**Actions:** `CONTINUE_INSPECTION · INVESTIGATE_ANOMALY · REVISIT_LOCATION · SKIP_LOW_PRIORITY_TARGET · PAUSE_INSPECTION · RETURN_TO_BASE`
+
+---
+
+## 1. Run the comparison (no install, no keys)
+
+Pure standard library. Rule-based vs the local heuristic across three scenarios:
+
+```bash
+cd drone-inspection-ai
+python run_benchmark.py        # single scenario, rule-based vs AI
+python run_comparison.py       # 3 scenarios (clear / tight-battery / revisit-memory)
+python -m pytest tests/        # or: python -m unittest discover -s tests
+```
+
+Output is a side-by-side metric table + `results/comparison_ai_vs_rules.json`.
+
+## 2. Run with the AI brain (Jev / TypeSafe, or OpenRouter)
+
+Provide a key (see `.env.example`) — copy it to `.env`, **or** export the variable,
+**or** point `DRONE_AI_ENV` at an existing `.env`:
+
+```bash
+export TYPESAFE_API_KEY=...            # the Jev classifier
+AI_PROVIDER=typesafe AI_MODEL=jev-latest python run_comparison.py
+
+# or an OpenRouter model:
+export OPENROUTER_API_KEY=...
+AI_MODEL=deepseek/deepseek-v4-flash python run_comparison.py
+```
+
+The hosted model runs on a background thread (its latency never stalls the control/
+safety loop) with retry-on-failure; the safety layer validates every decision.
+
+## 3. Run the 3D simulation (ROS 2 Jazzy + Gazebo)
+
+Needs the **Ubuntu 24.04** WSL distro (or native Ubuntu 24.04). One-time install:
+
+```bash
+bash simulation/setup/01_install_ros2_gazebo.sh    # ROS 2 Jazzy + Gazebo Harmonic + ros_gz
+```
+
+> **WSL note:** keep the distro on **default NAT** networking. WSL *mirrored* mode
+> breaks ROS 2 (FastDDS) discovery. See `simulation/README.md`.
+
+Then, inside the Ubuntu-24.04 shell:
+
+```bash
+cd simulation
+
+# Single drone flying an inspection mission (AI or rule-based):
+AI_PROVIDER=typesafe AI_MODEL=jev-latest ./run_sim.sh gui     # with the Gazebo window
+./run_sim.sh                                                   # headless (prints decisions)
+
+# Side-by-side demo: rules-drone vs Jev-drone, recorded to mp4:
+AI_MODEL=jev-latest ./record_compare.sh                        # -> ~/sim/compare_demo.mp4
+```
+
+Recording uses a virtual display (Xvfb) + ffmpeg, so it works headless:
+`sudo apt-get install -y ffmpeg xvfb x11-utils`.
+
+PX4 SITL (optional flight dynamics) is in `simulation/setup/02_build_px4_gazebo.sh`.
+
+## Layout
+
+```
+environment_state/   structured state handed to the decision layer
+perception/          observation schema + mock detector (real CV later)
+decision_engine/     rule_based · ai_adapter (+ heuristic) · openrouter_model · typesafe_model
+safety_policy/       deterministic validation + fallback (never bypassed)
+benchmarking/        repeatable scenarios, metrics, runner
+simulation/          Gazebo worlds, ROS 2 bridge nodes, run/record scripts, setup
+tests/               unit tests (20)
+run_benchmark.py     single-scenario benchmark
+run_comparison.py    3-scenario AI-vs-rules comparison
+COMPARISON.md        methodology + results + conclusion
+```
+
+## Requirements
+
+- **Core + comparison:** Python 3.10+, standard library only (hosted models use `urllib`).
+- **Simulation:** ROS 2 Jazzy + Gazebo Harmonic on Ubuntu 24.04 (install script provided);
+  `ffmpeg`/`xvfb` for recording.
