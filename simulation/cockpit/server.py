@@ -160,6 +160,7 @@ def make_handler(cockpit, port):
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
+        disable_nagle_algorithm = True      # send small replies at once
 
         def log_message(self, *args):
             pass
@@ -251,7 +252,8 @@ def main():
     ap.add_argument("--engine", choices=ENGINES, default="budget")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
-    url = f"http://localhost:{args.port}"
+    # Not "localhost": Windows tries IPv6 first there, adding 2 s to each connection.
+    url = f"http://127.0.0.1:{args.port}"
 
     ThreadingHTTPServer.daemon_threads = True
     cockpit = Cockpit(ENGINES[args.engine]())
