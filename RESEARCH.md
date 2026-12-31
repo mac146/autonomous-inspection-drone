@@ -1,0 +1,76 @@
+# Making it real: research and plan
+
+The skeleton proved the pipeline (perception → state → decision → safety → sim). To
+make it *real* we must answer one question honestly — **where does an adaptive
+decision layer actually beat fixed rules for inspection drones?** — then build for
+that, with real physics and real metrics. This document is the evidence base and the
+plan.
+
+## 1. Where an AI decision layer is actually useful (and where it isn't)
+
+A classifier/decision model does **not** help everywhere. For simple, clear-cut,
+fully-planned coverage (fly a fixed lawnmower path, image everything), a fixed rule is
+cheaper, faster and more predictable — our own `pipeline` benchmark showed this.
+
+The literature converges on where adaptive decisions pay off:
+
+- **Battery / flight-time is the binding constraint, and targets are prioritized.**
+  A failure analysis of offshore-wind inspection ranks the **battery as the most
+  critical component** ([Robotics 10(1):26](https://doi.org/10.3390/robotics10010026));
+  autonomous turbine inspection is **limited by flight time**, forcing splits across
+  passes/drones ([arXiv 1901.05510](https://arxiv.org/pdf/1901.05510)).
+- **Which detected anomaly to investigate, given remaining battery, is an open
+  problem.** Offshore-wind inspection is modelled as **priority-weighted routing under
+  a limited energy budget**; a *sequential* version that updates battery, position and
+  revised priorities after each inspection — i.e. **adaptive replanning** — is named as
+  future work, not a deployed system ([arXiv 2612.22718](https://arxiv.org/pdf/2612.22718)).
+- **Learned/adaptive beats fixed coverage when high-value features are sparse.**
+  LAIP learns to sample broadly then **switch to close inspection on high-value areas**
+  and outperforms fixed baselines ([NSF PAR](https://par.nsf.gov/servlets/purl/10579763));
+  adaptive IPP policies win mainly on **compute efficiency and performance under varied
+  missions** ([CAtNIPP](https://openreview.net/pdf?id=cAIIbdNAeNa),
+  [map-agnostic IPP](https://arxiv.org/html/2410.17166)).
+
+**Conclusion — the target use case:** *battery-constrained inspection of many
+prioritized assets with uncertain detections*, e.g. an **offshore wind farm or a
+power-line corridor**, where each flight must adaptively decide — per asset — to
+**investigate / skip / revisit / return-to-recharge** to maximise *high-value* coverage
+per charge. This is exactly where our `tight_battery` and `revisit_memory` results
+already showed the AI brain winning; we now make the *physics, energy and targets real*
+so the win is credible, not synthetic.
+
+## 2. Real stacks and physics surveyed
+
+| layer | real-world option | our choice & why |
+|---|---|---|
+| flight control | PX4 / ArduPilot (SITL) | PX4 SITL later (network-gated); not needed to study *decisions* |
+| ROS 2 autonomy | [Aerostack2](https://github.com/CoreSenseEU/aerostack2), [aerial-autonomy-stack](https://github.com/mini-1235/aerial-autonomy-stack) | reference architecture; we keep our thin interfaces compatible |
+| **flight dynamics** | [gym-pybullet-drones](https://arxiv.org/pdf/2103.02142), [RotorPy](https://arxiv.org/pdf/2306.04485) (Python + aero) | **adopt** — real rigid-body + rotor physics in Python, no network/Gazebo dependency |
+| comms | MAVSDK / MAVROS | only relevant once on PX4 |
+
+The current kinematic `VelocityControl` (velocity = motion) is replaced by **real
+quadrotor dynamics**: rotor thrust/torque, gravity, drag, 6-DOF rigid body, and a
+**physics-based energy model** (power draw → battery), so "battery" stops being a fake
+per-action cost and becomes what the literature says it is — the binding constraint.
+
+## 3. Build plan (incremental, test-driven, each step committed)
+
+Each step must *measurably* improve realism or the decision comparison — no building
+for its own sake.
+
+1. **Real quadrotor dynamics** — a validated rigid-body + rotor model (numpy), driven by
+   a cascaded position/velocity controller. *Test:* hovers at `m·g` thrust, follows
+   waypoints, energy integrates correctly.
+2. **Physics-based energy model** — power from thrust/airspeed → battery %. *Test:*
+   hover drain rate and distance-vs-energy match expected trends; replaces fake costs.
+3. **Real mission & targets** — a wind-farm / power-line layout with real geometry,
+   priorities and defect locations; legs cost *energy from the physics sim*.
+4. **Realistic perception** — detections with precision/recall calibrated to inspection
+   literature (and a path to a real detector), feeding `Observation`.
+5. **Realistic benchmark** — re-run AI-vs-rules on the real physics + real energy + real
+   mission, reporting the literature's metrics: **high-value coverage per charge,
+   missed high-priority defects, energy per useful inspection, return-before-empty**.
+
+Success criterion: on the *realistic* benchmark, does the adaptive decision layer still
+beat fixed rules on high-value-per-charge — and by how much? If not, we report that
+honestly (the PRD's stance).
