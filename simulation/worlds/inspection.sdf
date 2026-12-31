@@ -1,0 +1,155 @@
+<?xml version="1.0" ?>
+<!--
+  Self-contained inspection world for the AI decision-layer testbed.
+
+  No Fuel/online models are referenced, so it loads on a flaky/offline link.
+  The "drone" is commanded kinematically via gz-sim's VelocityControl system
+  (subscribe: /model/drone/cmd_vel, gz.msgs.Twist) and reports its pose via
+  PosePublisher (/model/drone/pose, gz.msgs.Pose_V). That is all the decision
+  layer needs: send a velocity, read back where the drone is. Flight dynamics
+  (PX4 SITL) can replace this model later without touching the decision code.
+-->
+<sdf version="1.9">
+  <world name="inspection">
+
+    <!-- Clean, fullscreen 3D view for recording: camera angled to capture the
+         tower and the drone's flight path. Ignored by headless (gz sim -s). -->
+    <gui fullscreen="1">
+      <plugin filename="MinimalScene" name="3D View">
+        <gz-gui>
+          <title>Inspection</title>
+          <property type="bool" key="showTitleBar">false</property>
+          <property type="string" key="state">docked</property>
+        </gz-gui>
+        <engine>ogre2</engine>
+        <scene>scene</scene>
+        <ambient_light>0.5 0.5 0.5</ambient_light>
+        <background_color>0.7 0.8 0.9</background_color>
+        <camera_pose>-10 -20 14 0 0.28 0.82</camera_pose>
+      </plugin>
+      <plugin filename="GzSceneManager" name="Scene Manager">
+        <gz-gui>
+          <property key="showTitleBar" type="bool">false</property>
+          <property key="state" type="string">floating</property>
+          <property key="width" type="double">5</property>
+          <property key="height" type="double">5</property>
+          <property key="z" type="double">0</property>
+        </gz-gui>
+      </plugin>
+      <plugin filename="InteractiveViewControl" name="Interactive view control">
+        <gz-gui>
+          <property key="showTitleBar" type="bool">false</property>
+          <property key="state" type="string">floating</property>
+          <property key="width" type="double">5</property>
+          <property key="height" type="double">5</property>
+          <property key="z" type="double">0</property>
+        </gz-gui>
+      </plugin>
+    </gui>
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system"
+            name="gz::sim::systems::Physics"></plugin>
+    <plugin filename="gz-sim-user-commands-system"
+            name="gz::sim::systems::UserCommands"></plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system"
+            name="gz::sim::systems::SceneBroadcaster"></plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- Ground -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>200 200</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>200 200</size></plane></geometry>
+          <material>
+            <ambient>0.3 0.35 0.3 1</ambient>
+            <diffuse>0.3 0.4 0.3 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Inspection target: a tall tower/mast the drone inspects. -->
+    <model name="tower">
+      <static>true</static>
+      <pose>15 0 10 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><cylinder><radius>1.0</radius><length>20</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>1.0</radius><length>20</length></cylinder></geometry>
+          <material>
+            <ambient>0.6 0.6 0.65 1</ambient>
+            <diffuse>0.7 0.7 0.75 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- The drone: a simple body commanded by velocity, reporting its pose. -->
+    <model name="drone">
+      <pose>0 0 2 0 0 0</pose>
+      <link name="base_link">
+        <!-- Kinematic testbed: the velocity command fully determines motion,
+             so gravity must not pull the drone down between commands. -->
+        <gravity>false</gravity>
+        <inertial>
+          <mass>1.5</mass>
+          <inertia>
+            <ixx>0.03</ixx><iyy>0.03</iyy><izz>0.05</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><box><size>1.0 1.0 0.3</size></box></geometry>
+        </collision>
+        <visual name="body">
+          <geometry><box><size>1.0 1.0 0.3</size></box></geometry>
+          <material>
+            <ambient>0.1 0.1 0.12 1</ambient>
+            <diffuse>0.15 0.15 0.2 1</diffuse>
+          </material>
+        </visual>
+        <visual name="nose">
+          <pose>0.55 0 0 0 0 0</pose>
+          <geometry><box><size>0.3 0.3 0.25</size></box></geometry>
+          <material>
+            <ambient>0.9 0.2 0.1 1</ambient>
+            <diffuse>1.0 0.2 0.1 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <!-- Kinematic velocity command: /model/drone/cmd_vel (gz.msgs.Twist). -->
+      <plugin filename="gz-sim-velocity-control-system"
+              name="gz::sim::systems::VelocityControl">
+      </plugin>
+
+      <!-- Pose feedback: /model/drone/pose (gz.msgs.Pose_V), 50 Hz. -->
+      <plugin filename="gz-sim-pose-publisher-system"
+              name="gz::sim::systems::PosePublisher">
+        <publish_link_pose>false</publish_link_pose>
+        <publish_model_pose>true</publish_model_pose>
+        <use_pose_vector_msg>false</use_pose_vector_msg>
+        <update_frequency>50</update_frequency>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>
