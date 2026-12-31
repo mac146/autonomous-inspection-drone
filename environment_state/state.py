@@ -27,6 +27,7 @@ class EnvironmentState:
     flight_status: str
     current_target_id: Optional[str] = None
     timestamp: float = 0.0
+    mission_context: Optional[dict] = None   # energy budget + plan, when known
 
     def validate(self) -> list:
         """Return a list of schema violations (empty == valid)."""

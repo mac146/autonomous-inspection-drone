@@ -54,6 +54,12 @@ def run_flight_scenario(engine, mission: dict, energy_model, seed: int = 42,
     m.high_priority_present = sum(
         1 for p in points if p["anomaly"] and p.get("priority") == "high")
 
+    def rest_of_route_wh(i: int) -> float:
+        """Energy to glance at every target from i on, then fly home."""
+        stops = [tuple(p["position"]) for p in points[i:]] + [base]
+        return (sum(energy_model.leg_wh(_dist(a, b)) for a, b in zip(stops, stops[1:]))
+                + energy_model.hover_wh(glance_s) * (len(points) - i))
+
     history: list = []
     investigated_ids: set = set()
     pos = base
@@ -86,6 +92,15 @@ def run_flight_scenario(engine, mission: dict, energy_model, seed: int = 42,
             previous_inspection_results=list(history),
             flight_status="INSPECTING",
             current_target_id=p["id"],
+            # What a real drone knows in flight: its energy and the pre-flight plan.
+            mission_context={
+                "remaining_wh": round(remaining_wh, 3),
+                "pack_wh": battery_wh,
+                "investigate_wh": round(energy_model.hover_wh(inspect_s), 3),
+                "route_wh": round(rest_of_route_wh(i), 3),
+                "high_priority_ahead": sum(
+                    1 for q in points[i + 1:] if q.get("priority") == "high"),
+            },
         )
 
         t0 = time.perf_counter()

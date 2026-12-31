@@ -20,6 +20,8 @@ validated micro-quad), so distances are a compact nearshore array scaled to its
 """
 from __future__ import annotations
 
+import random
+
 # Per route-order layout: (priority, has_anomaly). Low-value anomalies sit EARLY
 # and near the base (tempting to over-inspect); high-value, clearly-visible defects
 # sit LATE and far (only a battery-budgeting engine still reaches them). Mirrors the
@@ -44,7 +46,7 @@ def _snake_order(rows: int, cols: int):
 
 def wind_farm_mission(rows: int = 3, cols: int = 4, spacing_m: float = 45.0,
                       alt: float = 25.0, standoff_m: float = 6.0,
-                      start_battery_pct: float = 100.0) -> dict:
+                      start_battery_pct: float = 100.0, layout=None) -> dict:
     """Build an offshore wind-farm inspection mission.
 
     A `rows` x `cols` grid of turbines spaced `spacing_m` apart, inspected at `alt`
@@ -56,7 +58,7 @@ def wind_farm_mission(rows: int = 3, cols: int = 4, spacing_m: float = 45.0,
 
     points = []
     for idx, (r, c) in enumerate(order):
-        priority, anomaly = _ROUTE_LAYOUT[idx % len(_ROUTE_LAYOUT)]
+        priority, anomaly = (layout or _ROUTE_LAYOUT)[idx % len(layout or _ROUTE_LAYOUT)]
         tx, ty = c * spacing_m, r * spacing_m
         points.append({
             "id": f"turbine_r{r}c{c}",
@@ -88,3 +90,24 @@ def wind_farm_mission(rows: int = 3, cols: int = 4, spacing_m: float = 45.0,
                    (min(ys) - 10.0, max(ys) + 10.0),
                    (0.0, alt + 15.0)),
     }
+
+
+def random_wind_farm_mission(seed: int, **kwargs) -> dict:
+    """The same farm with priorities and defects placed at random.
+
+    The fixed layout puts every high-value defect late in the route, which favours any
+    engine that saves energy. Random layouts test whether that advantage is general.
+    High-priority defects are also NOT guaranteed visible here (no "reliable" flag).
+    """
+    # Own stream: runners seed detection noise with the same number, and sharing the
+    # stream would correlate where defects are with how confidently they are seen.
+    rng = random.Random(f"layout-{seed}")
+    layout = []
+    for _ in range(12):
+        priority = rng.choices(["high", "normal", "low"], weights=[3, 5, 4])[0]
+        layout.append((priority, rng.random() < (0.7 if priority == "high" else 0.35)))
+    mission = wind_farm_mission(layout=layout, **kwargs)
+    mission["name"] = f"wind_farm_random_{seed}"
+    for p in mission["points"]:
+        p["reliable"] = False
+    return mission
