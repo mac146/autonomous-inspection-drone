@@ -31,11 +31,15 @@ W, H = 1080, 1350
 VIEW = (0, 250, 1080, 858)                   # the outside view, 16:9
 LOW = (40, 890, 1040, 1270)                  # the panel under it
 HEAD, TEXT, SMALL, TINY = font(56, True), font(31), font(25), font(21)
+BLIND = (120, 190, 255)
+# Layout 205 on the ideal drone, without avoidance: it hit this crane in 4 of 4 tries, 5 to 6 s after the start.
+BLIND_PATH = json.loads((ROOT / "recorded_results/crane_without_avoidance.json").read_text())["path"]
 CREDIT = "Blade photos adapted from doi 10.6084/m9.figshare.30210175, CC BY 4.0"
 
 # (recording, first second, last second, speed, headline, panel)
 SHOTS = [
-    ("crane", 4.0, 16.0, 1.5, "This crane is not on its map.", "map"),
+    ("crane", 225.0, 231.0, 1.5, "This crane is not on its map.", "map"),
+    ("crane", 6.5, 18.5, 1.5, "It sees cranes and flies around them.", "dodge"),
     ("blades", 52.0, 65.0, 2.0, "It finds damage by itself.", "zoom"),
     ("blades", 434.0, 448.0, 2.0, "It decides what is worth the battery.", "decision"),
 ]
@@ -54,13 +58,21 @@ def page(headline, speed=None, note="", foot="Simulation: PX4 flight software, G
     return image, draw
 
 
-def draw_map(draw, box, states, now, site):
-    """From above, turned so that the flight goes up the page. Obstacles are the truth."""
+def draw_map(image, box, states, now, site, blind=None):
+    """From above, turned so that the flight goes up the page. Obstacles are the truth.
+
+    blind: the path of the same drone with avoidance switched off, which ends at a crane; zooms in on it.
+    """
+    page_image, image = image, image.copy()               # cranes may reach past the panel: cut them off
+    draw = ImageDraw.Draw(image)
     x0, y0, x1, y1 = box
     draw.rounded_rectangle(box, 14, fill=(12, 17, 22), outline=LINE)
     near = [t for t in site.turbines if t.x < 30]
     low, high = min(t.y for t in near) - 8, max(t.y for t in near) + 8
-    k = min((x1 - x0 - 330) / (high - low), (y1 - y0 - 40) / 32)
+    deep = 32
+    if blind:
+        low, high, deep = -3, 30, 17
+    k = min((x1 - x0 - 330) / (high - low), (y1 - y0 - 40) / deep)
 
     def px(x, y):
         return x0 + 20 + (high - y) * k, y1 - 28 - x * k
@@ -78,16 +90,27 @@ def draw_map(draw, box, states, now, site):
     for t in near:
         a, b = px(t.x, t.y)
         draw.ellipse((a - 9, b - 9, a + 9, b + 9), fill=INK)
-    trail = [px(*s["pos"][:2]) for s in states if s["t"] <= now]
+    rows = [(GO, "its path"), (INK, "wind turbine"), (BAD, "not on its map")]
+    if blind:
+        draw.line([px(*p[:2]) for p in blind], fill=BLIND, width=4, joint="curve")
+        a, b = px(*blind[-1][:2])
+        for way in (-1, 1):
+            draw.line((a - 13, b - 13 * way, a + 13, b + 13 * way), fill=BLIND, width=6)
+        rows.append((BLIND, "without avoidance:"))
+    trail = [px(*s["pos"][:2]) for s in states if now - 25 < s["t"] <= now]
     if len(trail) > 1:
         draw.line(trail, fill=GO, width=5, joint="curve")
     if trail:
         a, b = trail[-1]
         draw.ellipse((a - 10, b - 10, a + 10, b + 10), fill=GO, outline=(0, 0, 0), width=2)
-    for i, (colour, text) in enumerate([(GO, "its path"), (INK, "wind turbine"), (BAD, "not on its map")]):
+    draw.rectangle((x1 - 312, y0 + 2, x1 - 2, y1 - 2), fill=(12, 17, 22))
+    for i, (colour, text) in enumerate(rows):
         y = y0 + 60 + 50 * i
         draw.ellipse((x1 - 290, y - 9, x1 - 272, y + 9), fill=colour)
         draw.text((x1 - 255, y), text, font=SMALL, fill=INK, anchor="lm")
+    if blind:
+        draw.text((x1 - 255, y + 36), "hits the crane", font=SMALL, fill=INK, anchor="lm")
+    page_image.paste(image.crop(box), box[:2])
 
 
 def draw_zoom(image, draw, photo, s, decision, old):
@@ -119,6 +142,9 @@ class Flight:
         self.times = [s["t"] for s in self.states]
         self.score = json.loads((folder / "score.json").read_text())
         self.folder = folder
+
+    def open_films(self):
+        folder = self.folder
         self.chase, self.zoom = Film(folder / "chase.mp4"), Film(folder / "zoom.mp4")
 
     def at(self, t):
@@ -127,14 +153,16 @@ class Flight:
 
 def flight_shot(flight, site, first, last, speed, headline, panel):
     old = {e["id"] for e in flight.at(first)["events"]}
+    flight.open_films()                                    # a film only plays forwards
     for k in range(int((last - first) / speed * OUT_FPS)):
         t = first + k * speed / OUT_FPS
         s = flight.at(t)
-        image, draw = page(headline, speed)
+        foot = "Simulation: PX4 flight software, Gazebo"
+        image, draw = page(headline, speed, foot=foot + "; blue path: a simpler drone model" * (panel == "dodge"))
         image.paste(Image.fromarray(cv2.resize(flight.chase.get(t), (1080, 608),
                                                interpolation=cv2.INTER_AREA)), VIEW[:2])
-        if panel == "map":
-            draw_map(draw, LOW, flight.states, t, site)
+        if panel in ("map", "dodge"):
+            draw_map(image, LOW, flight.states, t, site, BLIND_PATH if panel == "dodge" else None)
         else:
             draw_zoom(image, draw, flight.zoom.get(t), s, panel == "decision", old)
         yield image

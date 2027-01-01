@@ -285,6 +285,11 @@ All five landed, with at least 19% battery left. The five flights of section 7 f
 false reports, but on partly other layouts. Layouts 12 and 13 were new; 0, 7 and 11 had been flown before.
 Layout 0 did worse than its earlier 10: single flights differ by a few damages.
 
+One flight more, among five cranes and a mast that are not on the map (`obstacles_photos`, layout 205,
+`photo_flight_with_obstacles.json`): 10 of 14 found, 1 false report, landed, 1.71 m from the nearest
+obstacle at its closest. With avoidance off, the idealised drone hit a crane on this site 5 to 6 s after the start
+in 4 of 4 tries (`crane_without_avoidance.json`).
+
 **PX4 freezes** (`px4_freeze_stress.json`). PX4 saves its settings every 2 s while they change, then compares
 the file with memory. If the simulated wind changed in between, it waits for simulated time that
 cannot advance until the save is done. PX4 now gets no settings file. Under constant wind changes the old

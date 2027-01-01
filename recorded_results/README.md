@@ -17,6 +17,8 @@ New runs write to `results/`, which git ignores; copy a file here when a documen
 | `zoom_photos.json` | Real-damage detector on zoom pictures of the `photos` site |
 | `photo_flights.json` | Scores of the five whole flights on the `photos` site |
 | `photo_flights_after_fixes.json` | Five more, after damage had to be found twice |
+| `photo_flight_with_obstacles.json` | The same kind of flight among cranes that are not on the map |
+| `crane_without_avoidance.json` | That site with avoidance off: the path into the crane |
 | `obstacles_simple.json`, `obstacles_px4.json` | Avoiding obstacles that are not on the map |
 | `px4_freeze_stress.json` | PX4 under constant wind changes, old and new way |
 | `odometry_points.json`, `odometry_pictures.json` | Position without GPS on simulated walks |
