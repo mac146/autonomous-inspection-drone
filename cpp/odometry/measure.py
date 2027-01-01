@@ -207,10 +207,10 @@ def publish(pool, what):
         jobs = {"pictures": (one_recording, PICTURE_SEEDS)}
     for name, (job, seeds) in jobs.items():
         done = out["walks"].setdefault(name, [])
-        for at in range(len(done), len(seeds), 5):
+        for at in range(len(done), len(seeds), 4):
             if time.time() - began > 480:
                 return print("Stopped for now. Run it again to go on.")
-            done += rounded(list(pool.map(job, seeds[at:at + 5])))
+            done += rounded(list(pool.map(job, seeds[at:at + 4])))
             out["cases"][name] = summary(done)
             file.write_text(json.dumps(out) + "\n")
         show(name, out["cases"][name])
