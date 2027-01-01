@@ -77,7 +77,7 @@ def match_clocks(folder, motion, pictures):
         if ok.sum() > 20 and np.ptp(turning[ok]) > 0.1:
             best = max(best, (np.corrcoef(change[ok], np.log(turning[ok] + 0.03))[0, 1], shift))
     if best[0] < 0.6:
-        raise ValueError("the picture and motion clocks have nothing in common and could not be matched")
+        raise ValueError("The picture and motion clocks have nothing in common and could not be matched.")
     return best[1]
 
 
@@ -87,8 +87,7 @@ def track(folder, hold=None, focal=None):
     motion = read_numbers(folder / "motion.csv", 7)
     pictures = read_numbers(folder / "frames.csv", 2)
     if len(motion) < 60 or len(pictures) < 10:
-        raise ValueError(f"only {len(motion)} motion readings and {len(pictures)} pictures: "
-                         "not a usable recording")
+        raise ValueError(f"Only {len(motion)} motion readings and {len(pictures)} pictures arrived.")
     # Batches travel separately and may be written in the wrong order, so sort by time.
     motion = motion[np.unique(motion[:, 0], return_index=True)[1]]
     pictures = pictures[np.unique(pictures[:, 1], return_index=True)[1]]
@@ -348,18 +347,20 @@ def main():
     out = Path(args.out or args.recording)
     if not ESTIMATOR.exists() or not TRACKER.exists():
         sys.exit("The C++ part is not built. In WSL, see cpp/odometry/README.md.")
+    if not Path(args.recording).is_dir():
+        sys.exit(f"There is no folder {args.recording}")
     try:
         rows, states, warnings = track(args.recording, args.hold, args.focal)
+        reason = unusable(rows, states[-1] if states else None)
     except ValueError as problem:
-        sys.exit(str(problem))
+        warnings, reason = [], str(problem)
     for warning in warnings:
         print("Warning:", warning)
-    state = states[-1] if states else None
-    reason = unusable(rows, state)
     out.mkdir(parents=True, exist_ok=True)
     if reason:
         write_refusal(out, reason, warnings)
         sys.exit(f"This recording cannot be used. {reason} Report: {out / 'report.html'}")
+    state = states[-1]
     write_track(out, rows)
     truth = read_truth(args.recording, rows, state.time_offset)
     numbers = write_report(out, rows, warnings, truth)

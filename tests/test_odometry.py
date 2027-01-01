@@ -166,6 +166,11 @@ def test_recording_to_report(tmp_path, monkeypatch, capsys):
     import cv2
     for file in sorted((folder / "frames").iterdir()):
         cv2.imwrite(str(file), np.random.default_rng(1).integers(0, 9, (360, 640)).astype(np.uint8))
+    with pytest.raises(SystemExit, match="cannot be used.*clocks"):
+        tracking.main()
+    motion[:, 0] -= 831626.44
+    with open(folder / "motion.csv", "w", newline="") as file:
+        csv.writer(file).writerows(motion.tolist())
     with pytest.raises(SystemExit, match="cannot be used"):
         tracking.main()
     page = (folder / "report.html").read_text(encoding="utf-8")

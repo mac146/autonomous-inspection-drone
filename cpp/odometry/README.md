@@ -148,9 +148,10 @@ line may be worse; that has not been measured.
   unsure, most points contradict it, or the speed is impossible. Passing that check is no proof.
 - The two clocks were nine days apart. `phone.track` now notices, and finds the shift by comparing
   how much the picture changes with how fast the phone turns. Newer recordings have one clock.
-- Good news: in the calmer parts, the turning seen by the camera matches the gyroscope in direction
-  and size about all three axes (to 4% around the viewing direction, which does not depend on the
-  focal length). So the axes are right, and Chrome does round as the simulator assumes.
+- Good news: in the calmer parts, the turning seen by the camera has the same sign as the
+  gyroscope's about all three axes, and the same size to 4% around the viewing direction. (About the
+  other two, walking moves the picture as well.) So the axes are right. Chrome also rounds the
+  readings exactly as the simulator assumes.
 - Real points are followed less exactly than simulated ones: 1 to 2 pixels off, not 0.4.
 
 ## What is missing
