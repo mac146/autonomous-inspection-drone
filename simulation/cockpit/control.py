@@ -29,7 +29,7 @@ SCAN_BOTTOM, SCAN_TOP, SCAN_SPEED = 3.0, 14.0, 2.0
 DWELL_S, RELOOK_S = 2.5, 1.0
 # Blades, seen from the front (upwind) and then from behind. Distances from the blade plane.
 LOOK_DISTANCE = 14.0              # far enough to see the whole rotor and its angle
-BLADE_FRONT, BLADE_FRONT_CLOSE, BLADE_BACK = 4.5, 3.1, 5.4
+BLADE_FRONT, BLADE_FRONT_CLOSE, BLADE_BACK = 4.5, 3.1, 7.0
 BLADE_ROOT, BLADE_TIP, BLADE_SPEED = 1.3, 5.6, 1.5
 FIND_TIMEOUT_S = 12.0
 BLADES_S = 85.0                   # measured: both sides of three blades, and getting there
@@ -115,6 +115,7 @@ class Autopilot:
         self.findings: list = []
         self.last_decision = ""
         self.yaw = 0.0
+        self.wind_x = 0.0            # smoothed; + blows at the front of the turbines
         self.facing = 0.0            # heading the camera needs; pi: looking back at the rotor
         self.stops: list = []        # blade scan points still to fly: (side, blade, metres, scan)
         self.tower_fixes: list = []
@@ -363,6 +364,7 @@ class Autopilot:
                 if t.rotor_deg is not None:
                     self.on_event("info", f"{t.id}: blades stopped at {t.rotor_deg:.0f} degrees")
                     self.stops, self.phase = self._plan_blades(), "BLADES"
+                    self.first_back = next(s for s in self.stops if s[0] == "back")
                 elif self.timer > FIND_TIMEOUT_S:
                     self._skip("blades", "their angle could not be seen")
                     self._next_turbine()
@@ -373,6 +375,13 @@ class Autopilot:
                 self._next_turbine()
                 return pos, SCAN_SPEED
             side, _, _, scanning = self.stops[0]
+            # The front has the same rule in Pilot: a squall must not be able to push the
+            # drone into the turbine. Behind the rotor that is the opposite wind.
+            limit = MAX_WIND_TO_TOWERS if self.stops[0] == self.first_back else TO_TOWERS_GO_HOME
+            if side == "back" and -self.wind_x > limit:
+                self._skip("back of the blades", "the wind blows towards them from there")
+                self.stops, self.focus = [], None
+                return pos, SCAN_SPEED
             self.facing = 0.0 if side == "front" else math.pi
             target = self._blade_point(t, self.stops[0])
             if scanning and self._look_for_new(pos, battery, detections, new_frame):
@@ -549,7 +558,7 @@ class Pilot:
         elif self.mode in ("AUTO", "HOME"):
             target = None
             if self.mode == "AUTO":
-                self.auto.yaw = yaw
+                self.auto.yaw, self.auto.wind_x = yaw, self._to_towers_avg
                 target, speed = self.auto.step(dt, pos, self.battery, detections, frame_id)
                 if target is None:
                     self.mode = "HOME"

@@ -26,7 +26,7 @@ using Clock = std::chrono::steady_clock;
 constexpr int kCalls = 200'000;
 
 // The same numbers as simulation/cockpit; only for timing.
-constexpr Config kConfig{3.0, 3.5, -0.5, 14.5, 6.0, 1.2, 0.35, 30.0, -15.0, 173.0, -65.0, 65.0};
+constexpr Config kConfig{3.0, 4.0, 0.0, 14.5, 6.0, 1.2, 0.35, 30.0, -15.0, 173.0, -65.0, 65.0};
 
 template <class Call>
 void measure(const char* name, std::vector<double>& times, Call call) {

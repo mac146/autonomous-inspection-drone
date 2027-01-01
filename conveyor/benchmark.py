@@ -16,12 +16,12 @@ from pathlib import Path
 import numpy as np
 
 from conveyor.policies import POLICIES, spare_seconds
-from conveyor.site import World, make_conveyor
+from conveyor.site import PASSES, World, make_conveyor
 
 TUNE_SEEDS = range(10_000, 10_040)
-TUNED = {"fixed": {"hot": np.arange(3, 14, 1.0)},
-         "threshold": {"hot": np.arange(6, 25, 3.0), "sure": np.arange(8, 21, 2.0)},
-         "hottest": {"hot": np.arange(4, 13, 1.0), "sure": np.arange(8, 21, 2.0)}}
+TUNED = {"fixed": {"hot": np.arange(5, 21, 1.0)},
+         "threshold": {"hot": np.arange(6, 31, 4.0), "sure": np.arange(8, 21, 2.0)},
+         "hottest": {"hot": np.arange(5, 19, 2.0), "sure": np.arange(8, 21, 2.0)}}
 WORLDS = {
     "as assumed": World(),
     "fainter faults": World(fault_median=14.0),
@@ -32,17 +32,18 @@ WORLDS = {
 
 
 def run(job):
-    name, seed, length, world, settings = job
+    name, seed, length, world, settings, view = job
     conveyor = make_conveyor(seed, length, world)
-    return POLICIES[name](conveyor, spare_seconds(len(conveyor)), **settings)
+    return POLICIES[name](conveyor, spare_seconds(len(conveyor)),
+                          fly_past=PASSES[view], **settings)
 
 
-def tune(pool, length):
+def tune(pool, length, view):
     """Best settings for the simple rivals, on their own set of conveyors."""
     best = {}
     for name, options in TUNED.items():
         grid = [dict(zip(options, map(float, v))) for v in itertools.product(*options.values())]
-        jobs = [(name, s, length, World(), g) for g in grid for s in TUNE_SEEDS]
+        jobs = [(name, s, length, World(), g, view) for g in grid for s in TUNE_SEEDS]
         values = np.array([r["value"] for r in pool.map(run, jobs, 40)]).reshape(len(grid), -1)
         best[name] = grid[int(values.mean(1).argmax())]
     return best
@@ -65,14 +66,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--conveyors", type=int, default=100)
     ap.add_argument("--length", type=float, default=1500.0)
+    ap.add_argument("--view", choices=PASSES, default="8 m", help="how near it flies past")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--out", default="results/conveyor_benchmark.json")
     args = ap.parse_args()
-    result, rng = {"conveyors": args.conveyors, "length_m": args.length}, np.random.default_rng(0)
+    result, rng = {"conveyors": args.conveyors, "length_m": args.length, "view": args.view}, np.random.default_rng(0)
     with Pool(args.workers) as pool:
-        settings = result["tuned"] = tune(pool, args.length)
+        settings = result["tuned"] = tune(pool, args.length, args.view)
         for label, world in WORLDS.items():
-            jobs = [(n, s, args.length, world, settings.get(n, {}))
+            jobs = [(n, s, args.length, world, settings.get(n, {}), args.view)
                     for n in POLICIES for s in range(args.conveyors)]
             flat = pool.map(run, jobs, 5)
             k = args.conveyors

@@ -3,7 +3,8 @@
 The trap: sun reflecting off a clean roller also looks hot, but only from one side of the
 belt. Looking closer from the same side does not help; looking from the other side does.
 
-Every number in `World` is an ASSUMPTION chosen to be plausible, not a measurement.
+Every number in `World` is an ASSUMPTION chosen to be plausible, not a measurement. What the
+camera reads (`Look`) was measured on rendered thermal pictures, see render.py.
 """
 from __future__ import annotations
 
@@ -38,10 +39,14 @@ class Look:
     other_side: bool = False
 
 
-PASS = Look("fly past", 0.5, 3.0, 0.0)
-CLOSE = Look("closer, same side", 0.95, 1.0, 8.0)
-ACROSS = Look("closer, other side", 0.95, 1.0, 14.0, other_side=True)
+# Blur and noise: conveyor/measured_views.json. The close ones at 2.5 m, hovering.
+PASSES = {"8 m": Look("fly past", 0.81, 2.7, 0.0), "6 m": Look("fly past, nearer", 0.85, 1.3, 0.0),
+          "assumed": Look("fly past, first guess", 0.5, 3.0, 0.0)}
+PASS = PASSES["8 m"]
+CLOSE = Look("closer, same side", 1.0, 0.8, 8.0)
+ACROSS = Look("closer, other side", 1.0, 0.8, 14.0, other_side=True)
 LOOKS = (CLOSE, ACROSS)
+MISREAD = 0.03                   # share of readings that come from the next roller instead
 
 
 @dataclass
@@ -56,6 +61,8 @@ class Conveyor:
 
     def read(self, i, side, look):
         side = 1 - side if look.other_side else side
+        if self.rng.random() < MISREAD:
+            i = min(max(i + self.rng.choice((-1, 1)), 0), len(self) - 1)
         true = self.heat[i] + self.glare[i, side]
         return look.blur * true + self.rng.normal(0, look.noise)
 

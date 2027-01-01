@@ -327,3 +327,17 @@ def test_drone_recovers_after_one_corrupt_reading():
     while w.t < 400 and w.pilot.mode != "LANDED":
         w.tick()
     assert w.pilot.mode == "LANDED" and math.isfinite(w.pilot.battery)
+
+
+def test_back_of_the_blades_is_left_alone_when_wind_would_push_the_drone_into_them():
+    w = World(site=blade_site(1))
+    w.pilot.command("auto", 0)
+    auto, behind = w.pilot.auto, 0
+    while w.t < 900 and w.pilot.mode != "LANDED":
+        w.pilot.wind_now = (-3.0, 0.0)
+        w.tick()
+        behind += any(0 < w.pos[0] - t.x < 12 and abs(w.pos[1] - t.y) < 6 for t in w.site)
+    assert w.pilot.mode == "LANDED" and behind == 0
+    assert [n[:2] for n in auto.not_inspected] == [
+        (f"T{k}", "back of the blades") for k in (1, 2, 3, 4)]
+    assert all(f.get("side", "front") == "front" for f in auto.findings)

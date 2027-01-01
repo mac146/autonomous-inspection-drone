@@ -11,8 +11,8 @@ import math
 from simulation.cockpit.layout import BLADE_LENGTH, HUB_HEIGHT, TOWER_RADIUS
 
 TOWER_KEEPOUT = TOWER_RADIUS + 2.2           # from the tower axis
-ROTOR_KEEPOUT = 3.5                          # from the line through the blades and nacelle
-ROTOR_CENTRE = -0.5                          # that line, relative to the tower axis in x
+ROTOR_KEEPOUT = 4.0                          # in front: 2.3 m from the blades; behind: 2.5 m
+ROTOR_CENTRE = 0.0                           # from the nacelle, which sticks out that way
 ROTOR_Z = HUB_HEIGHT - BLADE_LENGTH - 1.5    # above this, keep clear of the blades
 CORNER = 1.2                                 # extra room when flying round
 

@@ -17,10 +17,10 @@ from functools import lru_cache
 
 import numpy as np
 
-from conveyor.site import ACROSS, CLOSE, PASS, World
+from conveyor.site import ACROSS, CLOSE, MISREAD, PASS, World
 
-HEAT = np.concatenate([np.arange(-3, 24, 1.5), np.arange(25, 81, 5.0)])
-GLARE = np.concatenate([[0.0], np.arange(6, 30, 4.0), np.arange(32, 81, 12.0)])
+HEAT = np.concatenate([np.arange(-3, 24, 1.0), np.arange(24, 50, 2.0), np.arange(50, 91, 4.0)])
+GLARE = np.concatenate([[0.0], np.arange(6, 30, 2.0), np.arange(30, 81, 5.0)])
 MISSED, FALSE_ALARM = 1.0, 0.5   # a report is worth +1 per real fault, -0.5 per false alarm
 
 
@@ -33,19 +33,38 @@ def _bins(grid):
     return np.concatenate([[-np.inf], (grid[1:] + grid[:-1]) / 2, [np.inf]])
 
 
+def _within_step(grid):
+    """Variance from not knowing where within its step a value lies."""
+    return np.gradient(grid) ** 2 / 12
+
+
+HEAT_VAR = _within_step(HEAT)
+GLARE_VAR = np.concatenate([[0.0], _within_step(GLARE[1:])])      # exactly 0 means no glare
+
+
 def report_value(p):
     """Value of the better of reporting and not reporting at fault probability p."""
     return np.maximum(0.0, p * MISSED - (1 - p) * FALSE_ALARM)
+
+
+def _other_roller(reading, look, world=World()):
+    """Density of a reading that came from a neighbour by mistake: nearly always healthy."""
+    sd = math.hypot(look.noise, look.blur * world.healthy_sd)
+    z = (reading - look.blur * world.healthy_mean) / sd
+    healthy = np.exp(-0.5 * z * z) / (sd * math.sqrt(2 * math.pi))
+    return 0.85 * healthy + 0.15 * np.exp(-np.maximum(reading, 0) / 20) / 20
 
 
 @lru_cache(maxsize=None)
 def _likelihood(look):
     """Chance of each reading for each (heat, glare on the side looked at). Never changes."""
     mean = look.blur * (HEAT[:, None] + GLARE).ravel()
+    sd = np.sqrt(look.noise ** 2 + look.blur ** 2 * (HEAT_VAR[:, None] + GLARE_VAR)).ravel()
     step = 1.5 * look.noise
     readings = np.arange(mean.min() - 2 * step, mean.max() + 2 * step, step)
-    like = np.exp(-0.5 * ((readings[:, None] - mean) / look.noise) ** 2)
-    return like / like.sum(0)
+    like = np.exp(-0.5 * ((readings[:, None] - mean) / sd) ** 2)
+    like /= like.sum(0)
+    return (1 - MISREAD) * like + MISREAD * _other_roller(readings, look)[:, None] * step
 
 
 class Beliefs:
@@ -81,16 +100,21 @@ class Beliefs:
         return self.p.sum((3, 4))
 
     @staticmethod
+    @lru_cache(maxsize=None)
     def _expected(look, side):
-        """Mean reading for every (heat, glare 0, glare 1)."""
+        """Mean and spread of the reading for every (heat, glare 0, glare 1)."""
         side = 1 - side if look.other_side else side
         shape = (1, -1, 1) if side == 0 else (1, 1, -1)
-        return look.blur * (HEAT[:, None, None] + GLARE.reshape(shape))
+        spread = look.noise ** 2 + look.blur ** 2 * (
+            HEAT_VAR[:, None, None] + GLARE_VAR.reshape(shape))
+        return look.blur * (HEAT[:, None, None] + GLARE.reshape(shape)), np.sqrt(spread)
 
     def update(self, i, side, look, reading):
-        z = (reading - self._expected(look, side)) / look.noise
-        # The small constant keeps one odd reading from ruling everything out.
-        q = self.p[i] * (np.exp(-0.5 * z * z) + 1e-6)
+        mean, sd = self._expected(look, side)
+        z = (reading - mean) / sd
+        # One odd reading must not settle the matter: it may belong to the next roller.
+        right = np.exp(-0.5 * z * z) / (sd * math.sqrt(2 * math.pi))
+        q = self.p[i] * ((1 - MISREAD) * right + MISREAD * _other_roller(reading, look) + 1e-12)
         self.p[i] = q / q.sum()
 
     def worth(self, i, side, look):

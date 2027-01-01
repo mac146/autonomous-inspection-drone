@@ -38,17 +38,17 @@ def score(conveyor, reported, used):
             "value": MISSED * hit - FALSE_ALARM * wrong, "seconds": used}
 
 
-def passes(conveyor):
+def passes(conveyor, fly_past=PASS):
     n = len(conveyor)
-    return np.array([[conveyor.read(i, s, PASS) for s in (0, 1)] for i in range(n)])
+    return np.array([[conveyor.read(i, s, fly_past) for s in (0, 1)] for i in range(n)])
 
 
-def fixed(conveyor, budget, hot=6.0, **_):
-    return score(conveyor, passes(conveyor).min(1) > hot, 0.0)
+def fixed(conveyor, budget, hot=6.0, fly_past=PASS, **_):
+    return score(conveyor, passes(conveyor, fly_past).min(1) > hot, 0.0)
 
 
-def threshold(conveyor, budget, hot=9.0, sure=12.0, **_):
-    seen, used = passes(conveyor), 0.0
+def threshold(conveyor, budget, hot=9.0, sure=12.0, fly_past=PASS, **_):
+    seen, used = passes(conveyor, fly_past), 0.0
     n = len(conveyor)
     reported = np.zeros(n, bool)
     for side, order in ((0, range(n)), (1, range(n - 1, -1, -1))):
@@ -59,9 +59,9 @@ def threshold(conveyor, budget, hot=9.0, sure=12.0, **_):
     return score(conveyor, reported, used)
 
 
-def hottest(conveyor, budget, hot=9.0, sure=12.0, **_):
+def hottest(conveyor, budget, hot=9.0, sure=12.0, fly_past=PASS, **_):
     """Strong simple rival: both free readings first, then the battery goes to the hottest."""
-    seen = passes(conveyor)
+    seen = passes(conveyor, fly_past)
     used, heat = 0.0, seen.min(1)                # hot from both sides, so not glare
     reported = heat > hot
     for i in np.argsort(-seen.max(1)):
@@ -73,24 +73,24 @@ def hottest(conveyor, budget, hot=9.0, sure=12.0, **_):
     return score(conveyor, reported, used)
 
 
-def passive(conveyor, budget, world=World(), prior=None, **_):
-    seen, b = passes(conveyor), Beliefs(len(conveyor), world, prior)
+def passive(conveyor, budget, world=World(), prior=None, fly_past=PASS, **_):
+    seen, b = passes(conveyor, fly_past), Beliefs(len(conveyor), world, prior)
     for i in range(len(conveyor)):
         for side in (0, 1):
-            b.update(i, side, PASS, seen[i, side])
+            b.update(i, side, fly_past, seen[i, side])
     return score(conveyor, b.fault() > REPORT_AT, 0.0)
 
 
-def _bayes(conveyor, budget, rank, world, prior, beliefs_out=None, memory=None):
+def _bayes(conveyor, budget, rank, world, prior, beliefs_out=None, memory=None, fly_past=PASS):
     """Survey on the way out. On the way back, look where `rank` says it pays best.
 
     The bar a look must clear is the price of energy: as many looks as the battery allows,
     were the rest of the belt as it seems now. It is worked out again as beliefs change.
     """
     n, used = len(conveyor), 0.0
-    seen, b = passes(conveyor), Beliefs(len(conveyor), world, prior, memory)
+    seen, b = passes(conveyor, fly_past), Beliefs(len(conveyor), world, prior, memory)
     for i in range(n):
-        b.update(i, 0, PASS, seen[i, 0])
+        b.update(i, 0, fly_past, seen[i, 0])
     best = [rank(b, i, 1) for i in range(n)]             # (score, look) per roller
 
     def bar(upto):
@@ -102,7 +102,7 @@ def _bayes(conveyor, budget, rank, world, prior, beliefs_out=None, memory=None):
         return 1e-9
     price = bar(n)
     for count, i in enumerate(range(n - 1, -1, -1)):
-        b.update(i, 1, PASS, seen[i, 1])
+        b.update(i, 1, fly_past, seen[i, 1])
         for _ in range(4):
             value, look = rank(b, i, 1)
             if value < price or used + look.seconds > budget:
@@ -129,12 +129,12 @@ def _by_worth(b, i, side):
                key=lambda v: v[0])
 
 
-def suspicion(conveyor, budget, world=World(), prior=None, **_):
-    return _bayes(conveyor, budget, _by_suspicion, world, prior)
+def suspicion(conveyor, budget, world=World(), prior=None, fly_past=PASS, **_):
+    return _bayes(conveyor, budget, _by_suspicion, world, prior, fly_past=fly_past)
 
 
-def active(conveyor, budget, world=World(), prior=None, beliefs_out=None, memory=None, **_):
-    return _bayes(conveyor, budget, _by_worth, world, prior, beliefs_out, memory)
+def active(conveyor, budget, world=World(), prior=None, beliefs_out=None, memory=None, fly_past=PASS, **_):
+    return _bayes(conveyor, budget, _by_worth, world, prior, beliefs_out, memory, fly_past)
 
 
 POLICIES = {"fixed": fixed, "passive": passive, "threshold": threshold, "hottest": hottest,

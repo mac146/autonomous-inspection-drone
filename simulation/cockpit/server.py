@@ -403,8 +403,9 @@ def main():
     ap.add_argument("--flight", choices=["auto", "px4", "simple"], default="auto",
                     help="px4: real autopilot software; simple: idealised drone")
     ap.add_argument("--wind", type=float, default=3.0, help="wind speed in m/s (PX4 only)")
-    ap.add_argument("--wind-to", choices=["away", "turbines", "left", "right"], default="away",
-                    help="where the wind blows; the autopilot refuses \"turbines\"")
+    ap.add_argument("--wind-to", choices=["away", "turbines", "left", "right"], 
+                    help="where the wind blows; the autopilot refuses \"turbines\". Default: "
+                         "away, or left on the blades site so that both sides can be inspected")
     ap.add_argument("--site", choices=SITES, default="small",
                     help="small: 4 turbines, 2 minutes; farm: 12 turbines, about 15 minutes, "
                          "with too little battery to look closely at everything; "
@@ -416,6 +417,7 @@ def main():
 
     ThreadingHTTPServer.daemon_threads = True
     site = SITES[args.site]()
+    wind_to = args.wind_to or ("left" if site.blades else "away")
     cockpit = Cockpit(ENGINES[args.engine](), site)
     try:
         web = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(cockpit, args.port))
@@ -431,7 +433,7 @@ def main():
     px4 = None
     gazebo = None
     try:
-        px4 = start_px4(args.flight, args.wind, args.wind_to, args.port)
+        px4 = start_px4(args.flight, args.wind, wind_to, args.port)
         gazebo = start_gazebo(build_world(site.turbines, gimbal=px4 is not None))
         cockpit.use_px4(px4)
         cockpit.recorder = Recorder(ROOT / "flights", args.site, cockpit.pilot.engine.name,

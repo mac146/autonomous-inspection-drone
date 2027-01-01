@@ -64,6 +64,12 @@ def test_probabilities_mean_what_they_say():
         assert abs(p[band].mean() - truth[band].mean()) < error, (low, band.sum())
 
 
+@pytest.mark.parametrize("heat", [19.0, 25.3, 38.0, 52.0, 67.9])
+def test_a_clear_fault_is_recognised_at_any_temperature(heat):
+    """Temperatures are tracked in steps; one that falls between two steps must not get lost."""
+    assert belief((0, CLOSE, heat), (1, CLOSE, heat)).fault(0) > 0.95
+
+
 def test_never_spends_more_battery_than_it_has_and_beats_the_simple_rival():
     ours = rival = 0.0
     for seed in range(8):
