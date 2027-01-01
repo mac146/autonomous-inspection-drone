@@ -6,8 +6,10 @@ on the west faces, so the drone inspects facing +x. Units are metres.
 from __future__ import annotations
 
 import copy
+import json
 import random
 from dataclasses import dataclass, field
+from pathlib import Path
 
 TOWER_RADIUS = 0.8
 HUB_HEIGHT = 22.0
@@ -32,10 +34,11 @@ class Mark:
     blade: int = -1          # 0, 1, 2: on that blade instead of the tower
     along: float = 0.0       # metres from the hub, on a blade
     side: str = "front"      # front | back of the blade
+    photo: str = ""          # a real photo, see simulation/assets/blade_photos
 
     @property
     def is_defect(self) -> bool:
-        return self.kind in ("rust", "faint_rust")
+        return self.kind in ("rust", "faint_rust", "damage")
 
 
 @dataclass
@@ -57,6 +60,7 @@ class Site:
     close_look_s: float = 2.5
     blades: bool = False             # inspect the blades too, front and back
     map_error_m: float = 0.0         # the drone's map is this far off, up to, in x and in y
+    zoom: bool = False               # real damage photos on the blades, judged by zoom camera
 
     def surveyed(self) -> list:
         """The turbines as the drone's map has them: wrong by a little, blade angle unknown."""
@@ -135,4 +139,30 @@ def blade_site(seed=None) -> Site:
     return Site(turbines, (-15.0, 45.0), (-52.0, 52.0), blades=True, map_error_m=1.5)
 
 
-SITES = {"small": lambda: Site(default_site()), "farm": farm_site, "blades": blade_site}
+def photo_site(seed=None) -> Site:
+    """Six turbines with photos of real damage, and of real healthy surface, on the blades.
+
+    The detector never saw these photos in training. At most one photo per blade side.
+    """
+    rng = random.Random(f"photos-{seed}")
+    folder = Path(__file__).resolve().parents[1] / "assets" / "blade_photos"
+    names = sorted(json.loads((folder / "index.json").read_text()))
+    damage = [n for n in names if n.startswith("damage")]
+    healthy = [n for n in names if n.startswith("healthy")]
+    chosen = rng.sample(damage, 14) + rng.sample(healthy, 8)
+    places = rng.sample([(t, blade, side) for t in range(6) for blade in range(3)
+                         for side in ("front", "back")], len(chosen))
+    marks = [[] for _ in range(6)]
+    for name, (t, blade, side) in zip(chosen, places):
+        marks[t].append(Mark("damage" if name.startswith("damage") else "clean", 0.0, 0.5, blade,
+                             round(rng.uniform(2.0, 4.9), 1), side, name))
+    spots = [(18.0, 26.0), (18.0, 0.0), (18.0, -26.0), (64.0, -26.0), (64.0, 0.0), (64.0, 26.0)]
+    priorities = ["normal", "low", "normal", "high", "normal", "high"]
+    turbines = [Turbine(f"T{i + 1}", x, y, priorities[i], marks[i], round(rng.uniform(0, 120), 1))
+                for i, (x, y) in enumerate(spots)]
+    return Site(turbines, (-15.0, 90.0), (-56.0, 56.0), close_look_s=5.0, blades=True,
+                map_error_m=1.5, zoom=True)
+
+
+SITES = {"small": lambda: Site(default_site()), "farm": farm_site, "blades": blade_site,
+         "photos": photo_site}

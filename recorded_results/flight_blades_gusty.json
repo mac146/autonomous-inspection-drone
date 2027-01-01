@@ -1,0 +1,979 @@
+[
+ {
+  "wind": 5.0,
+  "towards": "left",
+  "seed": 610,
+  "site": "blades",
+  "landed": true,
+  "closest": {
+   "at_s": 139,
+   "turbine": "T2",
+   "phase": "BLADES",
+   "mode": "AUTO",
+   "from_tower": [
+    -4.1,
+    -1.3,
+    24.3
+   ],
+   "believed_error": [
+    0.07,
+    -0.02
+   ],
+   "map_error": [
+    0.05,
+    0.0
+   ],
+   "wind": [
+    -0.1,
+    5.5
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 60.8,
+  "seconds": 417,
+  "strongest_gust": 8.1,
+  "found": [
+   "T1Cf",
+   "T1Af",
+   "T2Bf",
+   "T2Cb",
+   "T4"
+  ],
+  "defects": 5,
+  "not_inspected": [
+   [
+    "T3",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ]
+  ],
+  "closest_to_tower_m": 2.12,
+  "hit_tower": false,
+  "landing_miss_m": 0.65,
+  "position_error_max_m": 0.93,
+  "wind_estimate_error": 1.01,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.27,
+  "warnings": [
+   "T3: back of the blades not inspected, the wind blows towards them from there"
+  ]
+ },
+ {
+  "wind": 5.0,
+  "towards": "left",
+  "seed": 611,
+  "site": "blades",
+  "landed": true,
+  "closest": {
+   "at_s": 29,
+   "turbine": "T1",
+   "phase": "BLADES",
+   "mode": "AUTO",
+   "from_tower": [
+    -3.5,
+    -0.0,
+    23.8
+   ],
+   "believed_error": [
+    -0.1,
+    -0.24
+   ],
+   "map_error": [
+    0.01,
+    0.39
+   ],
+   "wind": [
+    -0.5,
+    5.2
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 64.3,
+  "seconds": 374,
+  "strongest_gust": 8.1,
+  "found": [
+   "T1Af",
+   "T2",
+   "T2Cf",
+   "T2Cb",
+   "T3Bf"
+  ],
+  "defects": 8,
+  "not_inspected": [
+   [
+    "T3",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T4",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ]
+  ],
+  "closest_to_tower_m": 1.7,
+  "hit_tower": false,
+  "landing_miss_m": 0.27,
+  "position_error_max_m": 1.52,
+  "wind_estimate_error": 1.1,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.12,
+  "warnings": [
+   "T3: back of the blades not inspected, the wind blows towards them from there",
+   "T4: back of the blades not inspected, the wind blows towards them from there"
+  ]
+ },
+ {
+  "wind": 5.0,
+  "towards": "left",
+  "seed": 612,
+  "site": "blades",
+  "landed": true,
+  "closest": {
+   "at_s": 34,
+   "turbine": "T1",
+   "phase": "BLADES",
+   "mode": "AUTO",
+   "from_tower": [
+    -4.7,
+    -2.3,
+    23.9
+   ],
+   "believed_error": [
+    -0.01,
+    0.08
+   ],
+   "map_error": [
+    -0.07,
+    -0.17
+   ],
+   "wind": [
+    -0.6,
+    5.1
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 93.2,
+  "seconds": 76,
+  "strongest_gust": 7.6,
+  "found": [],
+  "defects": 7,
+  "not_inspected": [],
+  "closest_to_tower_m": 2.82,
+  "hit_tower": false,
+  "landing_miss_m": 0.23,
+  "position_error_max_m": 0.68,
+  "wind_estimate_error": 1.03,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.23,
+  "warnings": [
+   "Wind is getting too strong: returning"
+  ]
+ },
+ {
+  "wind": 5.0,
+  "towards": "left",
+  "seed": 613,
+  "site": "blades",
+  "landed": true,
+  "closest": {
+   "at_s": 299,
+   "turbine": "T3",
+   "phase": "APPROACH",
+   "mode": "AUTO",
+   "from_tower": [
+    2.4,
+    1.7,
+    20.8
+   ],
+   "believed_error": [
+    -0.05,
+    -0.24
+   ],
+   "map_error": [
+    -0.22,
+    0.09
+   ],
+   "wind": [
+    -1.3,
+    4.0
+   ],
+   "warning": "Too close to turbine"
+  },
+  "battery_at_end_pct": 58.5,
+  "seconds": 440,
+  "strongest_gust": 7.5,
+  "found": [
+   "T1Af",
+   "T1Cf",
+   "T1Cb",
+   "T2",
+   "T2Af",
+   "T2Cf",
+   "T2Ab",
+   "T3",
+   "T4",
+   "T4Bb"
+  ],
+  "defects": 12,
+  "not_inspected": [
+   [
+    "T3",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ]
+  ],
+  "closest_to_tower_m": 1.79,
+  "hit_tower": false,
+  "landing_miss_m": 0.45,
+  "position_error_max_m": 1.16,
+  "wind_estimate_error": 1.07,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.09,
+  "warnings": [
+   "T3: back of the blades not inspected, the wind blows towards them from there"
+  ]
+ },
+ {
+  "wind": 5.0,
+  "towards": "left",
+  "seed": 614,
+  "site": "blades",
+  "landed": true,
+  "closest": {
+   "at_s": 53,
+   "turbine": "T1",
+   "phase": "DWELL",
+   "mode": "AUTO",
+   "from_tower": [
+    -4.3,
+    2.7,
+    24.3
+   ],
+   "believed_error": [
+    -0.03,
+    0.45
+   ],
+   "map_error": [
+    0.02,
+    0.01
+   ],
+   "wind": [
+    0.0,
+    6.3
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 89.6,
+  "seconds": 119,
+  "strongest_gust": 8.2,
+  "found": [
+   "T1Af",
+   "T1Cf"
+  ],
+  "defects": 6,
+  "not_inspected": [],
+  "closest_to_tower_m": 2.36,
+  "hit_tower": false,
+  "landing_miss_m": 0.71,
+  "position_error_max_m": 0.82,
+  "wind_estimate_error": 1.12,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.09,
+  "warnings": [
+   "Wind is getting too strong: returning"
+  ]
+ },
+ {
+  "wind": 5.0,
+  "towards": "pad",
+  "seed": 615,
+  "site": "blades",
+  "landed": true,
+  "closest": {
+   "at_s": 26,
+   "turbine": "T1",
+   "phase": "DWELL",
+   "mode": "AUTO",
+   "from_tower": [
+    -3.3,
+    0.4,
+    8.8
+   ],
+   "believed_error": [
+    -0.04,
+    -0.19
+   ],
+   "map_error": [
+    -0.05,
+    0.13
+   ],
+   "wind": [
+    -5.7,
+    1.4
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 74.3,
+  "seconds": 276,
+  "strongest_gust": 7.0,
+  "found": [
+   "T1",
+   "T1Bf",
+   "T4Bf"
+  ],
+  "defects": 3,
+  "not_inspected": [
+   [
+    "T1",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T2",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T3",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T4",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ]
+  ],
+  "closest_to_tower_m": 2.48,
+  "hit_tower": false,
+  "landing_miss_m": 0.77,
+  "position_error_max_m": 0.84,
+  "wind_estimate_error": 1.04,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.11,
+  "warnings": [
+   "T1: back of the blades not inspected, the wind blows towards them from there",
+   "T2: back of the blades not inspected, the wind blows towards them from there",
+   "T3: back of the blades not inspected, the wind blows towards them from there",
+   "T4: back of the blades not inspected, the wind blows towards them from there"
+  ]
+ },
+ {
+  "wind": 5.0,
+  "towards": "pad",
+  "seed": 616,
+  "site": "blades",
+  "landed": true,
+  "closest": {
+   "at_s": 168,
+   "turbine": "T3",
+   "phase": "BLADES",
+   "mode": "AUTO",
+   "from_tower": [
+    -4.1,
+    -2.1,
+    24.2
+   ],
+   "believed_error": [
+    -0.29,
+    0.0
+   ],
+   "map_error": [
+    0.15,
+    -0.31
+   ],
+   "wind": [
+    -5.1,
+    -0.3
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 72.8,
+  "seconds": 288,
+  "strongest_gust": 7.7,
+  "found": [
+   "T2Bf",
+   "T3",
+   "T4Cf"
+  ],
+  "defects": 7,
+  "not_inspected": [
+   [
+    "T1",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T2",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T3",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T4",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ]
+  ],
+  "closest_to_tower_m": 2.22,
+  "hit_tower": false,
+  "landing_miss_m": 0.1,
+  "position_error_max_m": 0.93,
+  "wind_estimate_error": 1.09,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.09,
+  "warnings": [
+   "T1: back of the blades not inspected, the wind blows towards them from there",
+   "T2: back of the blades not inspected, the wind blows towards them from there",
+   "T3: back of the blades not inspected, the wind blows towards them from there",
+   "T4: back of the blades not inspected, the wind blows towards them from there"
+  ]
+ },
+ {
+  "wind": 5.0,
+  "towards": "pad",
+  "seed": 617,
+  "site": "blades",
+  "landed": true,
+  "closest": {
+   "at_s": 229,
+   "turbine": "T4",
+   "phase": "BLADES",
+   "mode": "AUTO",
+   "from_tower": [
+    -4.8,
+    -0.7,
+    19.0
+   ],
+   "believed_error": [
+    -0.05,
+    -0.04
+   ],
+   "map_error": [
+    0.26,
+    0.22
+   ],
+   "wind": [
+    -3.6,
+    -0.3
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 73.7,
+  "seconds": 278,
+  "strongest_gust": 7.9,
+  "found": [],
+  "defects": 2,
+  "not_inspected": [
+   [
+    "T1",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T2",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T3",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T4",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ]
+  ],
+  "closest_to_tower_m": 2.84,
+  "hit_tower": false,
+  "landing_miss_m": 0.94,
+  "position_error_max_m": 0.89,
+  "wind_estimate_error": 1.06,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.09,
+  "warnings": [
+   "T1: back of the blades not inspected, the wind blows towards them from there",
+   "T2: back of the blades not inspected, the wind blows towards them from there",
+   "T3: back of the blades not inspected, the wind blows towards them from there",
+   "T4: back of the blades not inspected, the wind blows towards them from there"
+  ]
+ },
+ {
+  "wind": 5.0,
+  "towards": "pad",
+  "seed": 618,
+  "site": "blades",
+  "landed": true,
+  "closest": {
+   "at_s": 184,
+   "turbine": "T3",
+   "phase": "DWELL",
+   "mode": "AUTO",
+   "from_tower": [
+    -4.1,
+    -4.4,
+    21.4
+   ],
+   "believed_error": [
+    -0.11,
+    0.13
+   ],
+   "map_error": [
+    -0.04,
+    -0.18
+   ],
+   "wind": [
+    -4.5,
+    -0.3
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 71.4,
+  "seconds": 303,
+  "strongest_gust": 7.6,
+  "found": [
+   "T1Bf",
+   "T2",
+   "T3Af",
+   "T3Bf",
+   "T4Bf"
+  ],
+  "defects": 5,
+  "not_inspected": [
+   [
+    "T1",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T2",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T3",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T4",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ]
+  ],
+  "closest_to_tower_m": 2.13,
+  "hit_tower": false,
+  "landing_miss_m": 0.95,
+  "position_error_max_m": 0.87,
+  "wind_estimate_error": 1.05,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.11,
+  "warnings": [
+   "T1: back of the blades not inspected, the wind blows towards them from there",
+   "T2: back of the blades not inspected, the wind blows towards them from there",
+   "T3: back of the blades not inspected, the wind blows towards them from there",
+   "T4: back of the blades not inspected, the wind blows towards them from there"
+  ]
+ },
+ {
+  "wind": 5.0,
+  "towards": "pad",
+  "seed": 619,
+  "site": "blades",
+  "landed": true,
+  "closest": {
+   "at_s": 123,
+   "turbine": "T2",
+   "phase": "DWELL",
+   "mode": "AUTO",
+   "from_tower": [
+    -3.4,
+    -2.3,
+    20.7
+   ],
+   "believed_error": [
+    -0.28,
+    0.07
+   ],
+   "map_error": [
+    -0.03,
+    0.3
+   ],
+   "wind": [
+    -3.1,
+    0.4
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 70.8,
+  "seconds": 311,
+  "strongest_gust": 7.9,
+  "found": [
+   "T2Bf",
+   "T3Af",
+   "T3Bf",
+   "T3Cf",
+   "T4Bf"
+  ],
+  "defects": 11,
+  "not_inspected": [
+   [
+    "T1",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T2",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T3",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T4",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ]
+  ],
+  "closest_to_tower_m": 1.5,
+  "hit_tower": false,
+  "landing_miss_m": 0.5,
+  "position_error_max_m": 1.11,
+  "wind_estimate_error": 1.06,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.27,
+  "warnings": [
+   "T1: back of the blades not inspected, the wind blows towards them from there",
+   "T2: back of the blades not inspected, the wind blows towards them from there",
+   "T3: back of the blades not inspected, the wind blows towards them from there",
+   "T4: back of the blades not inspected, the wind blows towards them from there"
+  ]
+ },
+ {
+  "wind": 5.0,
+  "towards": "right",
+  "seed": 620,
+  "site": "blades",
+  "landed": true,
+  "closest": {
+   "at_s": 142,
+   "turbine": "T2",
+   "phase": "DWELL",
+   "mode": "AUTO",
+   "from_tower": [
+    -3.3,
+    -2.2,
+    20.9
+   ],
+   "believed_error": [
+    -0.22,
+    -0.28
+   ],
+   "map_error": [
+    0.13,
+    0.24
+   ],
+   "wind": [
+    0.4,
+    -4.7
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 70.4,
+  "seconds": 315,
+  "strongest_gust": 9.3,
+  "found": [
+   "T1Af",
+   "T2Af",
+   "T2Cf"
+  ],
+  "defects": 6,
+  "not_inspected": [
+   [
+    "T2",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ]
+  ],
+  "closest_to_tower_m": 1.43,
+  "hit_tower": false,
+  "landing_miss_m": 0.91,
+  "position_error_max_m": 0.85,
+  "wind_estimate_error": 1.12,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.23,
+  "warnings": [
+   "T2: back of the blades not inspected, the wind blows towards them from there",
+   "Wind is getting too strong: returning"
+  ]
+ },
+ {
+  "wind": 5.0,
+  "towards": "right",
+  "seed": 621,
+  "site": "blades",
+  "landed": true,
+  "closest": {
+   "at_s": 146,
+   "turbine": "T2",
+   "phase": "DWELL",
+   "mode": "AUTO",
+   "from_tower": [
+    -3.5,
+    3.1,
+    25.1
+   ],
+   "believed_error": [
+    -0.28,
+    -0.19
+   ],
+   "map_error": [
+    -0.09,
+    -0.07
+   ],
+   "wind": [
+    1.3,
+    -2.8
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 58.4,
+  "seconds": 441,
+  "strongest_gust": 7.8,
+  "found": [
+   "T2Cf",
+   "T3Af",
+   "T3Bf",
+   "T4",
+   "T4Af",
+   "T4Cb"
+  ],
+  "defects": 6,
+  "not_inspected": [],
+  "closest_to_tower_m": 1.55,
+  "hit_tower": false,
+  "landing_miss_m": 0.82,
+  "position_error_max_m": 1.13,
+  "wind_estimate_error": 1.05,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.1,
+  "warnings": []
+ },
+ {
+  "wind": 5.0,
+  "towards": "right",
+  "seed": 622,
+  "site": "blades",
+  "landed": true,
+  "closest": {
+   "at_s": 300,
+   "turbine": "T4",
+   "phase": "DWELL",
+   "mode": "AUTO",
+   "from_tower": [
+    -4.0,
+    -0.9,
+    26.3
+   ],
+   "believed_error": [
+    -0.12,
+    -0.04
+   ],
+   "map_error": [
+    -0.0,
+    -0.23
+   ],
+   "wind": [
+    0.6,
+    -3.8
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 65.8,
+  "seconds": 360,
+  "strongest_gust": 8.4,
+  "found": [
+   "T1Cf",
+   "T2",
+   "T3Af",
+   "T4Af",
+   "T4Cf"
+  ],
+  "defects": 6,
+  "not_inspected": [
+   [
+    "T1",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T4",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ]
+  ],
+  "closest_to_tower_m": 2.02,
+  "hit_tower": false,
+  "landing_miss_m": 0.58,
+  "position_error_max_m": 1.24,
+  "wind_estimate_error": 1.04,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.15,
+  "warnings": [
+   "T1: back of the blades not inspected, the wind blows towards them from there",
+   "T4: back of the blades not inspected, the wind blows towards them from there"
+  ]
+ },
+ {
+  "wind": 5.0,
+  "towards": "right",
+  "seed": 623,
+  "site": "blades",
+  "landed": true,
+  "closest": {
+   "at_s": 314,
+   "turbine": "T4",
+   "phase": "BLADES",
+   "mode": "AUTO",
+   "from_tower": [
+    -3.4,
+    -1.7,
+    21.9
+   ],
+   "believed_error": [
+    -0.29,
+    -0.2
+   ],
+   "map_error": [
+    -0.07,
+    0.27
+   ],
+   "wind": [
+    -0.4,
+    -4.0
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 59.4,
+  "seconds": 432,
+  "strongest_gust": 9.6,
+  "found": [
+   "T4Cf"
+  ],
+  "defects": 1,
+  "not_inspected": [],
+  "closest_to_tower_m": 1.52,
+  "hit_tower": false,
+  "landing_miss_m": 0.26,
+  "position_error_max_m": 1.07,
+  "wind_estimate_error": 1.1,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.11,
+  "warnings": []
+ },
+ {
+  "wind": 5.0,
+  "towards": "right",
+  "seed": 624,
+  "site": "blades",
+  "landed": false,
+  "closest": {
+   "at_s": 245,
+   "turbine": "T3",
+   "phase": "BLADES",
+   "mode": "AUTO",
+   "from_tower": [
+    -3.6,
+    -2.9,
+    23.9
+   ],
+   "believed_error": [
+    -0.17,
+    0.11
+   ],
+   "map_error": [
+    -0.0,
+    -0.43
+   ],
+   "wind": [
+    0.9,
+    -5.0
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 12.7,
+  "seconds": 900,
+  "strongest_gust": 8.1,
+  "found": [
+   "T2Cf",
+   "T3Cb",
+   "T3Ab",
+   "T4Bf"
+  ],
+  "defects": 5,
+  "not_inspected": [],
+  "closest_to_tower_m": 1.64,
+  "hit_tower": false,
+  "landing_miss_m": 10.24,
+  "position_error_max_m": 0.85,
+  "wind_estimate_error": 1.71,
+  "ended": "HOME",
+  "armed": true,
+  "offboard": true,
+  "save_failures": 1,
+  "slowest_loop_s": 0.26,
+  "warnings": []
+ }
+]

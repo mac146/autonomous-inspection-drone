@@ -1,0 +1,314 @@
+[
+ {
+  "wind": 4.0,
+  "towards": "left",
+  "seed": 400,
+  "site": "farm",
+  "landed": true,
+  "closest": {
+   "at_s": 157,
+   "turbine": "T7",
+   "phase": "SCAN",
+   "mode": "AUTO",
+   "from_tower": [
+    -2.4,
+    0.7,
+    5.0
+   ],
+   "believed_error": [
+    -0.09,
+    -0.38
+   ],
+   "map_error": [
+    0.0,
+    0.0
+   ],
+   "wind": [
+    -1.0,
+    4.3
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 25.4,
+  "seconds": 793,
+  "strongest_gust": 6.8,
+  "found": [
+   "T9",
+   "T11",
+   "T12"
+  ],
+  "defects": 6,
+  "not_inspected": [],
+  "closest_to_tower_m": 1.68,
+  "hit_tower": false,
+  "landing_miss_m": 0.93,
+  "position_error_max_m": 1.08,
+  "wind_estimate_error": 0.8,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.08,
+  "warnings": []
+ },
+ {
+  "wind": 4.0,
+  "towards": "pad",
+  "seed": 401,
+  "site": "farm",
+  "landed": true,
+  "closest": {
+   "at_s": 609,
+   "turbine": "T12",
+   "phase": "DWELL",
+   "mode": "AUTO",
+   "from_tower": [
+    -2.9,
+    -0.4,
+    11.7
+   ],
+   "believed_error": [
+    -0.21,
+    0.15
+   ],
+   "map_error": [
+    0.0,
+    0.0
+   ],
+   "wind": [
+    -3.5,
+    -0.5
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 24.7,
+  "seconds": 798,
+  "strongest_gust": 6.8,
+  "found": [
+   "T9",
+   "T11",
+   "T12"
+  ],
+  "defects": 6,
+  "not_inspected": [],
+  "closest_to_tower_m": 2.11,
+  "hit_tower": false,
+  "landing_miss_m": 0.38,
+  "position_error_max_m": 1.12,
+  "wind_estimate_error": 0.81,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.09,
+  "warnings": []
+ },
+ {
+  "wind": 4.0,
+  "towards": "right",
+  "seed": 402,
+  "site": "farm",
+  "landed": true,
+  "closest": {
+   "at_s": 94,
+   "turbine": "T4",
+   "phase": "SCAN",
+   "mode": "AUTO",
+   "from_tower": [
+    -2.0,
+    1.0,
+    6.4
+   ],
+   "believed_error": [
+    -0.12,
+    -0.23
+   ],
+   "map_error": [
+    0.0,
+    0.0
+   ],
+   "wind": [
+    0.1,
+    -2.9
+   ],
+   "warning": "Too close to turbine"
+  },
+  "battery_at_end_pct": 24.5,
+  "seconds": 800,
+  "strongest_gust": 6.6,
+  "found": [
+   "T9",
+   "T11",
+   "T12"
+  ],
+  "defects": 6,
+  "not_inspected": [],
+  "closest_to_tower_m": 1.42,
+  "hit_tower": false,
+  "landing_miss_m": 0.68,
+  "position_error_max_m": 0.84,
+  "wind_estimate_error": 0.79,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.09,
+  "warnings": []
+ },
+ {
+  "wind": 5.0,
+  "towards": "left",
+  "seed": 403,
+  "site": "farm",
+  "landed": false,
+  "closest": {
+   "at_s": 420,
+   "turbine": "T10",
+   "phase": "SCAN",
+   "mode": "AUTO",
+   "from_tower": [
+    -2.0,
+    -1.3,
+    5.1
+   ],
+   "believed_error": [
+    -0.05,
+    0.22
+   ],
+   "map_error": [
+    0.0,
+    0.0
+   ],
+   "wind": [
+    -0.3,
+    4.7
+   ],
+   "warning": "Too close to turbine"
+  },
+  "battery_at_end_pct": 0.0,
+  "seconds": 1200,
+  "strongest_gust": 8.6,
+  "found": [
+   "T9"
+  ],
+  "defects": 6,
+  "not_inspected": [],
+  "closest_to_tower_m": 1.59,
+  "hit_tower": false,
+  "landing_miss_m": 147.11,
+  "position_error_max_m": 0.84,
+  "wind_estimate_error": 1.49,
+  "ended": "HOME",
+  "armed": true,
+  "offboard": true,
+  "save_failures": 1,
+  "slowest_loop_s": 0.08,
+  "warnings": [
+   "Battery critical: returning to base"
+  ]
+ },
+ {
+  "wind": 5.0,
+  "towards": "pad",
+  "seed": 404,
+  "site": "farm",
+  "landed": true,
+  "closest": {
+   "at_s": 401,
+   "turbine": "T10",
+   "phase": "SCAN",
+   "mode": "AUTO",
+   "from_tower": [
+    -2.7,
+    -0.3,
+    4.4
+   ],
+   "believed_error": [
+    -0.01,
+    0.06
+   ],
+   "map_error": [
+    0.0,
+    0.0
+   ],
+   "wind": [
+    -4.0,
+    -0.8
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 23.3,
+  "seconds": 808,
+  "strongest_gust": 7.9,
+  "found": [
+   "T9",
+   "T11",
+   "T12"
+  ],
+  "defects": 6,
+  "not_inspected": [],
+  "closest_to_tower_m": 1.95,
+  "hit_tower": false,
+  "landing_miss_m": 0.18,
+  "position_error_max_m": 1.12,
+  "wind_estimate_error": 0.93,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.1,
+  "warnings": []
+ },
+ {
+  "wind": 5.0,
+  "towards": "right",
+  "seed": 405,
+  "site": "farm",
+  "landed": true,
+  "closest": {
+   "at_s": 400,
+   "turbine": "T10",
+   "phase": "SCAN",
+   "mode": "AUTO",
+   "from_tower": [
+    -3.0,
+    0.4,
+    5.5
+   ],
+   "believed_error": [
+    0.0,
+    0.23
+   ],
+   "map_error": [
+    0.0,
+    0.0
+   ],
+   "wind": [
+    -0.3,
+    -3.6
+   ],
+   "warning": null
+  },
+  "battery_at_end_pct": 21.9,
+  "seconds": 830,
+  "strongest_gust": 8.2,
+  "found": [
+   "T9",
+   "T11",
+   "T12"
+  ],
+  "defects": 6,
+  "not_inspected": [],
+  "closest_to_tower_m": 2.19,
+  "hit_tower": false,
+  "landing_miss_m": 0.39,
+  "position_error_max_m": 1.18,
+  "wind_estimate_error": 0.99,
+  "ended": "LANDED",
+  "armed": false,
+  "offboard": true,
+  "save_failures": 0,
+  "slowest_loop_s": 0.09,
+  "warnings": []
+ }
+]

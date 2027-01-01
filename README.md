@@ -1,13 +1,62 @@
-# Autonomous Inspection Drone — AI Decision Layer
+# Autonomous Inspection Drone
 
-Does a dedicated **AI decision layer** make better high-level decisions than a
-fixed-rule baseline, for autonomous industrial-inspection drones (towers, pipelines,
-power lines)? This project measures it — honestly, with no assumed winner.
+**A drone that inspects wind turbines by itself and decides what deserves a closer look before
+its battery runs out.** It runs on real flight software (PX4) in simulation, with a damage
+detector trained on photos of real turbine blades.
 
-- **The answer, with data:** see **[COMPARISON.md](COMPARISON.md)**.
-- **The demo:** `simulation/compare_demo.mp4` — two drones inspect side by side; at a
-  borderline defect the hard-rules drone hesitates and gives up while the AI-brain
-  drone investigates.
+[![Demo: the drone finds damage on a turbine blade](docs/media/demo.gif)](docs/media/demo.mp4)
+
+*Click for the full film (@@FILM@@). Simulated flight, no human input after takeoff. The damage is
+real: photos of cracked, burnt and peeling blades that the detector never saw in training.*
+
+## What it does
+
+1. **Finds each turbine** with LiDAR, because maps and GPS are metres off, and sees with its
+   camera at what angle the blades stopped.
+2. **Scans both sides of every blade** with a zoom camera that keeps the blade centred.
+3. **Spots damage** and stops in front of it until several photos agree.
+4. **Decides** whether a closer look is worth the battery, keeping enough for the high-priority
+   turbines still ahead. What it has no battery to examine is still reported, and marked so.
+5. **Flies home and writes a report** with photos, positions and what it could not check.
+
+A separate safety layer checks every decision: distance to blades, wind, battery, flight area.
+
+## How well it works
+
+| Test, all in simulation | Result |
+|---|---|
+@@ROWS@@
+| Battery planning: 12 turbines, too little battery for all, PX4 | all 3 serious defects found in 5 of 5 flights |
+| Gusty wind, 5 m/s average, close to the blades, PX4 | 14 of 14 flights landed, no contact |
+| Choosing where to look, 200 random wind farms, idealised drone | 84% of serious defects, against 44% with fixed rules |
+
+Two more flights froze on a known fault of the test setup and are not counted. Raw data:
+[recorded_results/](recorded_results/). Method and failures: [RESEARCH.md](RESEARCH.md).
+
+**What it cannot do yet:** it has never flown on real hardware. The detector misses faint damage,
+and on photos of whole healthy blades from another source it raised false alarms on 34 to 44%. The back of a
+blade behind the tower stays unseen, and the back is skipped when the wind blows towards it.
+
+## Try it
+
+With the simulator installed ([section 3](#3-run-the-3d-simulation-ros-2-jazzy--gazebo) and
+`bash simulation/setup/03_install_px4.sh`), on Windows:
+
+| Double-click | You get |
+|---|---|
+| `fly_photos.bat` | the flight in the film; press **Inspect for me** |
+| `fly.bat` | a small site, and you can fly it yourself |
+| `fly_farm.bat` | 12 turbines, too little battery for all of them |
+| `check_photos.bat` | drag your own blade photos onto it for a damage report |
+
+The film's flight also needs `bash simulation/setup/04_blade_detector_data.sh --network-only`
+(14 MB). On Ubuntu, run `bash simulation/cockpit.sh --site photos --wind 4`.
+
+## Does an AI decision layer help?
+
+The project began with that question, and measures it with no assumed winner: planning the battery
+beats fixed rules, and a hosted AI model only ties with the planner, except when it reads
+free-text maintenance notes (tested on made-up notes). See **[COMPARISON.md](COMPARISON.md)**.
 
 ## Architecture
 
@@ -149,11 +198,14 @@ CC BY 4.0).
 
 ```
 environment_state/   structured state handed to the decision layer
-perception/          observation schema, mock detector, OpenCV camera detector
+perception/          damage detector for real photos, zoom camera, turbine finding
 decision_engine/     rule_based · budget_planner · ai_adapter (+ heuristic) · openrouter_model · typesafe_model
 safety_policy/       deterministic validation + fallback (never bypassed)
 benchmarking/        repeatable scenarios, metrics, runner
 simulation/          Gazebo worlds, ROS 2 bridge nodes, run/record scripts, setup
+conveyor/            thermal inspection of conveyor rollers: looks again where it is unsure
+cpp/                 the flight-safety code in C++
+phone/               records an Android phone's camera and motion sensors over USB
 tests/               unit tests
 run_benchmark.py     single-scenario benchmark
 run_comparison.py    3-scenario AI-vs-rules comparison
@@ -165,3 +217,10 @@ COMPARISON.md        methodology + results + conclusion
 - **Core + comparison:** Python 3.10+, standard library only (hosted models use `urllib`).
 - **Simulation:** ROS 2 Jazzy + Gazebo Harmonic on Ubuntu 24.04 (install script provided);
   `ffmpeg`/`xvfb` for recording.
+
+## Credits
+
+Blade photos in the film and in `simulation/assets/blade_photos/`: "Multiclass Dataset for
+Intelligent Detection of Wind Turbine Blade Defects Using Drone Imagery",
+[doi 10.6084/m9.figshare.30210175](https://doi.org/10.6084/m9.figshare.30210175), CC BY 4.0;
+cropped and recoloured.

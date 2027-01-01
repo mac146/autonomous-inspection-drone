@@ -12,6 +12,10 @@ New runs write to `results/`, which git ignores; copy a file here when a documen
 | `flight_comparison_before_jev.json` | Decision engines on 200 random layouts |
 | `flight_comparison.json` | The same with Jev, on 10 random layouts |
 | `farm_comparison.json` | Cockpit autopilot over 200 random 12-turbine farms, ideal drone, no wind |
+| `conveyor_8m.json`, `conveyor_6m.json` | Conveyor inspection methods with the measured thermal camera |
+| `conveyor_memory.json` | Conveyor: remembering earlier visits, over five flights |
+| `zoom_photos.json` | Real-damage detector on zoom pictures of the `photos` site |
+| `flight_blades_gusty.json` | 15 gusty blade flights with the wider margins |
 | `comparison_ai_vs_rules.json` | The earlier scenario comparison |
 
 A flight with `save_failures` above 0 is not counted: PX4 failed to save a setting the test changes.

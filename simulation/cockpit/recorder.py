@@ -313,6 +313,8 @@ def _defect(f, mark, priority, folder):
     rows = [("Where", place(f)), ("Detector is", f"{f.get('confidence', 0):.0%} sure"),
             ("Provisional severity", f"{severity(f, priority)} (needs expert review)"),
             ("Turbine priority", priority)]
+    if f.get("seen_up_close") is False:
+        rows.append(("Seen", "in passing only: no close look, to save battery"))
     if mark:
         rows.append(("Since last flight", mark))
     cells = "".join(f"<tr><th>{k}</th><td>{escape(str(v))}</td></tr>" for k, v in rows)

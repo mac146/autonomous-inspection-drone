@@ -18,6 +18,10 @@
   #pip img { width:100%; display:block; }
   #pip span { position:absolute; left:0; bottom:0; right:0; background:#000a; color:var(--text);
               font-size:12px; padding:3px 8px; text-align:left; }
+  #zoom { position:absolute; left:14px; top:14px; width:27%; margin:0; border:2px solid var(--go);
+          border-radius:8px; overflow:hidden; background:#000; }
+  #zoom img { width:100%; display:block; }
+  #zoom figcaption { position:absolute; left:0; right:0; bottom:0; background:#000a; font-size:12px; padding:3px 8px; }
   #warn { position:absolute; left:50%; top:18px; transform:translateX(-50%); background:var(--bad);
           color:#1b0503; font-weight:600; padding:7px 16px; border-radius:6px; }
   #cover { position:absolute; inset:0; display:grid; place-items:center; background:#10161ce0; font-size:20px; }
@@ -57,6 +61,7 @@
 <div id="view">
   <img id="main" src="/video/chase" alt="Live view">
   <button id="pip" aria-label="Swap camera views"><img id="small" src="/video/nose" alt=""><span id="piplabel">Drone camera (click to swap)</span></button>
+  <figure id="zoom" hidden><img id="zoomimg" alt="Zoom camera"><figcaption>Zoom camera and damage detector</figcaption></figure>
   <div id="warn" role="status" hidden></div>
   <div class="pad" id="move">
     <button data-k="turnL">↺<small>Q</small></button><button data-k="fwd">↑<small>W</small></button><button data-k="turnR">↻<small>E</small></button>
@@ -143,6 +148,7 @@ const MODES = {
 let logKey = "";
 function draw(s) {
   $("cover").hidden = s.ready;
+  if (s.zoom && s.ready && $("zoom").hidden) { $("zoomimg").src = "/video/zoom"; $("zoom").hidden = false; }
   const [name, hint] = MODES[s.mode];
   $("mode").textContent = name + (s.target ? ` (${s.target})` : ""); $("hint").textContent = hint;
   $("b-takeoff").disabled = s.mode !== "LANDED"; $("b-auto").disabled = s.mode === "AUTO";
@@ -154,7 +160,7 @@ function draw(s) {
   $("wind").textContent = s.flight.wind != null ? s.flight.wind + " m/s" : "none";
   $("err").textContent = s.flight.error != null ? s.flight.error.toFixed(2) + " m" : "none";
   if (s.flight.arming) $("hint").textContent = "PX4 is checking and starting the motors…";
-  $("sees").textContent = s.sees.length ? `corrosion ${Math.round(s.sees[0] * 100)}%` : "nothing";
+  $("sees").textContent = s.sees.length ? `${s.looking_for} ${Math.round(s.sees[0] * 100)}%` : "nothing";
   $("warn").hidden = !s.warning; $("warn").textContent = s.warning || "";
   $("report").hidden = !s.report;
   const key = s.events.length ? s.events[s.events.length - 1].id : "";

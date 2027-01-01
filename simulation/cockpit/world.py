@@ -131,6 +131,13 @@ def _drone(chase, gimbal):
                              f"{0.22 * x} {0.22 * y} 0.03 0 0 {0.785 * x * y}"))
         parts.append(_visual(f"rotor{k}", _cyl(0.24, 0.02), red if x > 0 else (0.7, 0.7, 0.72),
                              f"{0.42 * x} {0.42 * y} 0.12 0 0 0"))
+    parts += [_visual("shell", "<ellipsoid><radii>0.3 0.19 0.12</radii></ellipsoid>",
+                      (0.16, 0.17, 0.21), "0 0 0.07 0 0 0"),
+              _visual("eye", "<sphere><radius>0.07</radius></sphere>", (0.04, 0.05, 0.08),
+                      "0.28 0 -0.12 0 0 0")]
+    for k, side in enumerate((1, -1)):
+        parts += [_visual(f"leg{k}", _box(0.03, 0.03, 0.2), dark, f"0 {0.2 * side} -0.16 {0.35 * side} 0 0"),
+                  _visual(f"skid{k}", _box(0.5, 0.03, 0.03), dark, f"0 {0.235 * side} -0.25 0 0 0")]
     sensors = _camera("nose_camera", "/cockpit/nose", f"{CAM_FORWARD} 0 0 0 0 0",
                       CAM_W, CAM_H, CAM_HFOV, 10) + _lidar()
     stand = _gimbal(sensors) if gimbal else ""
@@ -152,8 +159,10 @@ def _drone(chase, gimbal):
 </plugin></model>{stand}"""
 
 
-def build_world(turbines, chase: bool = True, seed: int = 1, gimbal: bool = False) -> str:
-    """gimbal: the camera is a separate model that the caller keeps level (PX4 flight)."""
+def build_world(turbines, chase: bool = True, seed: int = 1, gimbal: bool = False,
+                photos: bool = False) -> str:
+    """gimbal: the camera is a separate model that the caller keeps level (PX4 flight).
+    photos: realistic scenery, real damage photos on the blades and a zoom camera."""
     rng = random.Random(seed)
     plugins = "".join(
         f'<plugin filename="gz-sim-{f}-system" name="gz::sim::systems::{n}">{extra}</plugin>'
@@ -161,6 +170,17 @@ def build_world(turbines, chase: bool = True, seed: int = 1, gimbal: bool = Fals
             ("physics", "Physics", ""), ("user-commands", "UserCommands", ""),
             ("scene-broadcaster", "SceneBroadcaster", ""),
             ("sensors", "Sensors", "<render_engine>ogre2</render_engine>")])
+    grounds = (f"{_visual('grass', '<plane><normal>0 0 1</normal><size>400 400</size></plane>', (0.27, 0.40, 0.24))}"
+               f"{_visual('pad', _cyl(1.5, 0.04), (0.25, 0.27, 0.30), '0 0 0.02 0 0 0')}"
+               f"{_visual('pad_mark', _cyl(0.9, 0.05), (0.9, 0.9, 0.9), '0 0 0.02 0 0 0')}")
+    models = "".join(_turbine(t, rng) for t in turbines) if not photos else ""
+    if photos:
+        from simulation.cockpit import scenery
+        scenery.prepare(turbines)
+        grounds = scenery.ground()
+        models = ("".join(map(scenery.turbine, turbines)) + scenery.trees(turbines)
+                  + scenery.zoom_camera() + scenery.SKYLIGHT
+                  + (scenery.chase_camera() if chase else ""))
     return f"""<?xml version="1.0"?>
 <sdf version="1.9"><world name="cockpit">
 <physics name="p" type="ignored"><max_step_size>0.004</max_step_size>
@@ -172,10 +192,8 @@ def build_world(turbines, chase: bool = True, seed: int = 1, gimbal: bool = Fals
 <direction>0.7 0.25 -0.6</direction></light>
 <model name="ground"><static>true</static><link name="link">
 <collision name="c"><geometry><plane><normal>0 0 1</normal><size>400 400</size></plane></geometry></collision>
-{_visual("grass", "<plane><normal>0 0 1</normal><size>400 400</size></plane>", (0.27, 0.40, 0.24))}
-{_visual("pad", _cyl(1.5, 0.04), (0.25, 0.27, 0.30), "0 0 0.02 0 0 0")}
-{_visual("pad_mark", _cyl(0.9, 0.05), (0.9, 0.9, 0.9), "0 0 0.02 0 0 0")}
+{grounds}
 </link></model>
-{"".join(_turbine(t, rng) for t in turbines)}
-{_drone(chase, gimbal)}
+{models}
+{_drone(chase and not photos, gimbal)}
 </world></sdf>"""

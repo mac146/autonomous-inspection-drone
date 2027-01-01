@@ -37,11 +37,15 @@ from decision_engine.ai_adapter import AIModelAdapter
 from decision_engine.budget_planner import BudgetPlannerEngine
 from decision_engine.rule_based import RuleBasedEngine
 from perception.camera_detector import detect_corrosion
+from perception.blade_detector import BACKBONE, BladeDetector
 from perception.turbine_finder import find_blade_angle, find_tower
+from perception.zoom_photo import aim, blade_offset, crop, from_boxes, on_blade
 from simulation.cockpit.child import start_child
 from simulation.cockpit.control import Pilot
-from simulation.cockpit.layout import BLADE_LENGTH, CAM_HFOV, PAD, SITES, TOWER_RADIUS
+from simulation.cockpit.layout import (
+    BLADE_LENGTH, CAM_FORWARD, CAM_HFOV, PAD, SITES, TOWER_RADIUS)
 from simulation.cockpit.recorder import Recorder
+from simulation.cockpit.scenery import ZOOM_HFOV, chord, expose
 from simulation.cockpit.world import build_world
 
 TICK_S = 0.05
@@ -88,20 +92,35 @@ class Cockpit:
         self.feeds = {"nose": Feed(), "chase": Feed()}
         self.pose, self.pose_at = None, 0.0
         self.detections, self.frame_id = [], 0
+        self.zoom = site.zoom
+        self.zoom_aim = (0.0, 0.0)   # yaw from the heading, and pitch
+        self.zoom_shift = [0.0, 0.0]         # correction that keeps the blade in the middle
+        self.zoom_blade = None
+        self.zoom_shots: list = []   # (time, aim, position, heading, distance): where it pointed
+        self.zoom_photo = None       # newest photo waiting for the detector
+        self.zoom_ready = threading.Event()
+        if site.zoom:
+            self.feeds["zoom"] = Feed()
+            self.detector = BladeDetector()
+            cv2.setNumThreads(4)     # leave the other cores to the simulator and PX4
         self.pilot = Pilot(engine, site, self._event)
         self.node = Node()
         self.pub = self.node.advertise("/model/drone/cmd_vel", Twist)
         self.node.subscribe(Pose, "/model/drone/pose", self._on_pose)
         self.node.subscribe(Image, "/cockpit/nose", self._on_nose)
         self.node.subscribe(Image, "/cockpit/chase", self._on_chase)
+        if site.zoom:
+            self.node.subscribe(Image, "/cockpit/zoom", self._on_zoom)
+            threading.Thread(target=self._zoom_loop, daemon=True).start()
         self.node.subscribe(LaserScan, "/cockpit/lidar", self._on_lidar)
 
     # Called with self.lock held (from the control loop or a web request).
     def _event(self, kind, text):
         entry = {"id": time.time_ns(), "kind": kind, "text": text}
-        if kind == "finding" and self.feeds["nose"].jpeg:
+        camera = self.feeds["zoom" if self.zoom else "nose"]
+        if kind == "finding" and camera.jpeg:
             entry["photo"] = f"/photo/{len(self.photos)}.jpg"
-            self.photos[entry["photo"]] = self.feeds["nose"].jpeg
+            self.photos[entry["photo"]] = camera.jpeg
         self.events.append(entry)
         print(f"[{kind}] {text}", flush=True)
         if self.recorder:
@@ -143,7 +162,7 @@ class Cockpit:
 
     def _on_nose(self, m):
         rgb = to_rgb(m)
-        found = detect_corrosion(rgb, CAM_HFOV)
+        found = [] if self.zoom else detect_corrosion(rgb, CAM_HFOV)
         view = rgb.copy()
         for d in found:
             x, y, w, h = d.box
@@ -152,7 +171,8 @@ class Cockpit:
                         cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 210, 0), 2)
         self.feeds["nose"].put(to_jpeg(view))
         with self.lock:
-            self.detections, self.frame_id = found, self.frame_id + 1
+            if not self.zoom:
+                self.detections, self.frame_id = found, self.frame_id + 1
             auto = self.pilot.auto
             hub = auto and auto.wants_blade_angle
         if hub:                          # slow-ish, so not while holding the lock
@@ -160,6 +180,76 @@ class Cockpit:
             if angle is not None:
                 with self.lock:
                     auto.blade_angle_seen(angle)
+
+    def _aim_zoom(self):
+        """Point the zoom camera where the autopilot wants it. Called with the lock held."""
+        auto = self.pilot.auto
+        wanted = auto.zoom_target(self.pose[0]) if auto else None
+        if wanted is None:
+            self.zoom_aim, distance, self.zoom_shift = (0.0, 0.0), None, [0.0, 0.0]
+        else:
+            pos, yaw = self.pose
+            (x, y, z), angle, along = wanted
+            behind = pos[0] > x
+            if self.zoom_blade != (behind, round(angle, 2)):       # another blade, or its back
+                self.zoom_blade, self.zoom_shift = (behind, round(angle, 2)), [0.0, 0.0]
+            self.zoom_looks_at = angle, chord(along), behind
+            target = (x, y + self.zoom_shift[0], z + self.zoom_shift[1])
+            camera = (pos[0] + CAM_FORWARD * math.cos(yaw), pos[1] + CAM_FORWARD * math.sin(yaw),
+                      pos[2])
+            self.zoom_aim, distance = aim(camera, target, yaw), math.dist(camera, target)
+            if abs(self.zoom_aim[0]) > 0.6 or abs(self.zoom_aim[1]) > 0.6:
+                distance = None      # still turning, or not there yet
+        self.zoom_shots = (self.zoom_shots + [(time.monotonic(), self.zoom_aim, *self.pose,
+                                               distance,
+                                               (self.zoom_looks_at, self.zoom_blade)
+                                               if distance else None)])[-40:]
+
+    def _on_zoom(self, m):
+        taken = time.monotonic() - 0.12      # rendering and delivery, measured roughly
+        rgb = to_rgb(m)
+        with self.lock:
+            shot = min(self.zoom_shots, key=lambda s: abs(s[0] - taken), default=None)
+            self.zoom_photo = rgb, shot
+        if shot and shot[4]:
+            (angle, width, behind), blade = shot[5]
+            off = blade_offset(rgb, ZOOM_HFOV, shot[4], angle, width, behind)
+            with self.lock:
+                if off and self.zoom_blade == blade:
+                    self.zoom_shift[0] += 0.5 * (-off[0] if behind else off[0])
+                    self.zoom_shift[1] += 0.5 * off[1]
+                    size = math.hypot(*self.zoom_shift)
+                    if size > 1.0:
+                        self.zoom_shift = [v / size for v in self.zoom_shift]
+        self.zoom_ready.set()
+
+    def _zoom_loop(self):
+        """Judge the newest photo. Slower than the camera, so older photos are skipped."""
+        while True:
+            self.zoom_ready.wait()
+            self.zoom_ready.clear()
+            with self.lock:
+                rgb, shot = self.zoom_photo
+            distance = shot[4] if shot else None
+            view = expose(crop(rgb, ZOOM_HFOV, distance or 5.0))
+            boxes = self.detector(view) if distance else []
+            if boxes:                    # trees and towers behind the blade do not count
+                blade = shot[5][0]
+                offset = blade_offset(rgb, ZOOM_HFOV, distance, *blade)
+                boxes = [d for d in boxes if on_blade(d.box, view.shape[0], rgb.shape[0],
+                                                      ZOOM_HFOV, distance, *blade, offset)]
+            picture = cv2.resize(view, (720, 720), interpolation=cv2.INTER_AREA)
+            k = 720 / view.shape[0]
+            for d in boxes:
+                x, y, w, h = (int(v * k) for v in d.box)
+                cv2.rectangle(picture, (x, y), (x + w, y + h), (255, 90, 40), 3)
+                cv2.putText(picture, f"damage {d.confidence:.0%}", (x, max(22, y - 9)),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 90, 40), 2)
+            self.feeds["zoom"].put(to_jpeg(picture, 88))
+            with self.lock:
+                self.detections = from_boxes(boxes, view.shape[0], rgb.shape[0], ZOOM_HFOV,
+                                             *shot[1], shot[2]) if distance else []
+                self.frame_id += bool(distance)
 
     def _on_lidar(self, m):
         tower = find_tower(m.ranges, m.angle_min, m.angle_step, TOWER_RADIUS)
@@ -189,6 +279,7 @@ class Cockpit:
                 with self.lock:
                     vx, vy, vz, w = self.pilot.step(
                         dt, now, pos, yaw, self.detections, self.frame_id)
+                    self._aim_zoom()
                 cmd.linear.x, cmd.linear.y, cmd.linear.z, cmd.angular.z = vx, vy, vz, w
             self.pub.publish(cmd)
 
@@ -213,12 +304,14 @@ class Cockpit:
                 return
             self.pilot.wind_now, self.pilot.on_ground = link.wind_estimate, link.on_ground
             _, _, _, turn = self.pilot.step(dt, now, *self.pose, self.detections, self.frame_id)
+            self._aim_zoom()
             link.set_velocity(*self.pilot.vel, turn)
             if self.pilot.mode == "LANDED" and link.armed and now - self.land_at > 1.0:
                 self.land_at = now
                 link.land()          # PX4 touches down and disarms itself
 
     land_at = 0.0
+    follow = [0.0, 0.0, PAD[2], 0.0]
 
     def _arm(self):
         ok = self.px4.arm()
@@ -245,6 +338,33 @@ class Cockpit:
             # The gimbal keeps the camera and LiDAR level: position and heading, no tilt.
             level.position.CopyFrom(m.position)
             level.orientation.w, level.orientation.z = math.cos(truth[1] / 2), math.sin(truth[1] / 2)
+            if self.zoom:
+                z = both.pose.add()
+                z.name, heading = "zoom", truth[1]
+                yaw, pitch = heading + self.zoom_aim[0], -self.zoom_aim[1]   # + pitch is down
+                z.position.x = m.position.x + CAM_FORWARD * math.cos(heading)
+                z.position.y = m.position.y + CAM_FORWARD * math.sin(heading)
+                z.position.z = m.position.z
+                cy, sy, cp, sp = (math.cos(yaw / 2), math.sin(yaw / 2), math.cos(pitch / 2),
+                                  math.sin(pitch / 2))
+                z.orientation.w, z.orientation.x = cy * cp, -sy * sp
+                z.orientation.y, z.orientation.z = cy * sp, sy * cp
+                # The outside camera follows smoothly and stays level: easier to watch.
+                turn = math.remainder(heading - self.follow[3], 2 * math.pi)
+                ease = (0.12, 0.12, 0.12, 0.06)
+                for k, step in enumerate((truth[0][0] - self.follow[0], truth[0][1] - self.follow[1],
+                                          m.position.z - self.follow[2], turn)):
+                    self.follow[k] += ease[k] * step
+                x, y, height, way = self.follow
+                c = both.pose.add()
+                c.name = "chase"
+                c.position.x, c.position.y = x - 5.2 * math.cos(way), y - 5.2 * math.sin(way)
+                c.position.z = max(0.6, height + 1.5)
+                tilt = 0.14
+                c.orientation.w = math.cos(way / 2) * math.cos(tilt / 2)
+                c.orientation.x = -math.sin(way / 2) * math.sin(tilt / 2)
+                c.orientation.y = math.cos(way / 2) * math.sin(tilt / 2)
+                c.orientation.z = math.sin(way / 2) * math.cos(tilt / 2)
             self.node.request("/world/cockpit/set_pose_vector", both, Pose_V, Boolean, 200)
 
     def _flight_info(self):
@@ -265,7 +385,8 @@ class Cockpit:
                 "minutes": round(p.energy_wh / 0.016568 / 60, 1),
                 "pos": [round(v, 2) for v in pos], "yaw": round(yaw, 3),
                 "speed": round(math.sqrt(sum(v * v for v in p.vel)), 1),
-                "warning": p.warning, "engine": p.engine.name,
+                "warning": p.warning, "engine": p.engine.name, "zoom": self.zoom,
+                "looking_for": auto.damage if auto else "corrosion",
                 "target": (auto.turbines[auto.i].id if auto and auto.i < len(auto.turbines)
                            else None),
                 "sees": [round(d.confidence, 2) for d in self.detections],
@@ -409,14 +530,22 @@ def main():
     ap.add_argument("--site", choices=SITES, default="small",
                     help="small: 4 turbines, 2 minutes; farm: 12 turbines, about 15 minutes, "
                          "with too little battery to look closely at everything; "
-                         "blades: 4 turbines, both sides of every blade, about 6 minutes")
+                         "blades: 4 turbines, both sides of every blade, about 6 minutes; "
+                         "photos: 6 turbines with photos of real damage, judged by the "
+                         "detector trained on real photos, about 15 minutes")
+    ap.add_argument("--seed", type=int, help="another random layout, except on the small site")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
     # Not "localhost": Windows tries IPv6 first there, adding 2 s to each connection.
     url = f"http://127.0.0.1:{args.port}"
 
     ThreadingHTTPServer.daemon_threads = True
-    site = SITES[args.site]()
+    site = SITES[args.site](args.seed) if args.seed and args.site != "small" else SITES[args.site]()
+    if site.zoom and not BACKBONE.exists():
+        sys.exit("The damage detector is missing: run "
+                 "bash simulation/setup/04_blade_detector_data.sh --network-only")
+    if site.zoom and args.flight == "simple":
+        sys.exit("This site needs PX4: run simulation/setup/03_install_px4.sh")
     wind_to = args.wind_to or ("left" if site.blades else "away")
     cockpit = Cockpit(ENGINES[args.engine](), site)
     try:
@@ -434,7 +563,8 @@ def main():
     gazebo = None
     try:
         px4 = start_px4(args.flight, args.wind, wind_to, args.port)
-        gazebo = start_gazebo(build_world(site.turbines, gimbal=px4 is not None))
+        gazebo = start_gazebo(build_world(site.turbines, gimbal=px4 is not None,
+                                           photos=site.zoom), f"cockpit_{args.port}")
         cockpit.use_px4(px4)
         cockpit.recorder = Recorder(ROOT / "flights", args.site, cockpit.pilot.engine.name,
                                     cockpit.snapshot).start()
@@ -445,7 +575,7 @@ def main():
         deadline = time.monotonic() + 60
         while not cockpit.ready:
             if gazebo.poll() is not None or time.monotonic() > deadline:
-                sys.exit("The simulator did not start. Details: ~/sim/cockpit.log")
+                sys.exit("The simulator did not start. Details: ~/sim/cockpit_*.log")
             time.sleep(0.2)
         print(f"\nReady. Fly here:  {url}\nTo stop: close this window or press Ctrl+C.\n",
               flush=True)
@@ -456,7 +586,7 @@ def main():
             except OSError:
                 pass
         gazebo.wait()
-        sys.exit("The simulator stopped. Details: ~/sim/cockpit.log")
+        sys.exit("The simulator stopped. Details: ~/sim/cockpit_*.log")
     except KeyboardInterrupt:
         print("Stopping...", flush=True)
     finally:

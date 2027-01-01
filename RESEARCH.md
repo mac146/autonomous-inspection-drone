@@ -82,7 +82,7 @@ honestly (the PRD's stance).
 | 1. Real quadrotor dynamics | done (`dynamics/quadrotor.py`) |
 | 2. Energy model | done (`dynamics/energy.py`) |
 | 3. Wind-farm mission | done, plus random layouts (`missions/wind_farm.py`) |
-| 4. Realistic perception | **done for photos** (section 6); the simulator still uses the simple rust detector |
+| 4. Realistic perception | **done for photos** (section 6), and flown in the simulator on photos of real damage (section 7) |
 | 5. Realistic benchmark | done; Jev ties with the budget planner on 10 layouts (see COMPARISON.md) |
 
 The camera detector (`perception/camera_detector.py`) found 56 of 56 defects with no false
@@ -180,11 +180,77 @@ unchanged. It needs damaged **and** healthy photos from the same real site.
 
 - About a third of the photos have a near-copy in the set and some are edited. That did not
   inflate scores: the dataset's own split, which ignores copies, gives 72%.
-- **Do not use it on simulator images:** it raised false alarms on 67% of clean simulated
-  views (31 of 46). The cockpit keeps the rust-colour detector, which only suits the simulator.
+- **Do not use it on the plain simulator sites:** it raised false alarms on 67% of their clean
+  views (31 of 46). They keep the rust-colour detector. Zoomed in on the realistic `photos` site
+  it does work: see section 7.
 - It says nothing yet about a different wind farm, camera or drone.
 
 With the measured miss rate (27%), `budget_planner` still catches about 0.32 more of the
 high-priority defects than the rules at any false-alarm rate tried (5%, 20%, 40%):
 
     python run_flight_comparison.py --miss 0.27 --false-alarm 0.2
+
+## 7. Flying with the real-photo detector
+
+The `photos` site puts 14 photos of real damage and 8 of real healthy surface on the blades of
+six turbines. All come from the part of the dataset the detector was not trained on, and were
+picked for having enough blade around the damage, before the detector was run on them
+(`perception/make_blade_patches.py`). A zoom camera on its own gimbal takes the pictures.
+
+**Detector alone**, pictures taken in Gazebo at inspection distance (3.9 m in front, 6.4 m
+behind), two layouts (`perception/evaluate_zoom_photos.py`):
+
+@@BENCH@@
+
+**Whole flights on PX4**, 4 m/s wind, no human input (`simulation/demo/record_flight.py`).
+"Before" is the first complete flight; the changes came from looking at what it missed.
+
+@@FLIGHTS@@
+
+What the first flights taught:
+
+- **GPS and map errors of a few decimetres are enough to miss a 0.5 m wide blade.** The camera
+  now finds the blade in its own picture and keeps it centred.
+- **Waiting for three agreeing photos lost 5 of 7 missed damages:** the detector had seen them, but the
+  drone had flown on. It now stops at the first suspicious photo until it is sure.
+- **Damage it had no battery to examine was not reported at all.** Now it is, marked as such.
+- Detections beside the blade (a tree, the tower) are ignored.
+
+Limits: the photos lie flat on a clean, evenly lit blade, with no motion blur, glare or rain. Each
+layout has 14 damages, so one more or less is 7 points. 32 photos are used, some in both layouts.
+The back of a blade behind the tower cannot be seen from where the drone flies.
+
+**Blades in gusty wind** (5 m/s average, gusts to about 8; `flight_blades_gusty.json`): 14 valid
+flights, all landed, closest 1.43 m from any part of a turbine. The version before, with narrower
+margins, hit a blade once in 6 flights; 8 more flights in the same conditions did not reproduce it
+(closest 1.14 m), so its cause is not proven.
+
+**Battery planning** (`flight_farm_pace.json`): the drone used to miss the last serious defect on
+the 12-turbine farm, because wind makes travel take 24 to 48% longer than planned. It now measures
+its own pace: 5 of 5 valid flights found all three serious defects.
+
+One flight in each of those two batches froze when PX4 failed to save a setting that the test
+changes. They are not counted.
+
+## 8. Conveyor belts: looking where it is unsure
+
+`conveyor/` inspects rollers with a thermal camera. Instead of a fixed threshold, the drone keeps a
+belief for each roller (healthy or failing, how hot, which side glares) and spends battery on the
+look that improves its report most. Camera blur, noise and misreadings were measured in Gazebo's
+thermal camera. 60 random 1.5 km conveyors, 8 m camera distance:
+
+| Method | Faults found | False alarms per flight |
+|---|---|---|
+| Looks where it is unsure (`active`) | 75% | 5.0 |
+| Looks at the most suspicious | 69% | 4.1 |
+| Looks at the hottest | 71% | 7.7 |
+| Same look at everything | 71% | 8.4 |
+
+- **From 6 m the advantage nearly disappears:** the first pass is already sharp enough.
+- **It loses when healthy rollers run warmer than it assumes:** 44 false alarms per flight, and two of
+  the simpler methods score better. It should learn the normal temperature of a site; it does not yet.
+- **Memory helps:** remembering each roller's temperature between flights raised faults found from
+  73% to 82% by the fifth flight, with slightly fewer false alarms.
+
+All faults and temperatures are simulated from assumptions listed in `conveyor/site.py`.
+

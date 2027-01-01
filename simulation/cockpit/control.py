@@ -35,6 +35,10 @@ FIND_TIMEOUT_S = 12.0
 BLADES_S = 85.0                   # measured: both sides of three blades, and getting there
 TOWER_READINGS, ANGLE_READINGS = 5, 5
 CONFIRM_FRAMES = 3
+ZOOM_BLADE_SPEED = 0.6            # the real-photo detector judges about two photos a second
+ZOOM_END_M = 0.25                 # how close to both ends of a blade a scan must get
+ZOOM_HOLD_S = 8.0                 # longest stop, per blade side, to make sure of a sighting
+ZOOM_SEEN_AGAIN = 0.5             # share of close-up photos that must show the damage again
 REACHED_M = 0.8                   # gusts make a tighter tolerance unreachable
 # Measured on PX4: this drone cannot fly faster than about 9.5 m/s through the air.
 MAX_WIND = 5.0                    # m/s, average at takeoff
@@ -53,6 +57,7 @@ PLAN_SPEED = 3.5                  # slower than MAX_SPEED, to allow for braking
 # On PX4 in 4 to 5 m/s wind, travel took 1.24 to 1.48 times as long as planned. Start from
 # there, then learn the real figure in flight; PACE_TRUST_S is how long the guess counts.
 PACE_GUESS, PACE_TRUST_S = 1.4, 90.0
+PACE_GUESS_BLADES = 1.1           # most of that plan is BLADES_S, which was measured on PX4
 
 
 def clamp(v, lo, hi):
@@ -103,9 +108,14 @@ class Autopilot:
     """Flies the turbine line, looks for defects with the camera, asks the engine."""
 
     def __init__(self, engine, turbines, on_event, close_look_s=DWELL_S, blades=False,
-                 find_towers=False):
+                 find_towers=False, zoom=False):
         self.engine, self.turbines, self.on_event = engine, turbines, on_event
         self.close_look_s, self.blades, self.find_towers = close_look_s, blades, find_towers
+        self.zoom = zoom             # an aimed camera and a detector trained on real damage
+        self.blade_speed = ZOOM_BLADE_SPEED if zoom else BLADE_SPEED
+        self.damage = "damage" if zoom else "corrosion"
+        self.spotted, self.held_s = None, 0.0    # a first sighting, and time spent on them
+        self.looks = self.hits = 0   # photos taken in this close look, and showing the damage
         self.safety = SafetyPolicy()
         self.i = 0
         self.phase = "CLIMB"  # CLIMB | APPROACH | SCAN | LOOK | BLADES | RELOOK | DWELL | HOME
@@ -188,8 +198,10 @@ class Autopilot:
         distance = sign * (surface - pos[0]) - CAM_FORWARD
         best = None
         for d in detections:
-            height, left = d.locate(pos[2], distance)
-            s = self._sighting(t, pos[1] + sign * left, height, d.confidence)
+            # A zoom photo belongs to where the drone was when it was taken.
+            x, y, z = getattr(d, "taken_from", pos)
+            height, left = d.locate(z, distance + sign * (pos[0] - x))
+            s = self._sighting(t, y + sign * left, height, d.confidence)
             if s is None or any(all(j[k] == s[k] for k in ("id", "blade", "side"))
                                 and abs(j["at"] - s["at"]) < SAME_DEFECT_M for j in self.judged):
                 continue
@@ -214,11 +226,28 @@ class Autopilot:
     @property
     def pace(self):
         """How many times longer than planned travel really takes, as learned so far."""
-        return clamp((PACE_GUESS * PACE_TRUST_S + self.moving_s)
+        guess = PACE_GUESS_BLADES if self.blades else PACE_GUESS
+        return clamp((guess * PACE_TRUST_S + self.moving_s)
                      / (PACE_TRUST_S + self.planned_s), 1.0, 3.0)
 
     def _scan_s(self):
-        return (SCAN_TOP - SCAN_BOTTOM) / SCAN_SPEED + (BLADES_S if self.blades else 0.0)
+        slower = 6 * (BLADE_TIP - BLADE_ROOT) * (1 / self.blade_speed - 1 / BLADE_SPEED)
+        return (SCAN_TOP - SCAN_BOTTOM) / SCAN_SPEED + (BLADES_S + slower if self.blades else 0.0)
+
+    def zoom_target(self, pos):
+        """(point on the blade to look at, blade angle, metres from the hub), or None."""
+        if not self.zoom or self.i >= len(self.turbines):
+            return None
+        t = self.turbines[self.i]
+        if self.focus and self.focus["blade"] is not None:
+            return ((self._view(t)[0], self.focus["y"], self.focus["z"]),
+                    math.radians(t.rotor_deg + 120 * self.focus["blade"]), self.focus["at"])
+        if self.phase != "BLADES" or not self.stops:
+            return None
+        a = math.radians(t.rotor_deg + 120 * self.stops[0][1])
+        along = clamp(-math.sin(a) * (pos[1] - t.y) + math.cos(a) * (pos[2] - HUB_Z),
+                      BLADE_ROOT, BLADE_LENGTH - 0.3)
+        return (self._view(t)[0], t.y - math.sin(a) * along, HUB_Z + math.cos(a) * along), a, along
 
     def _energy_plan(self, pos, battery):
         """What the engine needs to budget energy: known in flight, no ground truth."""
@@ -247,7 +276,7 @@ class Autopilot:
         t = self.turbines[self.i]
         conf = self.focus["conf"]
         dist = max(0.0, t.x - TOWER_RADIUS - pos[0])
-        obs = Observation("wind_turbine", True, "corrosion", conf, dist,
+        obs = Observation("wind_turbine", True, self.damage, conf, dist,
                           (t.x, self.focus["y"], self.focus["z"]), t.id, t.priority)
         # Repeat sightings never get here, so findings on this tower are other defects.
         history = [f for f in self.findings if f["target_id"] != t.id]
@@ -286,12 +315,24 @@ class Autopilot:
         if action == Action.RETURN_TO_BASE.value:
             self.phase = "HOME"
         elif action == Action.INVESTIGATE_ANOMALY.value:
-            self.phase, self.timer = "DWELL", 0.0
+            self.phase, self.timer, self.looks, self.hits = "DWELL", 0.0, 0, 0
         elif action in (Action.REVISIT_LOCATION.value,
                         Action.PAUSE_INSPECTION.value) and not relooked:
             self.phase, self.timer = "RELOOK", 0.0
         else:
+            if self.zoom:            # no close look, but never keep quiet about it
+                self._report(self.focus["conf"], False)
             self._finish_mark()
+
+    def _report(self, conf, up_close=True):
+        finding = {**self.place(self.focus), "confidence": round(conf, 2),
+                   "anomaly_type": self.damage, "seen_up_close": up_close}
+        self.findings.append(finding)
+        where = (f"at {finding['height']} m" if self.focus["blade"] is None
+                 else self._where(self.focus))
+        self.on_event("finding", f"{self.focus['id']}: {self.damage} {where} "
+                      f"({finding['confidence']:.0%} sure"
+                      + (")" if up_close else ", not examined up close)"))
 
     def _skip(self, what, why):
         t = self.turbines[self.i]
@@ -313,6 +354,12 @@ class Autopilot:
         x = t.x + ROTOR_X + (-BLADE_FRONT if side == "front" else BLADE_BACK)
         return (x, t.y - math.sin(a) * r, HUB_Z + math.cos(a) * r)
 
+    def _along_blade(self, t, pos):
+        """Metres still to go to the next stop, counted along the blade only."""
+        _, k, r, _ = self.stops[0]
+        a = math.radians(t.rotor_deg + 120 * k)
+        return abs(-math.sin(a) * (pos[1] - t.y) + math.cos(a) * (pos[2] - HUB_Z) - r)
+
     def _close_up(self, t, pos):
         s = self.focus
         if s["blade"] is None:
@@ -325,10 +372,14 @@ class Autopilot:
         if not new_frame:
             return False
         found = self._candidate(pos, detections)
-        self.seen = self.seen + 1 if found else 0
+        # Zoom photos come slowly and one in a few misses, so one miss does not start over.
+        self.seen = self.seen + 1 if found else max(0, self.seen - 1) if self.zoom else 0
+        self.spotted = found or (self.spotted if self.seen else None)
         if self.seen < CONFIRM_FRAMES:
             return False
-        self.focus = found
+        if not found:
+            return False
+        self.focus, self.spotted = found, None
         self._apply(self._decide(pos, battery))
         return True
 
@@ -406,15 +457,24 @@ class Autopilot:
             self.facing = 0.0 if side == "front" else math.pi
             target = self._blade_point(t, self.stops[0])
             if scanning and self._look_for_new(pos, battery, detections, new_frame):
-                return pos, BLADE_SPEED
+                return pos, self.blade_speed
+            if scanning and self.spotted and self.zoom and self.held_s < ZOOM_HOLD_S:
+                # Something there: stop in front of it until it is sure, or turns out nothing.
+                self.held_s += dt
+                return (target[0], self.spotted["y"], self.spotted["z"]), self.blade_speed
             if math.dist(pos, target) < REACHED_M and (
-                    abs(math.remainder(self.yaw - self.facing, 2 * math.pi)) < 0.1):
+                    abs(math.remainder(self.yaw - self.facing, 2 * math.pi)) < 0.1) and (
+                    not self.zoom or self._along_blade(t, pos) < ZOOM_END_M):
                 self.stops.pop(0)
-            return target, BLADE_SPEED if scanning else MAX_SPEED
+                self.held_s, self.spotted, self.seen = 0.0, None, 0
+            return target, self.blade_speed if scanning else MAX_SPEED
 
         target = self._close_up(t, pos)
         if math.dist(pos, target) < REACHED_M:
             self.timer += dt
+            if new_frame:
+                self.looks += 1
+                self.hits += self._candidate(pos, detections) is not None
         if self.phase == "RELOOK" and self.timer >= RELOOK_S:
             again = self._candidate(pos, detections)
             if again is None:
@@ -423,18 +483,17 @@ class Autopilot:
             else:
                 self.focus = again
                 self._apply(self._decide(pos, battery), relooked=True)
+        elif (self.phase == "DWELL" and self.timer >= self.close_look_s and self.zoom
+              and self.hits < ZOOM_SEEN_AGAIN * self.looks):
+            self.on_event("info", f"{t.id} {self._where(self.focus)}: not confirmed up close, "
+                          f"in {self.hits} of {self.looks} photos")
+            self._finish_mark()
         elif self.phase == "DWELL" and self.timer >= self.close_look_s:
             again = self._candidate(pos, detections)
             conf = max(self.focus["conf"], again["conf"]) if again else self.focus["conf"]
             if again:            # steady and close: a better height than the first sighting
                 self.focus = again
-            finding = {**self.place(self.focus), "confidence": round(conf, 2),
-                       "anomaly_type": "corrosion"}
-            where = (f"at {finding['height']} m" if self.focus["blade"] is None
-                     else self._where(self.focus))
-            self.findings.append(finding)
-            self.on_event("finding", f"{t.id}: corrosion {where} "
-                          f"({finding['confidence']:.0%} sure)")
+            self._report(conf)
             self._finish_mark()
         return target, SCAN_SPEED * 1.5
 
@@ -501,7 +560,7 @@ class Pilot:
         elif name == "auto" and self.mode != "AUTO" and self.battery > self._critical():
             self.auto = Autopilot(self.engine, self.turbines, self.on_event,
                                   self.site.close_look_s, self.site.blades,
-                                  self.site.map_error_m > 0)
+                                  self.site.map_error_m > 0, self.site.zoom)
             self.mode = "AUTO"
             self.on_event("info", "Autopilot started")
         elif name == "home" and self.mode != "LANDED":

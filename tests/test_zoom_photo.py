@@ -1,0 +1,150 @@
+"""Where a zoom photo says the damage is, and that a close look can reject it."""
+import math
+import unittest
+
+import cv2
+import numpy as np
+
+from decision_engine.budget_planner import BudgetPlannerEngine
+from perception.zoom_photo import ZoomDetection, aim, blade_offset, on_blade
+from simulation.cockpit.control import Autopilot
+from simulation.cockpit.layout import HUB_Z, ROTOR_X, Turbine
+
+
+class Geometry(unittest.TestCase):
+    def test_middle_of_the_photo_is_the_point_aimed_at(self):
+        for heading, ahead in ((0.0, 4.0), (math.pi, -6.0)):
+            sign = 1 if ahead > 0 else -1
+            yaw, pitch = aim((0, 0, 20), (ahead, 0.7, 21.2), heading)
+            height, left = ZoomDetection(1, 0, 0, yaw, pitch, (0, 0, 20)).locate(20, abs(ahead))
+            self.assertAlmostEqual(height, 21.2)
+            self.assertAlmostEqual(sign * left, 0.7)
+
+    def test_right_and_up_in_the_photo(self):
+        height, left = ZoomDetection(1, 0.1, 0.2, 0, 0, (0, 0, 20)).locate(20, 5)
+        self.assertAlmostEqual(height, 21.0)
+        self.assertAlmostEqual(left, -0.5)
+
+
+def close_look(shows):
+    """Fly a close look at blade A's front; `shows(n)` says if photo n shows the damage."""
+    events = []
+    t = Turbine("T1", 18.0, 0.0, "high", [], 0.0)
+    auto = Autopilot(BudgetPlannerEngine(), [t], lambda k, x: events.append((k, x)), 2.0,
+                     blades=True, zoom=True)
+    auto.phase, auto.stops = "DWELL", [("front", 0, 5.6, True)]
+    auto.focus = {"id": "T1", "blade": 0, "side": "front", "at": 3.0, "y": 0.0,
+                  "z": HUB_Z + 3, "conf": 0.97}
+    pos = auto._close_up(t, None)
+    target = auto.zoom_target(pos)[0]
+    yaw, pitch = aim((pos[0] + 0.6, pos[1], pos[2]), target, 0.0)
+    for n in range(60):
+        if auto.phase != "DWELL":
+            break
+        seen = [ZoomDetection(0.97, 0, 0, yaw, pitch, pos)] if shows(n // 5) else []
+        auto.step(0.1, pos, 90.0, seen, n // 5)
+    return auto, events
+
+
+class Centring(unittest.TestCase):
+    def test_finds_how_far_the_blade_is_off_centre(self):
+        hfov, distance = 0.4, 5.0
+        per_m = 800 / math.tan(hfov / 2) / distance
+        for mirrored in (False, True):
+            for angle in (0.0, 0.7, 1.9, 2.8):
+                photo = np.full((1600, 1600, 3), (140, 184, 230), np.uint8)
+                # A blade whose axis passes 0.3 m left and 0.2 m up of the middle.
+                sign = -1 if mirrored else 1
+                way = np.array([-sign * math.sin(angle), math.cos(angle)])
+                ends = [np.array([0.3, 0.2]) + k * 3 * way for k in (-1, 1)]
+                ends = [(int(800 - p[0] * per_m), int(800 - p[1] * per_m)) for p in ends]
+                cv2.line(photo, *ends, (200, 204, 205), int(0.6 * per_m))
+                left, up = blade_offset(photo, hfov, distance, angle, 0.6, mirrored)
+                across = np.array([sign * math.cos(angle), math.sin(angle)])
+                self.assertAlmostEqual(float(np.dot([left, up], across)),
+                                       float(np.dot([0.3, 0.2], across)), delta=0.08)
+
+    def test_says_so_when_there_is_no_blade(self):
+        sky = np.full((1600, 1600, 3), (140, 184, 230), np.uint8)
+        self.assertIsNone(blade_offset(sky, 0.4, 5.0, 0.3, 0.6, False))
+
+
+class OnBlade(unittest.TestCase):
+    def test_a_tree_beside_the_blade_does_not_count(self):
+        def check(x):
+            return on_blade((x, 700, 100, 100), 1500, 1600, 0.4, 4.0, 0.0, 0.5, False, (0.0, 0.0))
+        self.assertTrue(check(700))
+        self.assertFalse(check(1300))
+
+
+class FirstSighting(unittest.TestCase):
+    def fly(self, shows):
+        """Scan blade A upwards past damage 3 m out; `shows(k)`: does photo k show it?"""
+        t = Turbine("T1", 18.0, 0.0, "high", [], 0.0)
+        auto = Autopilot(BudgetPlannerEngine(), [t], lambda k, x: None, 1.0, blades=True, zoom=True)
+        auto.phase, auto.stops = "BLADES", [("front", 0, 5.6, True)]
+        auto.first_back = None
+        pos, photo, in_view = list(auto._blade_point(t, ("front", 0, 1.3, False))), 0, 0
+        for n in range(900):
+            seen = []
+            if n % 15 == 0:              # a photo every 1.5 s, slower than the drone needs
+                photo += 1
+                if abs(pos[2] - HUB_Z - 3.0) < 0.5:
+                    in_view += 1
+                    if shows(in_view):
+                        yaw, pitch = aim((pos[0] + 0.6, 0, pos[2]),
+                                         (18.0 + ROTOR_X - 0.06, 0, HUB_Z + 3.0), 0.0)
+                        seen = [ZoomDetection(0.97, 0, 0, yaw, pitch, tuple(pos))]
+            if not auto.stops or auto.findings:
+                break
+            goal, speed = auto.step(0.1, pos, 90.0, seen, photo)
+            gap = math.dist(goal, pos)
+            if gap > 1e-6:
+                step = min(speed * 0.1, gap) / gap
+                pos = [p + (g - p) * step for p, g in zip(pos, goal)]
+        return auto, n
+
+    def test_stops_for_one_good_photo_until_it_is_sure(self):
+        auto, _ = self.fly(lambda k: True)
+        self.assertEqual(len(auto.findings), 1)
+
+    def test_scans_right_to_the_end_of_the_blade(self):
+        t = Turbine("T1", 18.0, 0.0, "high", [], 0.0)
+        auto = Autopilot(BudgetPlannerEngine(), [t], lambda k, x: None, 1.0, blades=True, zoom=True)
+        auto.phase, auto.stops, auto.first_back = "BLADES", [("front", 0, 5.6, True)], None
+        x = auto._blade_point(t, auto.stops[0])[0]
+        auto.step(0.1, (x, 0.0, HUB_Z + 5.0), 90.0, [], 1)
+        self.assertEqual(len(auto.stops), 1)
+        auto.step(0.1, (x, 0.0, HUB_Z + 5.5), 90.0, [], 2)
+        self.assertEqual(len(auto.stops), 0)
+
+    def test_one_odd_photo_neither_reports_nor_traps_the_drone(self):
+        auto, n = self.fly(lambda k: k == 1)
+        self.assertEqual(auto.findings, [])
+        self.assertLess(n, 300)
+
+
+class CloseLook(unittest.TestCase):
+    def test_skipped_sightings_are_still_reported(self):
+        auto, events = close_look(lambda n: True)
+        auto.findings.clear()
+        auto.focus = {"id": "T1", "blade": 1, "side": "front", "at": 3.0, "y": 0.0, "z": HUB_Z,
+                      "conf": 0.97}
+        auto._apply("SKIP_LOW_PRIORITY_TARGET")
+        self.assertFalse(auto.findings[0]["seen_up_close"])
+        self.assertIn("not examined up close", events[-1][1])
+
+    def test_damage_seen_again_is_reported_where_it_is(self):
+        auto, _ = close_look(lambda n: True)
+        self.assertEqual(len(auto.findings), 1)
+        self.assertEqual(auto.findings[0]["blade"], "A")
+        self.assertAlmostEqual(auto.findings[0]["radius_m"], 3.0, delta=0.1)
+
+    def test_damage_not_seen_again_is_dropped_and_said_so(self):
+        auto, events = close_look(lambda n: n == 0)
+        self.assertEqual(auto.findings, [])
+        self.assertTrue(any("not confirmed" in text for _, text in events))
+
+
+if __name__ == "__main__":
+    unittest.main()
