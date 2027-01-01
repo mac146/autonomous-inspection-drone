@@ -1,298 +1,344 @@
 {
  "conveyors": 60,
+ "first_seed": 20000,
  "length_m": 1500.0,
  "view": "8 m",
  "tuned": {
   "fixed": {
-   "hot": 9.0
+   "hot": 5.0
   },
   "threshold": {
-   "hot": 14.0,
-   "sure": 14.0
+   "hot": 9.0,
+   "sure": 9.0
   },
   "hottest": {
-   "hot": 9.0,
-   "sure": 10.0
+   "hot": 5.0,
+   "sure": 7.0
   }
  },
  "as assumed": {
   "fixed": {
-   "faults_found": 0.707,
-   "value": 24.54,
+   "faults_found": 0.699,
+   "value": 24.48,
    "active_leads_by_95": [
-    2.98,
-    3.88
+    2.83,
+    3.93
    ],
-   "false_alarms_per_flight": 8.42
+   "false_alarms_per_flight": 7.33
   },
   "passive": {
-   "faults_found": 0.697,
-   "value": 25.09,
+   "faults_found": 0.719,
+   "value": 25.8,
    "active_leads_by_95": [
-    2.53,
-    3.2
+    1.68,
+    2.47
    ],
-   "false_alarms_per_flight": 6.52
+   "false_alarms_per_flight": 6.3
   },
   "threshold": {
-   "faults_found": 0.421,
-   "value": 4.74,
+   "faults_found": 0.399,
+   "value": 3.33,
    "active_leads_by_95": [
-    22.03,
-    24.38
+    23.45,
+    25.6
    ],
-   "false_alarms_per_flight": 24.78
+   "false_alarms_per_flight": 25.47
   },
   "hottest": {
-   "faults_found": 0.709,
-   "value": 24.99,
+   "faults_found": 0.704,
+   "value": 25.18,
    "active_leads_by_95": [
-    2.46,
-    3.49
+    2.08,
+    3.27
    ],
-   "false_alarms_per_flight": 7.72
+   "false_alarms_per_flight": 6.38
   },
   "suspicion": {
-   "faults_found": 0.692,
-   "value": 26.09,
+   "faults_found": 0.712,
+   "value": 26.6,
    "active_leads_by_95": [
-    1.46,
-    2.3
+    0.82,
+    1.75
    ],
-   "false_alarms_per_flight": 4.12
+   "false_alarms_per_flight": 4.13
   },
   "active": {
-   "faults_found": 0.749,
-   "value": 27.97,
+   "faults_found": 0.755,
+   "value": 27.86,
    "active_leads_by_95": [
     0.0,
     0.0
    ],
-   "false_alarms_per_flight": 5.0
+   "false_alarms_per_flight": 5.12
+  },
+  "active_assumed": {
+   "faults_found": 0.753,
+   "value": 27.91,
+   "active_leads_by_95": [
+    -0.23,
+    0.14
+   ],
+   "false_alarms_per_flight": 4.88
   }
  },
  "fainter faults": {
   "fixed": {
-   "faults_found": 0.549,
-   "value": 18.16,
+   "faults_found": 0.546,
+   "value": 18.24,
    "active_leads_by_95": [
-    2.98,
-    4.18
+    3.22,
+    4.39
    ],
-   "false_alarms_per_flight": 8.38
+   "false_alarms_per_flight": 7.48
   },
   "passive": {
-   "faults_found": 0.536,
-   "value": 18.56,
+   "faults_found": 0.544,
+   "value": 18.81,
    "active_leads_by_95": [
-    2.69,
-    3.72
+    2.8,
+    3.65
    ],
-   "false_alarms_per_flight": 6.52
+   "false_alarms_per_flight": 6.22
   },
   "threshold": {
-   "faults_found": 0.315,
-   "value": -1.55,
+   "faults_found": 0.307,
+   "value": -1.88,
    "active_leads_by_95": [
-    22.18,
-    24.35
+    22.96,
+    24.91
    ],
-   "false_alarms_per_flight": 28.7
+   "false_alarms_per_flight": 28.45
   },
   "hottest": {
-   "faults_found": 0.552,
-   "value": 18.72,
+   "faults_found": 0.546,
+   "value": 18.77,
    "active_leads_by_95": [
-    2.42,
-    3.66
+    2.68,
+    3.88
    ],
-   "false_alarms_per_flight": 7.5
+   "false_alarms_per_flight": 6.47
   },
   "suspicion": {
-   "faults_found": 0.531,
-   "value": 19.64,
+   "faults_found": 0.542,
+   "value": 19.88,
    "active_leads_by_95": [
-    1.6,
-    2.61
+    1.66,
+    2.64
    ],
-   "false_alarms_per_flight": 3.92
+   "false_alarms_per_flight": 3.95
   },
   "active": {
-   "faults_found": 0.594,
-   "value": 21.74,
+   "faults_found": 0.609,
+   "value": 22.05,
    "active_leads_by_95": [
     0.0,
     0.0
+   ],
+   "false_alarms_per_flight": 4.97
+  },
+  "active_assumed": {
+   "faults_found": 0.611,
+   "value": 22.19,
+   "active_leads_by_95": [
+    -0.38,
+    0.1
    ],
    "false_alarms_per_flight": 4.82
   }
  },
  "twice the glare": {
   "fixed": {
-   "faults_found": 0.717,
-   "value": 19.82,
+   "faults_found": 0.677,
+   "value": 21.1,
    "active_leads_by_95": [
-    2.33,
-    3.44
+    1.35,
+    2.59
    ],
-   "false_alarms_per_flight": 18.7
+   "false_alarms_per_flight": 12.37
   },
   "passive": {
-   "faults_found": 0.699,
-   "value": 21.0,
+   "faults_found": 0.701,
+   "value": 21.52,
    "active_leads_by_95": [
-    1.33,
-    2.05
+    1.16,
+    1.95
    ],
-   "false_alarms_per_flight": 14.87
+   "false_alarms_per_flight": 13.42
   },
   "threshold": {
-   "faults_found": 0.283,
-   "value": -3.92,
+   "faults_found": 0.265,
+   "value": -5.04,
    "active_leads_by_95": [
-    25.4,
-    27.86
+    26.99,
+    29.23
    ],
-   "false_alarms_per_flight": 30.85
+   "false_alarms_per_flight": 31.45
   },
   "hottest": {
-   "faults_found": 0.722,
-   "value": 20.32,
+   "faults_found": 0.68,
+   "value": 21.48,
    "active_leads_by_95": [
-    1.77,
-    3.02
+    0.91,
+    2.24
    ],
-   "false_alarms_per_flight": 18.13
+   "false_alarms_per_flight": 11.8
   },
   "suspicion": {
-   "faults_found": 0.691,
-   "value": 21.88,
+   "faults_found": 0.698,
+   "value": 22.07,
    "active_leads_by_95": [
-    0.4,
-    1.26
+    0.58,
+    1.43
    ],
-   "false_alarms_per_flight": 12.48
+   "false_alarms_per_flight": 12.05
   },
   "active": {
    "faults_found": 0.73,
-   "value": 22.69,
+   "value": 23.06,
    "active_leads_by_95": [
     0.0,
     0.0
    ],
-   "false_alarms_per_flight": 14.05
+   "false_alarms_per_flight": 12.72
+  },
+  "active_assumed": {
+   "faults_found": 0.743,
+   "value": 22.98,
+   "active_leads_by_95": [
+    -0.24,
+    0.39
+   ],
+   "false_alarms_per_flight": 13.88
   }
  },
  "fewer faults": {
   "fixed": {
-   "faults_found": 0.692,
-   "value": 9.85,
+   "faults_found": 0.712,
+   "value": 10.17,
    "active_leads_by_95": [
-    2.56,
-    3.38
+    2.38,
+    3.17
    ],
-   "false_alarms_per_flight": 8.43
+   "false_alarms_per_flight": 8.57
   },
   "passive": {
-   "faults_found": 0.683,
-   "value": 10.6,
+   "faults_found": 0.713,
+   "value": 11.17,
    "active_leads_by_95": [
-    1.88,
-    2.56
+    1.45,
+    2.09
    ],
-   "false_alarms_per_flight": 6.53
+   "false_alarms_per_flight": 6.6
   },
   "threshold": {
-   "faults_found": 0.497,
-   "value": -5.67,
+   "faults_found": 0.473,
+   "value": -6.27,
    "active_leads_by_95": [
-    17.73,
-    19.23
+    18.42,
+    19.99
    ],
-   "false_alarms_per_flight": 31.53
+   "false_alarms_per_flight": 31.73
   },
   "hottest": {
-   "faults_found": 0.698,
-   "value": 10.4,
+   "faults_found": 0.723,
+   "value": 11.04,
    "active_leads_by_95": [
-    1.98,
-    2.88
+    1.52,
+    2.26
    ],
-   "false_alarms_per_flight": 7.57
+   "false_alarms_per_flight": 7.25
   },
   "suspicion": {
-   "faults_found": 0.698,
-   "value": 12.38,
+   "faults_found": 0.72,
+   "value": 12.6,
    "active_leads_by_95": [
-    0.07,
-    0.83
+    -0.03,
+    0.7
    ],
-   "false_alarms_per_flight": 3.62
+   "false_alarms_per_flight": 4.0
   },
   "active": {
-   "faults_found": 0.75,
-   "value": 12.82,
+   "faults_found": 0.765,
+   "value": 12.93,
    "active_leads_by_95": [
     0.0,
     0.0
    ],
-   "false_alarms_per_flight": 4.82
+   "false_alarms_per_flight": 5.17
+  },
+  "active_assumed": {
+   "faults_found": 0.765,
+   "value": 13.08,
+   "active_leads_by_95": [
+    -0.37,
+    0.07
+   ],
+   "false_alarms_per_flight": 4.87
   }
  },
  "warmer healthy rollers": {
   "fixed": {
-   "faults_found": 0.711,
-   "value": 3.56,
+   "faults_found": 0.573,
+   "value": 18.48,
    "active_leads_by_95": [
-    3.1,
-    4.6
+    1.98,
+    3.17
    ],
-   "false_alarms_per_flight": 50.72
+   "false_alarms_per_flight": 9.18
   },
   "passive": {
-   "faults_found": 0.702,
-   "value": 7.85,
+   "faults_found": 0.546,
+   "value": 18.72,
    "active_leads_by_95": [
-    -0.93,
-    0.08
+    1.79,
+    2.83
    ],
-   "false_alarms_per_flight": 41.4
+   "false_alarms_per_flight": 6.53
   },
   "threshold": {
-   "faults_found": 0.36,
-   "value": 2.27,
+   "faults_found": 0.359,
+   "value": 0.97,
    "active_leads_by_95": [
-    3.95,
-    6.24
+    19.05,
+    21.12
    ],
-   "false_alarms_per_flight": 24.72
+   "false_alarms_per_flight": 27.0
   },
   "hottest": {
-   "faults_found": 0.714,
-   "value": 4.12,
+   "faults_found": 0.572,
+   "value": 19.0,
    "active_leads_by_95": [
-    2.55,
-    4.07
+    1.47,
+    2.64
    ],
-   "false_alarms_per_flight": 49.88
+   "false_alarms_per_flight": 8.1
   },
   "suspicion": {
-   "faults_found": 0.699,
-   "value": 9.76,
+   "faults_found": 0.544,
+   "value": 19.77,
    "active_leads_by_95": [
-    -2.96,
-    -1.71
+    0.72,
+    1.78
    ],
-   "false_alarms_per_flight": 37.38
+   "false_alarms_per_flight": 4.32
   },
   "active": {
-   "faults_found": 0.723,
-   "value": 7.4,
+   "faults_found": 0.591,
+   "value": 21.04,
    "active_leads_by_95": [
     0.0,
     0.0
    ],
-   "false_alarms_per_flight": 44.07
+   "false_alarms_per_flight": 5.55
+  },
+  "active_assumed": {
+   "faults_found": 0.738,
+   "value": 7.27,
+   "active_leads_by_95": [
+    12.72,
+    14.78
+   ],
+   "false_alarms_per_flight": 44.93
   }
  }
 }

@@ -1,0 +1,57 @@
+"""Read roller temperatures from a thermal picture taken from beside the conveyor.
+
+The camera looks straight across the belt, tilted down at the line of roller ends on its side.
+Only the map and the drone's own position estimate are used. Both can be off by half a metre, so
+the regular spacing of the rollers in the picture tells how far along the belt it really is.
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from conveyor.render import HEIGHT, HFOV, WIDTH
+from conveyor.site import SPACING_M
+
+FOCAL = WIDTH / 2 / math.tan(HFOV / 2)
+BAND_M, REACH_M = 0.6, 0.55          # how far from the expected place to search: up/down, along
+
+
+def along(side):
+    """+1 if the right of the picture is further along the belt (seen from side 0)."""
+    return 1 if side == 0 else -1
+
+
+def warmest(kelvin, distance):
+    """Per picture column: hottest 2x2 spot near the expected row, above the typical background."""
+    high = max(4, int(BAND_M / distance * FOCAL))
+    middle = HEIGHT // 2
+    band = kelvin[max(0, middle - high):middle + high + 1]
+    spots = (band[:-1, :-1] + band[1:, :-1] + band[:-1, 1:] + band[1:, 1:]) / 4
+    return spots.max(0) - np.median(band)
+
+
+def places(camera_x, distance, side):
+    """Where each column of `warmest` lies along the belt, in metres."""
+    return camera_x + along(side) * (np.arange(WIDTH - 1) + 1 - WIDTH / 2) * distance / FOCAL
+
+
+def slip(profile, x, first_x):
+    """How far the rollers seen lie from where the map puts them, in (-0.75, 0.75] m.
+
+    Warmth above the coolest columns is clipped, so one hot roller does not outvote the others.
+    Returns (metres, clearness 0 to 1).
+    """
+    weight = np.clip(profile - np.percentile(profile, 20), 0, 3.0)
+    total = weight.sum()
+    if total <= 0:
+        return 0.0, 0.0
+    turn = (weight * np.exp(2j * math.pi * (x - first_x) / SPACING_M)).sum() / total
+    return float(np.angle(turn) / (2 * math.pi) * SPACING_M), float(abs(turn))
+
+
+def read(profile, x, roller_x):
+    """Temperature at the roller expected at roller_x, or None if it is not fully in view."""
+    if not x.min() <= roller_x - REACH_M or not roller_x + REACH_M <= x.max():
+        return None
+    return float(profile[np.abs(x - roller_x) <= REACH_M].max())

@@ -3,12 +3,17 @@
 For every roller there is a probability for each combination of true temperature, glare seen
 from side 0, glare seen from side 1, and failing or not. Each reading reweights them (Bayes'
 rule). Glare is a separate unknown per side, so "hot from here" and "hot from there" count as
-different evidence; that is what makes crossing the belt worth its battery.
+different evidence; that is what makes crossing the belt worth its battery. Given the true
+temperature the two sides say nothing about each other, so each side keeps its own table.
 
 A look is worth how much better the final report is expected to be after it: average, over
 the readings it might give, the value of the best report then, minus the value of the best
 report now. A look that cannot change the report is worth nothing, however suspicious the
 roller seems.
+
+How warm healthy rollers run differs from site to site, so it is learned in flight from all
+rollers together (`learn_normal`): most of them are healthy, and the few that fail or glare are
+explained by those possibilities instead of pulling the estimate up.
 """
 from __future__ import annotations
 
@@ -21,6 +26,9 @@ from conveyor.site import ACROSS, CLOSE, MISREAD, PASS, World
 
 HEAT = np.concatenate([np.arange(-3, 24, 1.0), np.arange(24, 50, 2.0), np.arange(50, 91, 4.0)])
 GLARE = np.concatenate([[0.0], np.arange(6, 30, 2.0), np.arange(30, 81, 5.0)])
+# Normal temperatures a site might have: mean and spread of its healthy rollers.
+MEANS, SPREADS = np.arange(-1, 15.1, 0.5), np.arange(1.0, 6.1, 0.5)
+MEAN_DOUBT, SPREAD_DOUBT = 4.0, 0.5     # how far a site may be from `World`: degrees, and log
 MISSED, FALSE_ALARM = 1.0, 0.5   # a report is worth +1 per real fault, -0.5 per false alarm
 
 
@@ -40,6 +48,20 @@ def _within_step(grid):
 
 HEAT_VAR = _within_step(HEAT)
 GLARE_VAR = np.concatenate([[0.0], _within_step(GLARE[1:])])      # exactly 0 means no glare
+
+
+def _healthy(mean, sd):
+    """Chance of each step of HEAT for a healthy roller. Never zero, so it can be unlearned."""
+    return np.maximum(np.diff(_phi((_bins(HEAT) - mean) / sd)), 1e-20)
+
+
+@lru_cache(maxsize=None)
+def _normals():
+    """Every (mean, spread) a site might have: the heat steps each predicts, and its prior."""
+    pairs, world = [(m, s) for m in MEANS for s in SPREADS], World()
+    far = [-0.5 * ((m - world.healthy_mean) / MEAN_DOUBT) ** 2
+           - 0.5 * (math.log(s / world.healthy_sd) / SPREAD_DOUBT) ** 2 for m, s in pairs]
+    return pairs, np.array([_healthy(*p) for p in pairs]), np.array(far)
 
 
 def report_value(p):
@@ -74,7 +96,7 @@ class Beliefs:
         """
         prior = np.broadcast_to(world.fault_rate if prior is None else prior, count)
         edges = _bins(HEAT)
-        healthy = np.diff(_phi((edges - world.healthy_mean) / world.healthy_sd))
+        healthy = _healthy(world.healthy_mean, world.healthy_sd)
         with np.errstate(divide="ignore", invalid="ignore"):
             logs = np.where(edges > 0, np.log(np.maximum(edges, 1e-9) / world.fault_median), -np.inf)
         failing = np.diff(_phi(logs / world.fault_spread))
@@ -83,44 +105,67 @@ class Beliefs:
         glare = np.concatenate([[1 - world.glare_rate], world.glare_rate * -np.diff(
             np.exp(-(g - world.glare_min) / world.glare_scale))])
         self.heat = np.stack([healthy, failing])                      # (state, heat)
+        self.normal = world.healthy_mean, world.healthy_sd            # healthy rollers, as believed
         if memory is None:
             memory = np.stack([1 - prior, prior], 1)[:, :, None] * self.heat
-        # Glare starts fresh: the sun has moved since the last flight.
-        self.p = np.einsum("ish,a,b->ishab", memory, glare, glare)
+        self.start = np.array(memory, float)                          # (rollers, state, heat)
+        # (rollers, side, heat, glare): glare starts fresh, as the sun has moved since last time.
+        self.sides = np.tile(glare, (count, 2, len(HEAT), 1))
+        self.p = self._combine()
+
+    def _combine(self, i=slice(None)):
+        seen = self.sides[i].sum(-1)
+        p = self.start[i] * (seen[..., 0, :] * seen[..., 1, :])[..., None, :]
+        return p / p.sum((-2, -1), keepdims=True)
 
     def fault(self, i=slice(None)):
         """Probability that a roller is failing."""
-        p = self.p[i]
-        axes = tuple(range(p.ndim - 3, p.ndim))
-        total = p.sum(axes)
-        return total[..., 1] / total.sum(-1)
+        return self.p[i][..., 1, :].sum(-1)
 
     def temperatures(self):
         """(rollers, state, heat): what is worth remembering. Glare is not."""
-        return self.p.sum((3, 4))
+        return self.p
+
+    def learn_normal(self, seen=slice(None)):
+        """Re-estimate how warm healthy rollers run here, from the rollers in `seen`.
+
+        Empirical Bayes: the chance of everything read so far is worked out for each possible
+        (mean, spread), summed over healthy, failing and glare, and the average of the likely
+        ones is taken. All beliefs are then as if that had been assumed from the start.
+        """
+        pairs, heats, prior = _normals()
+        p = self.p[seen]
+        ratio = p[:, 0] @ (heats / self.heat[0]).T + p[:, 1].sum(1)[:, None]   # (rollers, pairs)
+        log = np.log(ratio).sum(0) + prior
+        weight = np.exp(log - log.max())
+        mean, spread = weight @ np.array(pairs) / weight.sum()
+        healthy = _healthy(mean, spread)
+        self.start[:, 0] *= healthy / self.heat[0]
+        self.heat[0], self.normal = healthy, (float(mean), float(spread))
+        self.p = self._combine()
 
     @staticmethod
     @lru_cache(maxsize=None)
-    def _expected(look, side):
-        """Mean and spread of the reading for every (heat, glare 0, glare 1)."""
-        side = 1 - side if look.other_side else side
-        shape = (1, -1, 1) if side == 0 else (1, 1, -1)
-        spread = look.noise ** 2 + look.blur ** 2 * (
-            HEAT_VAR[:, None, None] + GLARE_VAR.reshape(shape))
-        return look.blur * (HEAT[:, None, None] + GLARE.reshape(shape)), np.sqrt(spread)
+    def _expected(look):
+        """Mean and spread of the reading for every (heat, glare on the side looked at)."""
+        spread = look.noise ** 2 + look.blur ** 2 * (HEAT_VAR[:, None] + GLARE_VAR)
+        return look.blur * (HEAT[:, None] + GLARE), np.sqrt(spread)
 
     def update(self, i, side, look, reading):
-        mean, sd = self._expected(look, side)
+        mean, sd = self._expected(look)
         z = (reading - mean) / sd
         # One odd reading must not settle the matter: it may belong to the next roller.
         right = np.exp(-0.5 * z * z) / (sd * math.sqrt(2 * math.pi))
-        q = self.p[i] * ((1 - MISREAD) * right + MISREAD * _other_roller(reading, look) + 1e-12)
-        self.p[i] = q / q.sum()
+        table = self.sides[i, 1 - side if look.other_side else side]
+        table *= (1 - MISREAD) * right + MISREAD * _other_roller(reading, look) + 1e-12
+        table /= table.max()
+        self.p[i] = self._combine(i)
 
     def worth(self, i, side, look):
         """Expected improvement of the report from one more look at roller i."""
-        glare_side = 1 - side if look.other_side else side
-        p = self.p[i].sum(3 if glare_side == 0 else 2).reshape(2, -1)   # (state, heat x glare)
+        side = 1 - side if look.other_side else side
+        p = self.start[i] * self.sides[i, 1 - side].sum(-1)
+        p = (p[:, :, None] * self.sides[i, side]).reshape(2, -1)      # (state, heat x glare)
         joint = _likelihood(look) @ p.T                               # (reading, state)
         joint /= joint.sum()
         # value x probability of that reading, without dividing by it

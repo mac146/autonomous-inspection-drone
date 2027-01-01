@@ -1,6 +1,6 @@
 """Score the policies on conveyors none of them was tuned on.
 
-    python -m conveyor.benchmark                 about a minute
+    python -m conveyor.benchmark                 about three minutes
 
 Also repeats the test with a true world that differs from what the drone assumes: a method
 that only works when its assumptions are exactly right is not worth much.
@@ -10,18 +10,21 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import os
 from multiprocessing import Pool
 from pathlib import Path
 
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")     # the processes already share the cores
 import numpy as np
 
 from conveyor.policies import POLICIES, spare_seconds
 from conveyor.site import PASSES, World, make_conveyor
 
 TUNE_SEEDS = range(10_000, 10_040)
-TUNED = {"fixed": {"hot": np.arange(5, 21, 1.0)},
-         "threshold": {"hot": np.arange(6, 31, 4.0), "sure": np.arange(8, 21, 2.0)},
-         "hottest": {"hot": np.arange(5, 19, 2.0), "sure": np.arange(8, 21, 2.0)}}
+# Degrees above the median roller, see policies.compare.
+TUNED = {"fixed": {"hot": np.arange(1, 18, 1.0)},
+         "threshold": {"hot": np.arange(1, 26, 4.0), "sure": np.arange(3, 16, 2.0)},
+         "hottest": {"hot": np.arange(1, 14, 2.0), "sure": np.arange(3, 16, 2.0)}}
 WORLDS = {
     "as assumed": World(),
     "fainter faults": World(fault_median=14.0),
@@ -64,25 +67,26 @@ def summarise(rows, rng):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--conveyors", type=int, default=100)
+    ap.add_argument("--conveyors", type=int, default=60)
     ap.add_argument("--length", type=float, default=1500.0)
     ap.add_argument("--view", choices=PASSES, default="8 m", help="how near it flies past")
-    ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--first-seed", type=int, default=20_000, help="of the conveyors scored")
+    ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--out", default="results/conveyor_benchmark.json")
     args = ap.parse_args()
-    result, rng = {"conveyors": args.conveyors, "length_m": args.length, "view": args.view}, np.random.default_rng(0)
+    result, rng = {"conveyors": args.conveyors, "first_seed": args.first_seed, "length_m": args.length, "view": args.view}, np.random.default_rng(0)
     with Pool(args.workers) as pool:
         settings = result["tuned"] = tune(pool, args.length, args.view)
         for label, world in WORLDS.items():
             jobs = [(n, s, args.length, world, settings.get(n, {}), args.view)
-                    for n in POLICIES for s in range(args.conveyors)]
+                    for n in POLICIES for s in range(args.first_seed, args.first_seed + args.conveyors)]
             flat = pool.map(run, jobs, 5)
             k = args.conveyors
             rows = {n: flat[i * k:(i + 1) * k] for i, n in enumerate(POLICIES)}
             result[label] = summarise(rows, rng)
             print(f"\n{label}")
             for n, r in result[label].items():
-                print(f"  {n:10} found {r['faults_found']:.0%}  false alarms "
+                print(f"  {n:14} found {r['faults_found']:.0%}  false alarms "
                       f"{r['false_alarms_per_flight']:5.1f}  value {r['value']:5.1f}  "
                       f"active leads by {r['active_leads_by_95']}", flush=True)
     print("\ntuned:", settings)

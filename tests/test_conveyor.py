@@ -1,11 +1,13 @@
 """Beliefs, the value of a look, and the conveyor policies."""
+import copy
+
 import numpy as np
 import pytest
 
 from conveyor import memory
 from conveyor.belief import Beliefs
 from conveyor.policies import active, hottest, spare_seconds
-from conveyor.site import ACROSS, CLOSE, PASS, make_conveyor
+from conveyor.site import ACROSS, CLOSE, PASS, World, make_conveyor
 
 
 def belief(*readings, prior=None):
@@ -37,12 +39,12 @@ def test_worth_matches_actually_taking_the_look_many_times():
     """Checks the integral against brute force, drawing the truth from the belief itself."""
     from conveyor.belief import GLARE, HEAT, report_value
     rng, start = np.random.default_rng(1), belief((0, PASS, 9.0))
-    flat = start.p[0].ravel()
+    heat, glare = start.start[0].sum(0), start.sides[0]
+    flat = (heat[:, None] * glare[0].sum(1)[:, None] * glare[1]).ravel()      # (heat, glare on side 1)
     gains = []
     for k in rng.choice(flat.size, 4000, p=flat / flat.sum()):
-        _, h, _, g1 = np.unravel_index(k, start.p[0].shape)
-        b = Beliefs(1)
-        b.p = start.p.copy()
+        h, g1 = np.unravel_index(k, glare[1].shape)
+        b = copy.deepcopy(start)
         b.update(0, 0, ACROSS, ACROSS.blur * (HEAT[h] + GLARE[g1]) + rng.normal(0, ACROSS.noise))
         gains.append(float(report_value(b.fault(0))))
     expected = np.mean(gains) - float(report_value(start.fault(0)))
@@ -62,6 +64,36 @@ def test_probabilities_mean_what_they_say():
         band = (p >= low) & (p < high)
         error = 3 * np.sqrt(0.25 / band.sum()) if low else 0.01
         assert abs(p[band].mean() - truth[band].mean()) < error, (low, band.sum())
+
+
+@pytest.mark.parametrize("mean, spread", [(2.0, 1.5), (4.0, 2.0), (9.0, 3.0)])
+def test_learns_how_warm_healthy_rollers_run_despite_faults_and_glare(mean, spread):
+    conveyor, out = make_conveyor(70_100, world=World(healthy_mean=mean, healthy_sd=spread)), []
+    result = active(conveyor, spare_seconds(1000), beliefs_out=out)
+    assert out[0].normal == pytest.approx((mean, spread), abs=0.6)
+    assert result["false_alarms"] < 15
+
+
+def test_on_a_warm_site_learning_removes_most_false_alarms():
+    learned = assumed = 0
+    for seed in range(70_110, 70_113):
+        world = World(healthy_mean=7.0, healthy_sd=3.0)
+        learned += active(make_conveyor(seed, world=world), 369)["false_alarms"]
+        assumed += active(make_conveyor(seed, world=world), 369, learn=False)["false_alarms"]
+    assert learned < assumed / 3
+
+
+def test_learning_changes_nothing_else_about_the_evidence():
+    """Learning late must give the same beliefs as knowing the normal temperature all along."""
+    late, known = Beliefs(3), None
+    readings = [(0, 0, 9.0), (0, 1, 8.0), (1, 0, 30.0), (1, 1, 28.0), (2, 0, 7.0)]
+    for i, side, value in readings:
+        late.update(i, side, PASS, value)
+    late.learn_normal()
+    known = Beliefs(3, World(healthy_mean=late.normal[0], healthy_sd=late.normal[1]))
+    for i, side, value in readings:
+        known.update(i, side, PASS, value)
+    assert np.allclose(late.p, known.p) and late.normal[0] > 4.5
 
 
 @pytest.mark.parametrize("heat", [19.0, 25.3, 38.0, 52.0, 67.9])

@@ -1,0 +1,291 @@
+"""The conveyor mission: out along one side, back along the other, returning to doubtful rollers.
+
+Pure Python without Gazebo or PX4, so all of it is unit-tested. The flight program calls `step()`
+at a fixed rate and passes on thermal pictures; it never passes anything about which rollers fail.
+"""
+from __future__ import annotations
+
+import math
+from collections import defaultdict, deque
+
+import numpy as np
+
+from conveyor import thermal
+from conveyor.belief import Beliefs
+from conveyor.layout import BEARING_Y, BEARING_Z, KEEP_OUT, ROLLERS, boxes, nearest
+from conveyor.policies import REPORT_AT, _by_worth, energy_price
+from conveyor.site import SPACING_M, Look
+from simulation.cockpit.control import (
+    BATTERY_WH, CRUISE_WH_M, HOVER_WH_S, MAX_ACCEL, MAX_CLIMB, MAX_SPEED, MAX_YAW, clamp)
+from simulation.cockpit.layout import PAD
+
+# Measured on development flights with fly.py --calibrate, not on the flights that are scored.
+PASS = Look("fly past", 0.94, 1.2, 0.0)
+CLOSE = Look("closer, same side", 1.0, 0.8, 14.0)
+ACROSS = Look("closer, other side", 1.0, 0.8, 30.0, other_side=True)
+OFFSET = {"pass": 0.7, "close": 0.8}
+
+FAR_M, NEAR_M, DOWN = 8.0, 2.5, 0.45     # camera to roller, and how steeply it looks down
+MOUNT_OUT, MOUNT_DOWN = 0.35, 0.30       # the camera hangs below the drone, on the belt's side
+SURVEY_SPEED, LOOK_SPEED = 4.0, 3.5
+APPROACH = 0.7                           # m/s per metre still to go; more overshoots in wind
+RUN_UP_M = 2.0                           # flown beyond both ends
+AHEAD_M, BEHIND_M = 2.6, 0.8             # a roller is read while this far ahead or behind
+DWELL_PICTURES, DWELL_TIMEOUT_S = 10, 5.0
+RESERVE = 0.15
+FENCE_X, FENCE_Y, CEILING_Z = (-8.0, 112.0), (-8.0, 30.0), 12.0
+
+
+def limit_velocity(pos, vel, solid):
+    """Every command passes through here: (safe velocity, warning or None)."""
+    if not all(map(math.isfinite, (*pos, *vel))):
+        return (0.0, 0.0, 0.0), "Bad position or speed reading: stopping"
+    warning = None
+    speed = math.hypot(vel[0], vel[1])
+    k = min(1.0, MAX_SPEED / speed) if speed else 1.0
+    v = [vel[0] * k, vel[1] * k, clamp(vel[2], -MAX_CLIMB, MAX_CLIMB)]
+    gap, away = nearest(pos, solid)
+    inward = -sum(a * b for a, b in zip(v, away))
+    allowed = gap - KEEP_OUT                      # slow down smoothly, stop at the limit ...
+    if allowed < 0:
+        allowed = max(-1.0, allowed - 0.2)        # ... and back out when inside it
+    if inward > allowed:
+        v = [a + (inward - allowed) * b for a, b in zip(v, away)]
+        warning = "Too close to the conveyor"
+    for axis, (low, high) in enumerate((FENCE_X, FENCE_Y, (PAD[2], CEILING_Z))):
+        v[axis] = clamp(v[axis], 1.5 * (low - pos[axis]), 1.5 * (high - pos[axis]))
+    return tuple(v), warning
+
+
+class Place:
+    """How far the rollers lie from where the map and the position estimate put them, in metres
+    along the belt, and how late pictures are. A late picture shifts the rollers by speed x delay,
+    so the delay shows in the difference between hovering and flying either way."""
+
+    def __init__(self):
+        self.state, self.sure = np.zeros(2), np.diag([0.5 ** 2, 0.15 ** 2])   # metres, seconds
+
+    def shift(self, speed):
+        return float(self.state @ (1.0, speed))
+
+    def seen(self, off, speed, error=0.1):
+        """Kalman update. Rollers repeat every 1.5 m, so the nearest match is taken."""
+        h = np.array([1.0, speed])
+        self.sure = self.sure + np.diag([0.01 ** 2, 0.002 ** 2])     # the position estimate drifts
+        gain = self.sure @ h / (h @ self.sure @ h + error ** 2)
+        self.state = self.state + gain * math.remainder(off - self.shift(speed), SPACING_M)
+        self.sure = self.sure - np.outer(gain, h @ self.sure)
+
+
+class ConveyorPilot:
+    def __init__(self, map_xy, look_seconds=90.0, on_event=lambda kind, text: None):
+        """map_xy: where the map says the first roller frame is; may be half a metre off."""
+        self.x0, self.y0 = map_xy
+        self.on_event, self.budget = on_event, look_seconds
+        self.solid = boxes(*map_xy)
+        self.beliefs = Beliefs(ROLLERS)
+        self.readings = {}                        # (roller, side) -> reading of the fly-past
+        self.looks = []                           # {roller, look, side, reading, seconds, ...}
+        self.reported = None                      # filled in once the survey is complete
+        self.energy_wh, self.used = BATTERY_WH, 0.0
+        self.phase, self.side, self.focus = "CLIMB", 0, None
+        self.done = self._timing = False
+        self.place = Place()
+        self.vel, self.warning, self.pos = (0.0, 0.0, 0.0), None, None
+        self._seen, self._dwell, self._trail = defaultdict(list), None, deque(maxlen=40)
+        self._script = self._mission()
+
+    # --- where things are, as far as the drone knows -------------------------------
+
+    def roller(self, i):
+        return self.x0 + i * SPACING_M + self.place.shift(0.0)
+
+    def station(self, x, side, near=False):
+        """Where the drone must be for its camera to see the roller ends at x."""
+        d, s = NEAR_M if near else FAR_M, -1 if side == 0 else 1
+        return (x, self.y0 + s * (BEARING_Y + d * math.cos(DOWN) + MOUNT_OUT),
+                BEARING_Z + d * math.sin(DOWN) + MOUNT_DOWN)
+
+    def camera(self, pos):
+        """(x, y, z), yaw, downward tilt and distance to the line of roller ends."""
+        s = -1 if self.side == 0 else 1
+        y, z = pos[1] - s * MOUNT_OUT, pos[2] - MOUNT_DOWN
+        out, up = max(0.5, s * (y - self.y0) - BEARING_Y), z - BEARING_Z
+        return (pos[0], y, z), -s * math.pi / 2, math.atan2(up, out), math.hypot(out, up)
+
+    # --- pictures --------------------------------------------------------------------
+
+    def picture(self, kelvin, taken_at):
+        """Use one thermal picture. Returns [(roller, column in the picture)] for drawing."""
+        if self.phase not in ("START", "OUT", "BACK", "LOOK") or not self._trail:
+            return []
+        _, pos, side, phase, speed = min(self._trail, key=lambda p: abs(p[0] - taken_at))
+        if (side, phase) != (self.side, self.phase):
+            return []                             # taken before it turned to something else
+        (cx, _, _), _, _, distance = self.camera(pos)
+        profile, x = thermal.warmest(kelvin, distance), thermal.places(cx, distance, side)
+        # Hovering close by, only the roller being looked at is surely in view.
+        part = (slice(None) if phase != "LOOK" else
+                np.abs(x - self.roller(self.focus)) <= SPACING_M / 2)
+        off, clear = thermal.slip(profile[part], x[part], self.x0)
+        if clear > 0.15:
+            self.place.seen(off, speed, 0.1 if phase != "LOOK" else 0.3)
+        late, seen = self.place.shift(speed) - self.place.shift(0.0), []
+        for i in range(ROLLERS):
+            at = self.roller(i) + late
+            value = thermal.read(profile, x, at)
+            if value is None:
+                continue
+            seen.append((i, int(thermal.WIDTH / 2 + thermal.along(side) * (at - cx)
+                                * thermal.FOCAL / distance)))
+            if phase == "LOOK" and i == self.focus and self._dwell is not None:
+                self._dwell.append(value)
+            elif phase in ("OUT", "BACK") and -BEHIND_M < thermal.along(side) * (at - cx) < AHEAD_M:
+                self._seen[i, side].append(value)
+        return seen
+
+    def _finish(self, i):
+        """The fly-past of a roller is over: believe the middle of its readings."""
+        values = self._seen.pop((i, self.side), [])
+        if values:
+            value = float(np.median(values)) - OFFSET["pass"]
+            self.readings[i, self.side] = value
+            self.beliefs.update(i, self.side, PASS, value)
+
+    # --- the mission, one `yield` per control step -------------------------------------
+
+    def _go(self, target, speed=LOOK_SPEED, still=False):
+        """Fly straight to a point. still: also wait until it hovers there."""
+        while True:
+            gap = [t - p for t, p in zip(target, self.pos)]
+            away = math.hypot(*gap)
+            if away < 0.5 and (not still or math.hypot(*self.vel) < 0.4):
+                return
+            k = min(APPROACH, speed / max(away, 1e-6))
+            yield [g * k for g in gap]
+
+    def _cross(self, x, to_side):
+        """Over the belt at survey height, then turn the camera round."""
+        yield from self._go(self.station(x, self.side))
+        yield from self._go(self.station(x, to_side))
+        self.side = to_side
+
+    def _survey(self, side):
+        """Fly past everything on one side; yields None after each finished roller."""
+        ahead = 1 if side == 0 else -1
+        order = list(range(ROLLERS))[::ahead]
+        for i in order:
+            while ahead * (self.pos[0] - self.roller(i)) < BEHIND_M + 0.1:
+                _, y, z = self.station(0, side)
+                yield (ahead * SURVEY_SPEED, clamp(y - self.pos[1], -1.5, 1.5),
+                       clamp(z - self.pos[2], -1.5, 1.5))
+            self._finish(i)
+            yield i
+
+    def _mission(self):
+        b = self.beliefs
+        x, y, _ = self.pos
+        yield from self._go((x, y, self.station(0, 0)[2]))
+        yield from self._go(self.station(self.x0, 0), still=True)
+        self.phase, end = "START", self.energy_wh - 2.0 * HOVER_WH_S
+        while self.energy_wh > end:               # compare the map with the rollers, hovering
+            yield [0.8 * (t - p) for t, p in zip(self.station(self.x0, 0), self.pos)]
+        yield from self._go(self.station(self.x0 - RUN_UP_M, 0), still=True)
+        self.phase = "OUT"
+        self.on_event("info", "First pass: reading every roller from the near side")
+        for v in self._survey(0):
+            if not isinstance(v, int):
+                yield v
+        b.learn_normal()
+        self.on_event("info", f"Healthy rollers here run about {b.normal[0]:.0f} degrees above "
+                      f"their surroundings. {int((b.fault() > 0.2).sum())} rollers look suspicious")
+        self.phase = "CROSS"
+        yield from self._cross(self.x0 + ROLLERS * SPACING_M + 0.5, 1)
+
+        self.phase = "BACK"
+        self.on_event("info", "Second pass from the far side: sun glare shows from one side only")
+        for v in self._survey(1):
+            if not isinstance(v, int):
+                yield v
+                continue
+            if v % 10 == 0:
+                b.learn_normal()
+            yield from self._look_closer(v)
+        b.learn_normal()
+        self.reported = [int(i) for i in np.flatnonzero(b.fault() > REPORT_AT)]
+        self.on_event("finding", "Report: rollers " + (", ".join(
+            str(i + 1) for i in self.reported) or "none") + " are failing")
+        self.phase = "HOME"
+        yield from self._cross(self.x0 - 5.0, 0)
+        yield from self._go((PAD[0], PAD[1], self.pos[2]))
+        yield from self._go((PAD[0], PAD[1], 2.5), still=True)
+        self.phase, self.done = "LAND", True
+        while True:
+            yield (0.0, 0.0, 0.0)
+
+    @property
+    def spare(self):
+        """Seconds of closer looks left, in the time slot and in the battery."""
+        metres = self.pos[0] + ROLLERS * SPACING_M / 4 + 25      # way home, not yet flown
+        home_wh = metres / 2.0 * HOVER_WH_S + metres * CRUISE_WH_M
+        battery_s = (self.energy_wh - RESERVE * BATTERY_WH - home_wh) / HOVER_WH_S
+        return min(self.budget - self.used, battery_s)
+
+    def _look_closer(self, i):
+        """Return to roller i as long as another look is worth its price."""
+        b, moved, left = self.beliefs, False, [CLOSE, ACROSS]
+        while left:                               # the same look twice would show the same thing
+            value, look = _by_worth(b, i, 1, left)
+            if value <= 0 or look.seconds > self.spare:
+                break
+            rest = [_by_worth(b, k, 1, (CLOSE, ACROSS)) for k in range(i)]
+            if value < energy_price(rest, self.spare):
+                break
+            left.remove(look)
+            before, start = float(b.fault(i)), self.used
+            side = 0 if look.other_side else 1
+            self.on_event("decision", f"Roller {i + 1}: {before:.0%} likely failing. "
+                          + ("Crossing the belt to see its other side" if look.other_side
+                             else "Going closer"))
+            self.focus, self.phase, self._timing = i, "RETURN", True
+            if side != self.side:
+                yield from self._cross(self.roller(i), side)
+            yield from self._go(self.station(self.roller(i), side, near=True), still=True)
+            self.phase, self._dwell, end = "LOOK", [], self.used + DWELL_TIMEOUT_S
+            while len(self._dwell) < DWELL_PICTURES and self.used < end:
+                yield [0.8 * (t - p) for t, p in zip(
+                    self.station(self.roller(i), side, near=True), self.pos)]
+            values, self._dwell, self.phase, moved = self._dwell, None, "RETURN", True
+            reading = float(np.median(values)) - OFFSET["close"] if values else None
+            if values:
+                b.update(i, 1, look, reading)
+            self.looks.append({"roller": i, "look": look.name, "side": side, "reading": reading,
+                               "pictures": len(values), "before": round(before, 3),
+                               "after": round(float(b.fault(i)), 3),
+                               "seconds": round(self.used - start, 1)})
+            if not values:
+                self.on_event("warning", f"No picture of roller {i + 1}: moving on")
+                break
+            self.on_event("decision", f"Roller {i + 1}: {before:.0%} became {b.fault(i):.0%}")
+        if moved:
+            if self.side == 0:
+                yield from self._cross(self.roller(i), 1)
+            yield from self._go(self.station(self.roller(i), 1))
+            self.looks[-1]["seconds"] = round(self.used - start, 1)
+            self.focus, self.phase, self._timing = None, "BACK", False
+
+    def step(self, dt, now, pos, yaw):
+        """Next (vx, vy, vz, turn rate) in the world frame, from the estimated position."""
+        moved = math.dist(pos, self.pos) if self.pos else 0.0
+        self.pos = tuple(pos)
+        self._trail.append((now, self.pos, self.side, self.phase, self.vel[0]))
+        self.energy_wh -= HOVER_WH_S * dt + CRUISE_WH_M * moved
+        self.used += dt if self._timing else 0.0
+        wanted = next(self._script)
+        change = [w - v for w, v in zip(wanted, self.vel)]
+        k = min(1.0, MAX_ACCEL * dt / max(math.hypot(*change), 1e-9))
+        smooth = tuple(v + c * k for v, c in zip(self.vel, change))
+        self.vel, self.warning = limit_velocity(self.pos, smooth, self.solid)
+        heading = math.pi if self.phase in ("BACK", "LOOK", "RETURN", "HOME") else 0.0
+        turn = clamp(math.remainder(heading - yaw, 2 * math.pi), -MAX_YAW, MAX_YAW)
+        return (*self.vel, turn)
