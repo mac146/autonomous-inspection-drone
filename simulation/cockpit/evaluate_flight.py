@@ -87,7 +87,17 @@ def mission(instance, plan):
             if pilot.mode != "LANDED":       # landing recharges
                 lowest = min(lowest, pilot.battery)
             errors.append(math.dist((x, y, z), (tx, ty, tz)))
-            gap = min(gap, *(gap_to_turbine(t, true_pos) for t in site))
+            near = min((gap_to_turbine(t, true_pos), k) for k, t in enumerate(site))
+            if near[0] < gap:
+                gap, t = near[0], site[near[1]]
+                closest = {"at_s": round(now - start), "turbine": t.id, "phase": auto.phase,
+                           "mode": pilot.mode, "from_tower": [round(true_pos[0] - t.x, 1),
+                                                              round(true_pos[1] - t.y, 1),
+                                                              round(true_pos[2], 1)],
+                           "believed_error": [round(x - tx, 2), round(y - ty, 2)],
+                           "map_error": [round(auto.turbines[near[1]].x - t.x, 2),
+                                         round(auto.turbines[near[1]].y - t.y, 2)],
+                           "wind": [round(v, 1) for v in wind], "warning": pilot.warning}
             if pilot.mode == "LANDED":
                 end = time.monotonic() + 20
                 while link.armed and time.monotonic() < end:
@@ -97,7 +107,7 @@ def mission(instance, plan):
                 break
         tx, ty, _ = link.truth[0]
         result.update(
-            battery_at_end_pct=round(lowest, 1),
+            closest=closest, battery_at_end_pct=round(lowest, 1),
             seconds=round(time.monotonic() - start), strongest_gust=round(top, 1),
             found=[f["target_id"] + f.get("blade", "") + f.get("side", "")[:1] for f in auto.findings],
             defects=sum(m.is_defect for t in site for m in t.marks),
@@ -147,9 +157,11 @@ def main():
     ap.add_argument("--site", choices=SITES, default="small",
                     help="farm: 12 turbines, about 15 minutes per flight; "
                          "blades: 4 random turbines with blades, about 6 minutes")
+    ap.add_argument("--only-seeds", type=int, nargs="+", help="repeat just these missions")
     args = ap.parse_args()
     todo = steady_plans(args.winds, args.repeats, args.first_seed) if args.winds else plans()
-    todo = [dict(plan, site=args.site) for plan in todo]
+    todo = [dict(plan, site=args.site) for plan in todo
+            if not args.only_seeds or plan["seed"] in args.only_seeds]
     free = queue.Queue()
     for slot in args.slots:
         free.put(slot)

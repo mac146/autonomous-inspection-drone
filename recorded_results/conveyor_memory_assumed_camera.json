@@ -1,0 +1,57 @@
+[
+ {
+  "flight": 1,
+  "found_without": 0.623,
+  "found_with": 0.623,
+  "false_alarms_without": 5.075,
+  "false_alarms_with": 5.075,
+  "value_gain_95": [
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "flight": 2,
+  "found_without": 0.622,
+  "found_with": 0.715,
+  "false_alarms_without": 4.925,
+  "false_alarms_with": 5.175,
+  "value_gain_95": [
+   3.4,
+   4.85
+  ]
+ },
+ {
+  "flight": 3,
+  "found_without": 0.62,
+  "found_with": 0.737,
+  "false_alarms_without": 5.525,
+  "false_alarms_with": 6.025,
+  "value_gain_95": [
+   4.7,
+   6.6
+  ]
+ },
+ {
+  "flight": 4,
+  "found_without": 0.613,
+  "found_with": 0.75,
+  "false_alarms_without": 5.375,
+  "false_alarms_with": 6.15,
+  "value_gain_95": [
+   6.2,
+   8.12
+  ]
+ },
+ {
+  "flight": 5,
+  "found_without": 0.608,
+  "found_with": 0.76,
+  "false_alarms_without": 5.0,
+  "false_alarms_with": 6.425,
+  "value_gain_95": [
+   7.31,
+   9.57
+  ]
+ }
+]

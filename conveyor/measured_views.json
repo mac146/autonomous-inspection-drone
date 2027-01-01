@@ -1,0 +1,56 @@
+{
+ "camera": "320x256, 0.8 rad, Gazebo thermal",
+ "aim_error_m": 0.3,
+ "sensor_noise": 0.05,
+ "rollers": 40,
+ "views": {
+  "2.5 m at 0 m/s": {
+   "blur": 1.008,
+   "offset": -0.11,
+   "noise": 0.72,
+   "wrong_roller_or_missed": 0.0
+  },
+  "2.5 m at 6 m/s": {
+   "blur": 0.937,
+   "offset": -0.3,
+   "noise": 0.83,
+   "wrong_roller_or_missed": 0.0
+  },
+  "4 m at 0 m/s": {
+   "blur": 1.01,
+   "offset": -0.54,
+   "noise": 0.92,
+   "wrong_roller_or_missed": 0.025
+  },
+  "4 m at 6 m/s": {
+   "blur": 0.92,
+   "offset": -0.68,
+   "noise": 0.93,
+   "wrong_roller_or_missed": 0.025
+  },
+  "6 m at 0 m/s": {
+   "blur": 0.937,
+   "offset": 0.87,
+   "noise": 1.31,
+   "wrong_roller_or_missed": 0.05
+  },
+  "6 m at 6 m/s": {
+   "blur": 0.845,
+   "offset": 0.24,
+   "noise": 0.9,
+   "wrong_roller_or_missed": 0.05
+  },
+  "8 m at 0 m/s": {
+   "blur": 0.928,
+   "offset": 2.76,
+   "noise": 2.51,
+   "wrong_roller_or_missed": 0.025
+  },
+  "8 m at 6 m/s": {
+   "blur": 0.806,
+   "offset": 2.22,
+   "noise": 2.7,
+   "wrong_roller_or_missed": 0.025
+  }
+ }
+}

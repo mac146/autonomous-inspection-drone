@@ -13,6 +13,7 @@ roller seems.
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import numpy as np
 
@@ -37,9 +38,21 @@ def report_value(p):
     return np.maximum(0.0, p * MISSED - (1 - p) * FALSE_ALARM)
 
 
+@lru_cache(maxsize=None)
+def _likelihood(look):
+    """Chance of each reading for each (heat, glare on the side looked at). Never changes."""
+    mean = look.blur * (HEAT[:, None] + GLARE).ravel()
+    step = 1.5 * look.noise
+    readings = np.arange(mean.min() - 2 * step, mean.max() + 2 * step, step)
+    like = np.exp(-0.5 * ((readings[:, None] - mean) / look.noise) ** 2)
+    return like / like.sum(0)
+
+
 class Beliefs:
-    def __init__(self, count, world=World(), prior=None):
-        """`prior`: fault probability per roller, e.g. from notes or the last flight."""
+    def __init__(self, count, world=World(), prior=None, memory=None):
+        """`prior`: fault probability per roller, e.g. from notes.
+        `memory`: (rollers, state, heat) from the last flight, see memory.py; replaces `prior`.
+        """
         prior = np.broadcast_to(world.fault_rate if prior is None else prior, count)
         edges = _bins(HEAT)
         healthy = np.diff(_phi((edges - world.healthy_mean) / world.healthy_sd))
@@ -51,8 +64,10 @@ class Beliefs:
         glare = np.concatenate([[1 - world.glare_rate], world.glare_rate * -np.diff(
             np.exp(-(g - world.glare_min) / world.glare_scale))])
         self.heat = np.stack([healthy, failing])                      # (state, heat)
-        both = np.einsum("sh,a,b->shab", self.heat, glare, glare)
-        self.p = np.stack([1 - prior, prior], 1)[:, :, None, None, None] * both
+        if memory is None:
+            memory = np.stack([1 - prior, prior], 1)[:, :, None] * self.heat
+        # Glare starts fresh: the sun has moved since the last flight.
+        self.p = np.einsum("ish,a,b->ishab", memory, glare, glare)
 
     def fault(self, i=slice(None)):
         """Probability that a roller is failing."""
@@ -60,6 +75,10 @@ class Beliefs:
         axes = tuple(range(p.ndim - 3, p.ndim))
         total = p.sum(axes)
         return total[..., 1] / total.sum(-1)
+
+    def temperatures(self):
+        """(rollers, state, heat): what is worth remembering. Glare is not."""
+        return self.p.sum((3, 4))
 
     @staticmethod
     def _expected(look, side):
@@ -76,15 +95,10 @@ class Beliefs:
 
     def worth(self, i, side, look):
         """Expected improvement of the report from one more look at roller i."""
-        mean = self._expected(look, side)
-        glare_axis = 3 if (1 - side if look.other_side else side) == 0 else 2
-        p = self.p[i].sum(glare_axis)                                 # (state, heat, glare)
-        mean = np.take(mean, 0, axis=glare_axis - 1)
-        step = 1.5 * look.noise
-        readings = np.arange(mean.min() - 2 * step, mean.max() + 2 * step, step)
-        like = np.exp(-0.5 * ((readings[:, None, None] - mean) / look.noise) ** 2)
-        joint = np.einsum("rhg,shg->rs", like, p)                     # (reading, state)
-        joint *= 1.0 / joint.sum()
+        glare_side = 1 - side if look.other_side else side
+        p = self.p[i].sum(3 if glare_side == 0 else 2).reshape(2, -1)   # (state, heat x glare)
+        joint = _likelihood(look) @ p.T                               # (reading, state)
+        joint /= joint.sum()
         # value x probability of that reading, without dividing by it
         after = np.maximum(0.0, joint[:, 1] * MISSED - joint[:, 0] * FALSE_ALARM).sum()
         now = joint.sum(0)

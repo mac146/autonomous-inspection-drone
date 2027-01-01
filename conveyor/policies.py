@@ -81,14 +81,14 @@ def passive(conveyor, budget, world=World(), prior=None, **_):
     return score(conveyor, b.fault() > REPORT_AT, 0.0)
 
 
-def _bayes(conveyor, budget, rank, world, prior, beliefs_out=None):
+def _bayes(conveyor, budget, rank, world, prior, beliefs_out=None, memory=None):
     """Survey on the way out. On the way back, look where `rank` says it pays best.
 
     The bar a look must clear is the price of energy: as many looks as the battery allows,
     were the rest of the belt as it seems now. It is worked out again as beliefs change.
     """
     n, used = len(conveyor), 0.0
-    seen, b = passes(conveyor), Beliefs(len(conveyor), world, prior)
+    seen, b = passes(conveyor), Beliefs(len(conveyor), world, prior, memory)
     for i in range(n):
         b.update(i, 0, PASS, seen[i, 0])
     best = [rank(b, i, 1) for i in range(n)]             # (score, look) per roller
@@ -133,8 +133,8 @@ def suspicion(conveyor, budget, world=World(), prior=None, **_):
     return _bayes(conveyor, budget, _by_suspicion, world, prior)
 
 
-def active(conveyor, budget, world=World(), prior=None, **_):
-    return _bayes(conveyor, budget, _by_worth, world, prior)
+def active(conveyor, budget, world=World(), prior=None, beliefs_out=None, memory=None, **_):
+    return _bayes(conveyor, budget, _by_worth, world, prior, beliefs_out, memory)
 
 
 POLICIES = {"fixed": fixed, "passive": passive, "threshold": threshold, "hottest": hottest,
