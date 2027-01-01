@@ -17,6 +17,7 @@ from safety_policy.safety import SafetyPolicy
 from simulation.cockpit.geometry import ROTOR_Z, clearance, route_around
 from simulation.cockpit.layout import (
     BLADE_LENGTH, BLADE_THICK, CAM_FORWARD, HUB_Z, PAD, ROTOR_X, TOWER_RADIUS)
+from simulation.cockpit.obstacles import watch
 
 MAX_SPEED, MAX_CLIMB, MAX_YAW = 5.0, 3.0, 1.2
 MAX_ACCEL = 3.0
@@ -517,6 +518,7 @@ class Pilot:
         self.auto = None
         self.vel = (0.0, 0.0, 0.0)
         self.warning = None
+        self.obstacles = None        # an obstacles.Avoider, if a LiDAR looks all round
 
     @property
     def battery(self) -> float:
@@ -575,7 +577,8 @@ class Pilot:
         return speed
 
     def _steer(self, pos, target, speed):
-        point = route_around(pos, target, self.turbines)
+        route = self.obstacles.route if self.obstacles else route_around
+        point = route(pos, target, self.turbines)
         d = [point[k] - pos[k] for k in range(3)]
         dist = math.sqrt(sum(c * c for c in d))
         if dist < 1e-6:
@@ -617,6 +620,9 @@ class Pilot:
         if self.mode not in ("LANDED", "HOME", "LANDING") and self.battery <= self._critical():
             self.on_event("warning", "Battery critical: returning to base")
             self.mode, self.auto = "HOME", None
+
+        if self.obstacles:
+            watch(self, now, pos, yaw)
 
         if self.mode == "MANUAL":
             fwd, left, up, turn_in = (
@@ -662,6 +668,10 @@ class Pilot:
         smooth = tuple(v + clamp(w - v, -step, step) for v, w in zip(self.vel, want))
         safe, self.warning = limit_velocity(
             pos, smooth, self.turbines, self.site.fence_x, self.site.fence_y)
+        if self.obstacles:
+            safe = limit_velocity(pos, self.obstacles.slide(pos, safe), self.turbines,
+                                  self.site.fence_x, self.site.fence_y)[0]
+            safe, self.warning = self.obstacles.limit(pos, safe, self.warning)   # last of all
         if self.mode == "LANDED":
             safe, turn, self.warning = (0.0, 0.0, 0.0), 0.0, None
         else:

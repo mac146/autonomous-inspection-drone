@@ -44,6 +44,7 @@ from simulation.cockpit.child import start_child
 from simulation.cockpit.control import Pilot
 from simulation.cockpit.layout import (
     BLADE_LENGTH, CAM_FORWARD, CAM_HFOV, PAD, SITES, TOWER_RADIUS)
+from simulation.cockpit.obstacles import Avoider
 from simulation.cockpit.recorder import Recorder
 from simulation.cockpit.scenery import ZOOM_HFOV, chord, expose
 from simulation.cockpit.world import build_world
@@ -104,6 +105,7 @@ class Cockpit:
             self.detector = BladeDetector()
             cv2.setNumThreads(4)     # leave the other cores to the simulator and PX4
         self.pilot = Pilot(engine, site, self._event)
+        self.pilot.obstacles = Avoider(site.fence_x, site.fence_y)
         self.node = Node()
         self.pub = self.node.advertise("/model/drone/cmd_vel", Twist)
         self.node.subscribe(Pose, "/model/drone/pose", self._on_pose)
@@ -113,6 +115,7 @@ class Cockpit:
             self.node.subscribe(Image, "/cockpit/zoom", self._on_zoom)
             threading.Thread(target=self._zoom_loop, daemon=True).start()
         self.node.subscribe(LaserScan, "/cockpit/lidar", self._on_lidar)
+        self.node.subscribe(LaserScan, "/cockpit/around", self._on_around)
 
     # Called with self.lock held (from the control loop or a web request).
     def _event(self, kind, text):
@@ -257,6 +260,11 @@ class Cockpit:
             if tower and self.pose and self.pilot.auto:
                 self.pilot.auto.tower_seen(*self.pose, *tower)
 
+    def _on_around(self, m):
+        taken, ranges = time.monotonic() - 0.1, np.array(m.ranges, np.float32)
+        with self.lock:
+            self.pilot.obstacles.add_scan(ranges, taken)
+
     def _on_chase(self, m):
         self.feeds["chase"].put(to_jpeg(to_rgb(m)))
 
@@ -385,6 +393,7 @@ class Cockpit:
                 "minutes": round(p.energy_wh / 0.016568 / 60, 1),
                 "pos": [round(v, 2) for v in pos], "yaw": round(yaw, 3),
                 "speed": round(math.sqrt(sum(v * v for v in p.vel)), 1),
+                "lidar_age": round(min(99.0, p.obstacles.age), 2) if p.obstacles.now else None,
                 "warning": p.warning, "engine": p.engine.name, "zoom": self.zoom,
                 "looking_for": auto.damage if auto else "corrosion",
                 "target": (auto.turbines[auto.i].id if auto and auto.i < len(auto.turbines)
@@ -564,7 +573,8 @@ def main():
     try:
         px4 = start_px4(args.flight, args.wind, wind_to, args.port)
         gazebo = start_gazebo(build_world(site.turbines, gimbal=px4 is not None,
-                                           photos=site.zoom), f"cockpit_{args.port}")
+                                           photos=site.zoom, obstacles=site.obstacles),
+                              f"cockpit_{args.port}")
         cockpit.use_px4(px4)
         cockpit.recorder = Recorder(ROOT / "flights", args.site, cockpit.pilot.engine.name,
                                     cockpit.snapshot).start()
