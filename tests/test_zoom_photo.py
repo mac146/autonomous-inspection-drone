@@ -5,8 +5,9 @@ import unittest
 import cv2
 import numpy as np
 
+from perception.camera_detector import Detection
 from decision_engine.budget_planner import BudgetPlannerEngine
-from perception.zoom_photo import ZoomDetection, aim, blade_offset, on_blade
+from perception.zoom_photo import ZoomDetection, aim, blade_offset, judge, on_blade
 from simulation.cockpit.control import Autopilot
 from simulation.cockpit.layout import HUB_Z, ROTOR_X, Turbine
 
@@ -77,6 +78,36 @@ class OnBlade(unittest.TestCase):
         self.assertFalse(check(1300))
 
 
+class SecondOpinion(unittest.TestCase):
+    """An upright grey blade in front of green hills."""
+
+    def look(self, answers):
+        photo = np.full((1600, 1600, 3), (60, 140, 60), np.uint8)
+        photo[:, 640:960] = (200, 204, 205)
+        photo[760:800, 780:820] = (120, 60, 30)
+        pictures = []
+
+        def detector(view):
+            pictures.append(view)
+            return [Detection(b, 0.97, view.shape[:2], 0.4)
+                    for b in answers[len(pictures) - 1]]
+        return judge(detector, photo, 0.4, 4.0, 0.0, 0.8, False, lambda v: v)[1], pictures
+
+    def test_damage_found_twice_counts_and_the_hills_are_gone_the_second_time(self):
+        found, (first, second) = self.look([[(700, 650, 90, 90)], [(720, 660, 90, 90)]])
+        self.assertEqual(len(found), 1)
+        self.assertEqual(tuple(first[700, 50]), (60, 140, 60))
+        self.assertEqual(tuple(second[700, 50]), (200, 204, 205))
+        self.assertTrue((first[650:750, 650:750] == second[650:750, 650:750]).all())
+
+    def test_found_once_or_somewhere_else_does_not_count(self):
+        self.assertEqual(self.look([[(700, 650, 90, 90)], []])[0], [])
+        self.assertEqual(self.look([[(700, 650, 90, 90)], [(700, 100, 90, 90)]])[0], [])
+
+    def test_no_second_look_without_a_sighting(self):
+        self.assertEqual(len(self.look([[]])[1]), 1)
+
+
 class FirstSighting(unittest.TestCase):
     def fly(self, shows):
         """Scan blade A upwards past damage 3 m out; `shows(k)`: does photo k show it?"""
@@ -118,10 +149,46 @@ class FirstSighting(unittest.TestCase):
         auto.step(0.1, (x, 0.0, HUB_Z + 5.5), 90.0, [], 2)
         self.assertEqual(len(auto.stops), 0)
 
+    def test_slows_down_when_photos_are_judged_slowly(self):
+        def metres_between_photos(seconds):
+            t = Turbine("T1", 18.0, 0.0, "high", [], 0.0)
+            auto = Autopilot(BudgetPlannerEngine(), [t], lambda k, x: None, 1.0, blades=True,
+                             zoom=True)
+            auto.phase, auto.stops, auto.first_back = "BLADES", [("front", 0, 5.6, True)], None
+            x = auto._blade_point(t, auto.stops[0])[0]
+            every = round(seconds / 0.1)
+            speeds = [auto.step(0.1, (x, 0.0, HUB_Z + 2), 90.0, [], n // every)[1]
+                      for n in range(40 * every)][-10 * every:]
+            return sum(speeds) / len(speeds) * seconds
+        self.assertAlmostEqual(metres_between_photos(0.5), 0.5, delta=0.05)
+        self.assertLess(metres_between_photos(3.0), 0.55)
+
     def test_one_odd_photo_neither_reports_nor_traps_the_drone(self):
         auto, n = self.fly(lambda k: k == 1)
         self.assertEqual(auto.findings, [])
         self.assertLess(n, 300)
+
+
+class BatteryPlan(unittest.TestCase):
+    def test_what_is_left_shrinks_as_the_blades_get_done(self):
+        """It used to grow: a flight on schedule looked slower and slower until each turbine's
+        end, and the drone refused close looks with 90% battery."""
+        t = [Turbine(f"T{n}", 18.0, 25.0 * n, "high", [], 0.0) for n in range(4)]
+        auto = Autopilot(BudgetPlannerEngine(), t, lambda k, x: None, 5.0, blades=True, zoom=True)
+        auto.phase, stops = "BLADES", auto._plan_blades()
+        pos, left = auto._blade_point(t[0], stops[0]), []
+        for done in range(12):
+            auto.stops = stops[done:]
+            auto.moving_s = 1.1 * (auto._leg_s() + auto._scan_s() - auto._scan_left_s())
+            left.append(auto._energy_plan(pos, 90.0)["route_wh"])
+        self.assertEqual(left, sorted(left, reverse=True))
+        self.assertAlmostEqual(auto.pace, 1.1)
+
+    def test_a_slow_detector_makes_the_plan_longer(self):
+        t = Turbine("T1", 18.0, 0.0, "high", [], 0.0)
+        auto = Autopilot(BudgetPlannerEngine(), [t], lambda k, x: None, blades=True, zoom=True)
+        fast, auto.photo_s = auto._scan_s(), 2.0
+        self.assertGreater(auto._scan_s(), fast + 30)
 
 
 class CloseLook(unittest.TestCase):

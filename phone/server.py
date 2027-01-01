@@ -136,13 +136,19 @@ def connect_phone(port):
         return "adb is not installed (Android platform tools)."
     listing = subprocess.run([adb, "devices"], capture_output=True, text=True).stdout
     phones = [line.split("\t") for line in listing.splitlines()[1:] if "\t" in line]
+    if len(phones) > 1:              # over Wi-Fi one phone can be listed twice
+        ready = [p[0] for p in phones if p[1] == "device"]
+        serials = {subprocess.run([adb, "-s", name, "shell", "getprop", "ro.serialno"],
+                                  capture_output=True, text=True).stdout.strip() for name in ready}
+        if len(ready) == len(phones) and len(serials) == 1 and "" not in serials:
+            phones = phones[:1]
     if not phones:
         return "No phone found. Plug it in, turn on USB debugging, and use a data cable."
     if len(phones) > 1:
         return "More than one phone is connected. Unplug all but one."
     if phones[0][1] != "device":
         return "The phone has not allowed this computer. Unlock it and tap Allow."
-    done = subprocess.run([adb, "reverse", f"tcp:{port}", f"tcp:{port}"],
+    done = subprocess.run([adb, "-s", phones[0][0], "reverse", f"tcp:{port}", f"tcp:{port}"],
                           capture_output=True, text=True)
     return None if done.returncode == 0 else done.stderr.strip()
 

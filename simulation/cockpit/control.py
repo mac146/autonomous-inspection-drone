@@ -36,7 +36,8 @@ FIND_TIMEOUT_S = 12.0
 BLADES_S = 85.0                   # measured: both sides of three blades, and getting there
 TOWER_READINGS, ANGLE_READINGS = 5, 5
 CONFIRM_FRAMES = 3
-ZOOM_BLADE_SPEED = 0.6            # the real-photo detector judges about two photos a second
+ZOOM_BLADE_SPEED = 1.0            # at most; a photo shows 1.4 m of blade
+ZOOM_STEP_M, ZOOM_SLOWEST = 0.5, 0.15    # blade between two judged photos; m/s on a slow computer
 ZOOM_END_M = 0.25                 # how close to both ends of a blade a scan must get
 ZOOM_HOLD_S = 8.0                 # longest stop, per blade side, to make sure of a sighting
 ZOOM_SEEN_AGAIN = 0.5             # share of close-up photos that must show the damage again
@@ -58,6 +59,7 @@ PLAN_SPEED = 3.5                  # slower than MAX_SPEED, to allow for braking
 # On PX4 in 4 to 5 m/s wind, travel took 1.24 to 1.48 times as long as planned. Start from
 # there, then learn the real figure in flight; PACE_TRUST_S is how long the guess counts.
 PACE_GUESS, PACE_TRUST_S = 1.4, 90.0
+LANDING_S = 20.0                  # coming down at the pad, measured on PX4
 PACE_GUESS_BLADES = 1.1           # most of that plan is BLADES_S, which was measured on PX4
 
 
@@ -116,6 +118,7 @@ class Autopilot:
         self.blade_speed = ZOOM_BLADE_SPEED if zoom else BLADE_SPEED
         self.damage = "damage" if zoom else "corrosion"
         self.spotted, self.held_s = None, 0.0    # a first sighting, and time spent on them
+        self.photo_s, self.since_photo = 0.5, 0.0    # seconds between judged photos, smoothed
         self.looks = self.hits = 0   # photos taken in this close look, and showing the damage
         self.safety = SafetyPolicy()
         self.i = 0
@@ -228,11 +231,30 @@ class Autopilot:
     def pace(self):
         """How many times longer than planned travel really takes, as learned so far."""
         guess = PACE_GUESS_BLADES if self.blades else PACE_GUESS
+        planned = self.planned_s
+        if self.i < len(self.turbines) and self.phase not in ("CLIMB", "APPROACH", "HOME"):
+            planned += self._leg_s() + self._scan_s() - self._scan_left_s()
         return clamp((guess * PACE_TRUST_S + self.moving_s)
-                     / (PACE_TRUST_S + self.planned_s), 1.0, 3.0)
+                     / (PACE_TRUST_S + planned), 1.0, 3.0)
+
+    def _leg_s(self):
+        """Planned time of the flight to the current turbine."""
+        here = self.turbines[self.i]
+        came_from = self.turbines[self.i - 1] if self.i else None
+        leg = (math.dist((here.x, here.y), (came_from.x, came_from.y)) if came_from
+               else math.dist(PAD[:2], (here.x - TOWER_RADIUS - STANDOFF, here.y)))
+        return leg / PLAN_SPEED
+
+    def _scan_left_s(self):
+        """Planned time for what is left to scan at the current turbine."""
+        if not self.stops:               # blades not started, or this turbine has none
+            return self._scan_s()
+        blades_s = self._scan_s() - (SCAN_TOP - SCAN_BOTTOM) / SCAN_SPEED
+        return blades_s * len(self.stops) / len(self._plan_blades())
 
     def _scan_s(self):
-        slower = 6 * (BLADE_TIP - BLADE_ROOT) * (1 / self.blade_speed - 1 / BLADE_SPEED)
+        speed = self._detector_speed(self.photo_s) if self.zoom else self.blade_speed
+        slower = 6 * (BLADE_TIP - BLADE_ROOT) * (1 / speed - 1 / BLADE_SPEED)
         return (SCAN_TOP - SCAN_BOTTOM) / SCAN_SPEED + (BLADES_S + slower if self.blades else 0.0)
 
     def zoom_target(self, pos):
@@ -256,21 +278,22 @@ class Autopilot:
         stops = [(pos[0], pos[1])] + [(t.x - TOWER_RADIUS - STANDOFF, t.y) for t in ahead] + [PAD[:2]]
         legs = [math.dist(a, b) for a, b in zip(stops, stops[1:])]
         metres = sum(legs)
-        scan_s, pace = self._scan_s(), self.pace
-        seconds = pace * (metres / PLAN_SPEED + scan_s * (len(ahead) + 1))
+        scan_s, left_s, pace = self._scan_s(), self._scan_left_s(), self.pace
+        seconds = pace * (metres / PLAN_SPEED + left_s + scan_s * len(ahead))
         move_s = 2 * (STANDOFF - CLOSE_UP) / SCAN_SPEED         # in for the close look, and out
 
         def energy(count):
             """To fly the next `count` legs, scanning at each stop on the way."""
             far = sum(legs[:count])
-            return (pace * (far / PLAN_SPEED + scan_s * count) * HOVER_WH_S
+            scans_s = left_s + scan_s * (count - 1) if count else 0.0
+            return (pace * (far / PLAN_SPEED + scans_s) * HOVER_WH_S
                     + far * CRUISE_WH_M)
         last_high = max((n for n, t in enumerate(ahead, 1) if t.priority == "high"), default=0)
         return {"to_last_high_wh": energy(last_high),
                 "look_floor_wh": self.safety.investigate_min_battery / 100.0 * BATTERY_WH,
                 "remaining_wh": battery / 100.0 * BATTERY_WH, "pack_wh": BATTERY_WH,
                 "investigate_wh": (self.close_look_s + move_s) * HOVER_WH_S,
-                "route_wh": seconds * HOVER_WH_S + metres * CRUISE_WH_M,
+                "route_wh": (seconds + LANDING_S) * HOVER_WH_S + metres * CRUISE_WH_M,
                 "high_priority_ahead": sum(t.priority == "high" for t in ahead)}
 
     def _decide(self, pos, battery):
@@ -302,11 +325,7 @@ class Autopilot:
         self.focus, self.seen = None, 0
 
     def _next_turbine(self):
-        here = self.turbines[self.i]
-        came_from = self.turbines[self.i - 1] if self.i else None
-        leg = (math.dist((here.x, here.y), (came_from.x, came_from.y)) if came_from
-               else math.dist(PAD[:2], (here.x - TOWER_RADIUS - STANDOFF, here.y)))
-        self.planned_s += leg / PLAN_SPEED + self._scan_s()
+        self.planned_s += self._leg_s() + self._scan_s()
         self.i += 1
         self.seen, self.timer, self.facing = 0, 0.0, 0.0
         self.tower_fixes, self.angles, self.stops = [], [], []
@@ -367,6 +386,19 @@ class Autopilot:
             return (t.x - TOWER_RADIUS - CLOSE_UP, t.y, clamp(s["z"], SCAN_BOTTOM - 1, SCAN_TOP))
         gap = -BLADE_FRONT_CLOSE if s["side"] == "front" else BLADE_BACK
         return (t.x + ROTOR_X + gap, s["y"], max(s["z"], ROTOR_Z + 0.5))
+
+    def _scan_speed(self, dt, new_frame):
+        """No faster than the detector can follow, so a busy computer cannot hide damage."""
+        if not self.zoom:
+            return self.blade_speed
+        self.since_photo += dt
+        if new_frame:
+            self.photo_s += 0.3 * (self.since_photo - self.photo_s)
+            self.since_photo = 0.0
+        return self._detector_speed(max(self.photo_s, self.since_photo))
+
+    def _detector_speed(self, photo_s):
+        return clamp(ZOOM_STEP_M / max(photo_s, 1e-3), ZOOM_SLOWEST, self.blade_speed)
 
     def _look_for_new(self, pos, battery, detections, new_frame):
         """True once a sighting is confirmed and the engine has decided."""
@@ -457,6 +489,10 @@ class Autopilot:
                 return pos, SCAN_SPEED
             self.facing = 0.0 if side == "front" else math.pi
             target = self._blade_point(t, self.stops[0])
+            if scanning:
+                scan_speed = self._scan_speed(dt, new_frame)
+            else:
+                self.since_photo = 0.0
             if scanning and self._look_for_new(pos, battery, detections, new_frame):
                 return pos, self.blade_speed
             if scanning and self.spotted and self.zoom and self.held_s < ZOOM_HOLD_S:
@@ -468,7 +504,7 @@ class Autopilot:
                     not self.zoom or self._along_blade(t, pos) < ZOOM_END_M):
                 self.stops.pop(0)
                 self.held_s, self.spotted, self.seen = 0.0, None, 0
-            return target, self.blade_speed if scanning else MAX_SPEED
+            return target, scan_speed if scanning else MAX_SPEED
 
         target = self._close_up(t, pos)
         if math.dist(pos, target) < REACHED_M:

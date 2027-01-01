@@ -63,8 +63,7 @@ class Px4Link:
 
         self.folder = tempfile.mkdtemp(
             prefix="px4_", dir="/dev/shm" if os.path.isdir("/dev/shm") else None)
-        # In memory: PX4 re-saves its settings whenever the simulated wind changes, and on
-        # disk a save can overlap the next change and fail.
+        self.instance = instance
         env = dict(os.environ, PX4_SIM_MODEL="sihsim_quadx", PX4_SIM_SPEED_FACTOR=str(speed))
         self.log = open(Path.home() / "sim" / f"px4_{instance}.log", "w")
         self.proc = start_child(
@@ -209,9 +208,12 @@ class Px4Link:
 
     def wait_ready(self, timeout=60.0) -> bool:
         """Wait until PX4 is talking, has a position, and has our parameters."""
-        end = time.monotonic() + timeout
+        end, saving = time.monotonic() + timeout, True
         while time.monotonic() < end and self.proc.poll() is None:
             if self.link.target_system:
+                if saving:
+                    self._stop_saving()
+                    saving = False
                 for name, value in self.params.items():
                     self.set_param(name, value)
                 self.set_wind(*self.wind)
@@ -222,6 +224,17 @@ class Px4Link:
                     return True
             time.sleep(0.5)
         return False
+
+    def _stop_saving(self):
+        """Give PX4 no settings file, so it does not save while flying.
+
+        PX4 saves about every 2 s while settings change, then compares the file with memory.
+        If the wind changes in between, they differ and PX4 sleeps 10 ms before a retry. That
+        sleep counts simulated time, which cannot advance until the save is done: PX4 hangs
+        for good. Our settings folder is thrown away anyway.
+        """
+        subprocess.run([str(PX4_DIR / "bin/px4-param"), "--instance", str(self.instance), "select"],
+                       check=True, timeout=10, stdout=subprocess.DEVNULL)
 
     def arm(self, timeout=30.0) -> bool:
         """Enter offboard mode and arm; retries while PX4's own checks still fail."""

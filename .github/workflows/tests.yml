@@ -16,4 +16,17 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
       - run: pip install pytest opencv-python-headless -r requirements.txt
-      - run: python -m pytest -q
+      # Tests skip themselves when something they need is missing. Here nothing may be missing.
+      - run: python -c "import cv2, rotorpy, dynamics.quadrotor"
+      - name: Build the C++ safety code
+        run: cmake -S cpp -B cpp/build && cmake --build cpp/build --parallel
+      - name: Build and test the C++ odometry
+        if: hashFiles('cpp/odometry/CMakeLists.txt') != ''
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libeigen3-dev libopencv-dev
+          cmake -S cpp/odometry -B cpp/odometry/build
+          cmake --build cpp/odometry/build --parallel
+          ctest --test-dir cpp/odometry/build --output-on-failure --no-tests=error
+      - run: python -m pytest -q -rs
+        env:
+          FAIL_IF_SKIPPED: "1"
