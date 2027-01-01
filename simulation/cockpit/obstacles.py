@@ -89,7 +89,7 @@ class Avoider:
         self.scan_at = None                  # when the newest scan was taken
         self.near = np.zeros((0, 3))         # that scan's returns, and remembered cells
         self.blind_since = None
-        self.room, self.home_tries = ROOM_M, 0
+        self.room, self.home_tries, self.routed_at = ROOM_M, 0, -1e9
         self.given_up: list = []             # targets it could not reach
         self.forget_target()
 
@@ -167,7 +167,8 @@ class Avoider:
         """What `limit` must watch: the scan, and remembered cells it could not see."""
         d = self.points - pos
         far = np.linalg.norm(d, axis=1)
-        hidden = (far < KEPT_M) & (np.abs(d[:, 2]) > math.sin(AROUND_UP) * far)
+        hidden = (far < AROUND_MIN_M + 0.5) | (
+            (far < KEPT_M) & (np.abs(d[:, 2]) > math.sin(AROUND_UP) * far))
         self.near = np.concatenate([self.near_scan, self.points[hidden]])
 
     # --- last resort ---------------------------------------------------------------
@@ -176,6 +177,8 @@ class Avoider:
         """Call first in every control step. Returns True once it has been blind too long."""
         before, self.now, self.turbines = self.now or now, now, turbines
         self.poses.append((now, tuple(pos), yaw))
+        if now - self.routed_at > 1.0:       # somebody else was flying
+            self.forget_target()
         if self.age <= FRESH_S:
             self.blind_since = None
             return False
@@ -256,7 +259,7 @@ class Avoider:
 
     def route(self, pos, target, turbines):
         """Next point to steer for. Hovers, and sets `stuck`, when there is no way."""
-        pos, target = tuple(map(float, pos)), tuple(map(float, target))
+        pos, target, self.routed_at = tuple(map(float, pos)), tuple(map(float, target)), self.now
         if self.target is None or math.dist(target, self.target) > SAME_TARGET_M:
             self.forget_target()
             self.target = target

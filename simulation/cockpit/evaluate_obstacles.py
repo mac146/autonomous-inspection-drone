@@ -75,6 +75,11 @@ class Score:
                     turbine_m=round(self.turbine, 2))
 
 
+def load():
+    """How busy the machine is. Above about 9 (of 10 cores) a real-time flight proves nothing."""
+    return float(Path("/proc/loadavg").read_text().split()[0])
+
+
 def drift(seed):
     """Believed minus true position: wanders slowly, up to about a metre."""
     rng = random.Random(f"drift-{seed}")
@@ -84,8 +89,8 @@ def drift(seed):
                       for axis in waves]
 
 
-def fly_ideal(seed, blades, avoid, stop_scans_at=None):
-    site, rng, noise = obstacle_site(seed, blades), random.Random(seed), np.random.default_rng(seed)
+def fly_ideal(seed, blades, avoid, count=6, stop_scans_at=None):
+    site, rng, noise = obstacle_site(seed, blades, count), random.Random(seed), np.random.default_rng(seed)
     events = []
     pilot = c.Pilot(BudgetPlannerEngine(), site, lambda k, text: events.append((k, text)))
     if avoid:
@@ -145,7 +150,7 @@ def fly_px4(slot, seed, blades, wind):
         pilot.obstacles = Avoider(site.fence_x, site.fence_y)
         score, gusts, blow, next_gust = Score(site), [0.0, 0.0], (0.0, 0.0), 0.0
         start = last = time.monotonic()
-        frame, errors, slow, top, slowest = 0, [], [], 0.0, 0.0
+        frame, errors, slow, top, slowest, busiest = 0, [], [], 0.0, 0.0, 0.0
         while time.monotonic() - start < LIMIT_S[blades]:
             time.sleep(DT)
             now, frame = time.monotonic(), frame + 1
@@ -154,6 +159,7 @@ def fly_px4(slot, seed, blades, wind):
                 blow = wind_at(plan, now - start, gusts, rng)
                 top = max(top, math.hypot(*blow))
                 link.set_wind(*blow)
+                busiest = max(busiest, load())
             (x, y, z), yaw = link.estimate
             believed = x, y, z + PAD[2]
             (tx, ty, tz), true_yaw = link.truth
@@ -187,6 +193,7 @@ def fly_px4(slot, seed, blades, wind):
                 break
         slow.sort()
         return dict(plan, **score.result(pilot, auto, now - start), strongest_gust=round(top, 1),
+                    highest_load=busiest,
                     motors_off=not link.armed, position_error_max_m=round(max(errors), 2),
                     from_pad=round(math.hypot(tx, ty), 1), slowest_loop_s=round(slowest, 2),
                     step_ms=[round(slow[int(len(slow) * q)], 1) for q in (0.5, 0.99)]
@@ -223,11 +230,12 @@ def fly_rendered(port, seed, blades, wind, picture=None):
         time.sleep(2.0)
         urllib.request.urlopen(urllib.request.Request(
             f"{url}/command", b'{"name": "auto"}', {"X-Cockpit": "1"}))
-        began = time.time()
+        began, busiest = time.time(), 0.0
         while time.time() - began < LIMIT_S[blades]:
             time.sleep(0.2)
             s = status()
             ages.append(s["lidar_age"])
+            busiest = max(busiest, load())
             seen[s["warning"]] = seen.get(s["warning"], 0) + 1
             if picture and s["warning"] == "Obstacle ahead":
                 with urllib.request.urlopen(f"{url}/video/chase") as video:
@@ -252,7 +260,7 @@ def fly_rendered(port, seed, blades, wind, picture=None):
                 seconds=round(time.time() - began), points=len(points),
                 obstacle_m=round(min(gap_to_obstacles(site.obstacles, p) for p in path), 2),
                 turbine_m=round(min(gap_to_turbine(t, p) for p in path for t in site.turbines), 2),
-                from_pad=round(math.hypot(*points[-1][:2]), 1), warnings_shown=seen,
+                from_pad=round(math.hypot(*points[-1][:2]), 1), warnings_shown=seen, highest_load=busiest,
                 lidar_age_s=[sorted(ages)[int(len(ages) * q)] for q in (0.5, 0.99)],
                 findings=len(flight["findings"]),
                 events=[e["text"] for e in flight["events"]])
@@ -282,6 +290,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", type=int, nargs=2, default=[1000, 1100], help="first, and after last")
     ap.add_argument("--blades", type=int, default=5, help="every Nth seed is a blades site; 0: none")
+    ap.add_argument("--count", type=int, default=6, help="unknown obstacles, ideal drone only")
     ap.add_argument("--px4", type=int, nargs="+", help="fly on PX4 in these slots")
     ap.add_argument("--rendered", type=int, metavar="PORT",
                     help="one flight of the first seed through server.py, with Gazebo's LiDAR")
@@ -315,7 +324,7 @@ def main():
                 rows.append(r)
         totals = {"px4": summary(rows)}
     else:
-        jobs = [(s, b, avoid) for s, b in seeds
+        jobs = [(s, b, avoid, args.count) for s, b in seeds
                 for avoid in ((True,) if args.only_new else (False, True))]
         with spawn.Pool(args.processes) as pool:
             for job in [pool.apply_async(fly_ideal, j) for j in jobs]:

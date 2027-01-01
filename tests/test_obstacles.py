@@ -264,6 +264,14 @@ def test_gives_up_when_there_is_no_way():
     assert stuck and not arrived
 
 
+def test_manual_flying_in_between_does_not_count_as_stuck():
+    rig = Rig([mast(20, 0.5)])
+    pos = rig.scan((0, 0, 6), 3)
+    rig.avoider.route(pos, (20, 0, 6), [])
+    rig.scan((0, 0, 6), 100)                 # 20 s later
+    assert not rig.avoider.stuck
+
+
 # --- whole missions --------------------------------------------------------------------
 
 def test_missions_are_safe_where_the_old_code_crashes():
