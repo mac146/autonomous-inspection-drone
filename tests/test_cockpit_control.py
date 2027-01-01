@@ -308,3 +308,22 @@ def test_autopilot_is_never_given_the_answers():
     w = World(site=blade_site(2))
     assert all(not t.marks and t.rotor_deg is None for t in w.pilot.turbines)
     assert any(t.marks for t in w.site)
+
+
+def test_a_corrupt_reading_stops_the_drone_instead_of_speeding_it_up():
+    nan, site = float("nan"), default_site()
+    for pos, vel in [((0, 0, 5), (nan, 0, 0)), ((nan, 0, 5), (1, 0, 0)),
+                     ((0, 0, 5), (0, float("inf"), 0))]:
+        assert c.limit_velocity(pos, vel, site)[0] == (0.0, 0.0, 0.0)
+
+
+def test_drone_recovers_after_one_corrupt_reading():
+    w = World()
+    w.pilot.command("auto", 0)
+    for _ in range(100):
+        w.tick()
+    w.pilot.step(DT, w.t, (float("nan"), 0.0, 5.0), 0.0, [], 0)
+    assert all(map(math.isfinite, w.pilot.vel))
+    while w.t < 400 and w.pilot.mode != "LANDED":
+        w.tick()
+    assert w.pilot.mode == "LANDED" and math.isfinite(w.pilot.battery)

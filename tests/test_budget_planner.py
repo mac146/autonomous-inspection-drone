@@ -32,3 +32,21 @@ def test_never_strands_on_random_missions():
 def test_random_missions_are_reproducible():
     assert random_wind_farm_mission(4) == random_wind_farm_mission(4)
     assert random_wind_farm_mission(4) != random_wind_farm_mission(5)
+
+
+def test_saves_enough_to_be_allowed_a_look_at_the_last_serious_target():
+    """Found on PX4: it got home fine, but the safety layer refused the last close look."""
+    from decision_engine.budget_planner import BudgetPlannerEngine
+    from environment_state.state import EnvironmentState
+    from perception.observation import Observation
+    obs = Observation("wind_turbine", True, "corrosion", 0.9, 5.0, (0, 0, 0), "T3", "low")
+    context = dict(pack_wh=18.0, investigate_wh=2.5, route_wh=4.0, high_priority_ahead=2,
+                   to_last_high_wh=3.5, look_floor_wh=4.5)
+
+    def choose(remaining):
+        state = EnvironmentState((0, 0, 0), 5.0, 0.0, remaining / 18 * 100, 5.0, 0.2, True, 0.9,
+                                 [], "INSPECTING", "T3",
+                                 mission_context=dict(context, remaining_wh=remaining))
+        return BudgetPlannerEngine().decide(state, obs).decision
+    assert choose(12.9) == "SKIP_LOW_PRIORITY_TARGET"
+    assert choose(14.5) == "INVESTIGATE_ANOMALY"

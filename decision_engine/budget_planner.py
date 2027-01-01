@@ -8,6 +8,8 @@ like a plain confidence threshold.
 mission_context keys (watt-hours unless noted):
     remaining_wh, pack_wh, investigate_wh, route_wh (rest of route plus return),
     high_priority_ahead (count, from the pre-flight plan, not from ground truth)
+    to_last_high_wh (optional: energy to reach the last high-priority target)
+    look_floor_wh (optional: the safety layer forbids a close look below this)
 """
 from __future__ import annotations
 
@@ -43,8 +45,14 @@ class BudgetPlannerEngine(DecisionEngine):
                 and (not ctx or obs.target_id not in done)):
             if ctx:
                 cost = ctx["investigate_wh"]
-                held = 0.0 if high else ctx["high_priority_ahead"] * cost
-                if spare - held < cost:
+                ahead = 0 if high else ctx["high_priority_ahead"]
+                held = ahead * cost
+                # The last serious target must still be reached with enough left to be
+                # allowed a close look, not just enough to get home.
+                blocked = ahead and (ctx["remaining_wh"] - ahead * cost
+                                     - ctx.get("to_last_high_wh", 0.0)
+                                     < ctx.get("look_floor_wh", 0.0))
+                if spare - held < cost or blocked:
                     return act(Action.SKIP_LOW_PRIORITY_TARGET,
                                "Saving energy for higher-priority targets."
                                if held else "Not enough energy for a close look.",

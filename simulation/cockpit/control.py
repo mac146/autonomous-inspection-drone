@@ -61,6 +61,9 @@ def limit_velocity(pos, vel, turbines, fence_x=FENCE_X, fence_y=FENCE_Y):
     x, y, z = pos
     vx, vy, vz = vel
     warning = None
+    # NaN passes every comparison below and would come out as full speed.
+    if not all(map(math.isfinite, (*pos, *vel))):
+        return (0.0, 0.0, 0.0), "Bad position or speed reading: stopping"
 
     for t in turbines:
         # Blades overhead: do not climb into them.
@@ -207,11 +210,20 @@ class Autopilot:
         """What the engine needs to budget energy: known in flight, no ground truth."""
         ahead = self.turbines[self.i + 1:]
         stops = [(pos[0], pos[1])] + [(t.x - TOWER_RADIUS - STANDOFF, t.y) for t in ahead] + [PAD[:2]]
-        metres = sum(math.dist(a, b) for a, b in zip(stops, stops[1:]))
+        legs = [math.dist(a, b) for a, b in zip(stops, stops[1:])]
+        metres = sum(legs)
         scan_s = (SCAN_TOP - SCAN_BOTTOM) / SCAN_SPEED + (BLADES_S if self.blades else 0.0)
         seconds = metres / PLAN_SPEED + scan_s * (len(ahead) + 1)
         move_s = 2 * (STANDOFF - CLOSE_UP) / SCAN_SPEED         # in for the close look, and out
-        return {"remaining_wh": battery / 100.0 * BATTERY_WH, "pack_wh": BATTERY_WH,
+
+        def energy(count):
+            """To fly the next `count` legs, scanning at each stop on the way."""
+            far = sum(legs[:count])
+            return (far / PLAN_SPEED + scan_s * count) * HOVER_WH_S + far * CRUISE_WH_M
+        last_high = max((n for n, t in enumerate(ahead, 1) if t.priority == "high"), default=0)
+        return {"to_last_high_wh": energy(last_high),
+                "look_floor_wh": self.safety.investigate_min_battery / 100.0 * BATTERY_WH,
+                "remaining_wh": battery / 100.0 * BATTERY_WH, "pack_wh": BATTERY_WH,
                 "investigate_wh": (self.close_look_s + move_s) * HOVER_WH_S,
                 "route_wh": seconds * HOVER_WH_S + metres * CRUISE_WH_M,
                 "high_priority_ahead": sum(t.priority == "high" for t in ahead)}
