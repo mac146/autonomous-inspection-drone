@@ -129,17 +129,18 @@ class ConveyorPilot:
             return []                             # taken before it turned to something else
         (cx, _, _), _, _, distance = self.camera(pos)
         profile, x = thermal.warmest(kelvin, distance), thermal.places(cx, distance, side)
-        if phase == "START":
-            edge = thermal.belt_start(profile, x)
-            if edge is not None:
-                self.place.seen(edge - (self.x0 - BELT_BEFORE), speed, unique=True)
-                self.anchored = True
-        # Hovering close by, only the roller being looked at is surely in view.
-        part = (slice(None) if phase != "LOOK" else
+        edge = thermal.belt_start(profile, x) if phase != "LOOK" else None
+        if edge is not None:
+            self.place.seen(edge - (self.x0 - BELT_BEFORE), speed, unique=True)
+            self.anchored = True
+        elif self.anchored:
+            # Whole spacings on the belt only, or the belt's own warmth would shift the answer.
+            # Hovering close by, only the roller being looked at is surely in view.
+            part = self._on_belt(x) if phase != "LOOK" else (
                 np.abs(x - self.roller(self.focus)) <= SPACING_M / 2)
-        off, clear = thermal.slip(profile[part], x[part], self.x0)
-        if clear > 0.15 and self.anchored:
-            self.place.seen(off, speed, 0.1 if phase != "LOOK" else 0.3)
+            off, clear = thermal.slip(profile[part], x[part], self.x0) if part.any() else (0, 0)
+            if clear > 0.15:
+                self.place.seen(off, speed, 0.1 if phase != "LOOK" else 0.3)
         late, seen = self.place.shift(speed) - self.place.shift(0.0), []
         for i in range(ROLLERS):
             at = self.roller(i) + late
@@ -153,6 +154,13 @@ class ConveyorPilot:
             elif phase in ("OUT", "BACK") and -BEHIND_M < thermal.along(side) * (at - cx) < AHEAD_M:
                 self._seen[i, side].append(value)
         return seen
+
+    def _on_belt(self, x):
+        """Columns covering as many whole roller spacings as are in view."""
+        low = max(x.min(), self.roller(0) - SPACING_M / 2)
+        high = min(x.max(), self.roller(ROLLERS - 1) + SPACING_M / 2)
+        whole = math.floor((high - low) / SPACING_M) if high > low else 0
+        return (x >= low) & (x < low + whole * SPACING_M)
 
     def _finish(self, i):
         """The fly-past of a roller is over: believe the middle of its readings."""

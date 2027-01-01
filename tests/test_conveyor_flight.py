@@ -135,6 +135,21 @@ def test_slip_is_read_from_the_spacing_of_the_rollers_even_with_one_very_hot():
     assert off == pytest.approx(0.4, abs=0.05) and clear > 0.3
 
 
+@pytest.mark.parametrize("speed", [0.0, 4.0])
+@pytest.mark.parametrize("camera_x", [6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 60.0, 95.0])
+def test_place_stays_right_wherever_along_the_belt_it_looks(camera_x, speed):
+    """Near the ends only part of the view is belt; that must not look like a shift."""
+    pilot, conveyor = ConveyorPilot((START_X, BELT_Y)), make_conveyor(3, LENGTH_M)
+    pilot.phase, pilot.anchored = "OUT", True
+    pilot.place.sure = np.diag([0.1 ** 2, 0.02 ** 2])
+    _, y, z = pilot.station(0, 0)
+    for k in range(30):
+        pos = (camera_x + 0.1 * speed * k / 30, y, z)
+        pilot._trail.append((k * 0.1, pos, 0, "OUT", speed))
+        pilot.picture(picture(pilot, conveyor, pos), k * 0.1)
+    assert abs(pilot.place.shift(speed)) < 0.15
+
+
 @pytest.mark.parametrize("seed", range(5))
 def test_no_command_however_wrong_flies_it_into_the_conveyor(seed):
     rng, solid = random.Random(seed), boxes()
