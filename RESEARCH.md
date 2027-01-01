@@ -114,15 +114,16 @@ Wind is an average plus random gusts (20% spread). Full missions, run with
 
 | average wind | strongest gust | valid flights | found both defects | back on the pad | closest to a tower |
 |---|---|---|---|---|---|
-| 4 m/s | 6.9 m/s | 15 | 15 | 15 | 1.35 m |
-| 5 m/s | 8.7 m/s | 11 | 11 | 11 | 1.89 m |
+| 4 m/s | 6.9 m/s | 27 | 27 | 27 | 1.35 m |
+| 5 m/s | 8.9 m/s | 21 | 21 | 21 | 1.86 m |
 | 6 m/s | 9.1 m/s | 4 | 0: turned back | 4, within 2 m | 2.85 m |
 | 8 m/s | 12.5 m/s | 4 | 0: turned back | 0: landed 8 to 33 m away | 2.19 m |
 
-Two more flights (one each at 4 and 5 m/s) froze and are not counted. In both, PX4 failed to
-save its settings, which the test changes twice a second to create gusts. No other flight had
-that failure or froze. In one 4 m/s flight the motors were still running 15 s after landing;
-the landing command is now repeated.
+Four more flights (one at 4 m/s, three at 5 m/s) froze and are not counted. In all four, PX4
+failed to save its settings, which the test changes twice a second to create gusts. No other
+flight had that failure or froze. In one early 4 m/s flight the motors were still running 15 s
+after landing. The landing command is now repeated, and in the 22 valid flights since, every
+drone stopped its motors.
 
 **Sudden squalls** (5 m/s rising to 9 or 12 m/s in 3 s, one flight per direction):
 
