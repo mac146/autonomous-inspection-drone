@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone as drone</title>
+<style>
+  body { margin:0; font:17px/1.45 system-ui,sans-serif; background:#10161c; color:#eef3f7; }
+  main { max-width:560px; margin:0 auto; padding:16px; display:grid; gap:14px; }
+  h1 { font-size:21px; margin:0; } p { margin:0; color:#b6c3ce; }
+  video { width:100%; border-radius:10px; background:#000; }
+  button { font:600 19px system-ui; padding:16px; border:0; border-radius:10px; background:#ffb224; color:#1b1300; }
+  button.on { background:#ff6b5e; } button:disabled { opacity:.5; }
+  #state { color:#eef3f7; min-height:1.5em; } #state.bad { color:#ff9d93; }
+</style>
+</head>
+<body><main>
+  <h1>Phone as drone</h1>
+  <video id="v" playsinline muted></video>
+  <button id="go">Turn on camera</button>
+  <p id="state" role="status">Chrome will ask to use the camera.</p>
+  <p>Hold the phone upright, camera facing forward. Stay still for 3 seconds, walk slowly round a loop, and stop exactly where you began. Do not walk near roads or stairs while filming.</p>
+</main>
+<canvas id="c" hidden></canvas>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), video = $("v"), canvas = $("c");
+const RATE = 12, WIDTH = 640;
+let recording = false, motion = [], frames = 0, samples = 0, lost = 0, busy = 0, lastFrame = 0, lock = null, started = 0;
+const say = (text, bad) => { $("state").textContent = text; $("state").className = bad ? "bad" : ""; };
+async function post(path, body, headers = {}) {
+  const r = await fetch(path, { method: "POST", body, headers: { "X-Phone": "1", ...headers } });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "The laptop did not accept the data");
+  return r.json();
+}
+// Chrome's Sensor API: plain x, y, z axes of the phone (x right, y up, z out of the screen), and
+// the same clock as the picture times below. The older devicemotion event is ambiguous about axes.
+let turn = null;
+function startSensors() {
+  if (!("Gyroscope" in window) || !("Accelerometer" in window)) throw new Error("This browser cannot read the motion sensors. Use Chrome.");
+  const gyro = new Gyroscope({ frequency: 60 }), accel = new Accelerometer({ frequency: 60 });
+  const fail = e => say("Motion sensors: " + e.error.message, true);
+  gyro.onerror = accel.onerror = fail;
+  gyro.onreading = () => { turn = [gyro.x, gyro.y, gyro.z]; };
+  accel.onreading = () => {
+    if (!recording || !turn) return;
+    motion.push([accel.timestamp / 1000, accel.x, accel.y, accel.z, ...turn]); samples++;
+  };
+  gyro.start(); accel.start();
+}
+setInterval(() => {
+  if (!motion.length) return;
+  const batch = motion; motion = [];
+  post("/motion", JSON.stringify(batch)).catch(() => { lost++; });
+}, 250);
+function onFrame(now, meta) {
+  video.requestVideoFrameCallback(onFrame);
+  if (!recording || busy > 2 || now - lastFrame < 1000 / RATE - 8) return;
+  lastFrame = now; busy++;
+  const seconds = (meta.captureTime || meta.expectedDisplayTime || now) / 1000;
+  canvas.width = WIDTH; canvas.height = Math.round(WIDTH * video.videoHeight / video.videoWidth);
+  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+  canvas.toBlob(blob => post("/frame", blob, { "X-Seconds": String(seconds) })
+    .then(() => { frames++; }, () => { lost++; }).finally(() => { busy--; }), "image/jpeg", 0.85);
+}
+setInterval(() => {
+  if (!recording) return;
+  const quiet = samples === 0 && performance.now() - started > 2000;
+  say(quiet ? "No motion sensor data. In Chrome: Site settings, Motion sensors, Allow."
+            : `Recording: ${frames} pictures, ${samples} motion readings` + (lost ? `, ${lost} lost` : ""), quiet || lost > 5);
+}, 300);
+$("go").onclick = async () => {
+  $("go").disabled = true;
+  try {
+    if (!video.srcObject) {
+      video.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false,
+        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
+      await video.play(); startSensors(); video.requestVideoFrameCallback(onFrame);
+      $("go").textContent = "Start recording"; say("Ready.");
+    } else if (!recording) {
+      await post("/start"); frames = samples = lost = 0; motion = []; started = performance.now(); recording = true;
+      lock = await navigator.wakeLock?.request("screen").catch(() => null);
+      $("go").textContent = "Stop and save"; $("go").className = "on";
+    } else {
+      recording = false; await new Promise(r => setTimeout(r, 600));
+      const s = await post("/stop", JSON.stringify({ width: canvas.width, height: canvas.height }));
+      lock?.release(); $("go").textContent = "Record again"; $("go").className = "";
+      say(`Saved ${s.frames} pictures and ${s.motion} motion readings on the laptop.`);
+    }
+  } catch (e) { say(e.name === "NotAllowedError" ? "Camera blocked. Allow it in Chrome's site settings." : e.message, true); }
+  $("go").disabled = false;
+};
+</script></body></html>

@@ -49,7 +49,10 @@ SAME_DEFECT_M = 1.5
 
 # 18 Wh pack and hover/cruise draw, from dynamics.energy.FlightEnergyModel.calibrate().
 BATTERY_WH, HOVER_WH_S, CRUISE_WH_M = 18.0, 0.016568, 0.0003
-PLAN_SPEED = 3.5                  # slower than MAX_SPEED, to allow for wind and braking
+PLAN_SPEED = 3.5                  # slower than MAX_SPEED, to allow for braking
+# On PX4 in 4 to 5 m/s wind, travel took 1.24 to 1.48 times as long as planned. Start from
+# there, then learn the real figure in flight; PACE_TRUST_S is how long the guess counts.
+PACE_GUESS, PACE_TRUST_S = 1.4, 90.0
 
 
 def clamp(v, lo, hi):
@@ -120,6 +123,7 @@ class Autopilot:
         self.stops: list = []        # blade scan points still to fly: (side, blade, metres, scan)
         self.tower_fixes: list = []
         self.angles: list = []
+        self.moving_s = self.planned_s = 0.0    # real and planned time, close looks left out
         self.not_inspected: list = []   # (turbine id, what, why)
 
     # --- what the sensors measured -------------------------------------------------
@@ -207,20 +211,30 @@ class Autopilot:
             return f"at {s['z']:.0f} m"
         return f"blade {'ABC'[s['blade']]} {s['side']}, {s['at']:.1f} m from the hub"
 
+    @property
+    def pace(self):
+        """How many times longer than planned travel really takes, as learned so far."""
+        return clamp((PACE_GUESS * PACE_TRUST_S + self.moving_s)
+                     / (PACE_TRUST_S + self.planned_s), 1.0, 3.0)
+
+    def _scan_s(self):
+        return (SCAN_TOP - SCAN_BOTTOM) / SCAN_SPEED + (BLADES_S if self.blades else 0.0)
+
     def _energy_plan(self, pos, battery):
         """What the engine needs to budget energy: known in flight, no ground truth."""
         ahead = self.turbines[self.i + 1:]
         stops = [(pos[0], pos[1])] + [(t.x - TOWER_RADIUS - STANDOFF, t.y) for t in ahead] + [PAD[:2]]
         legs = [math.dist(a, b) for a, b in zip(stops, stops[1:])]
         metres = sum(legs)
-        scan_s = (SCAN_TOP - SCAN_BOTTOM) / SCAN_SPEED + (BLADES_S if self.blades else 0.0)
-        seconds = metres / PLAN_SPEED + scan_s * (len(ahead) + 1)
+        scan_s, pace = self._scan_s(), self.pace
+        seconds = pace * (metres / PLAN_SPEED + scan_s * (len(ahead) + 1))
         move_s = 2 * (STANDOFF - CLOSE_UP) / SCAN_SPEED         # in for the close look, and out
 
         def energy(count):
             """To fly the next `count` legs, scanning at each stop on the way."""
             far = sum(legs[:count])
-            return (far / PLAN_SPEED + scan_s * count) * HOVER_WH_S + far * CRUISE_WH_M
+            return (pace * (far / PLAN_SPEED + scan_s * count) * HOVER_WH_S
+                    + far * CRUISE_WH_M)
         last_high = max((n for n, t in enumerate(ahead, 1) if t.priority == "high"), default=0)
         return {"to_last_high_wh": energy(last_high),
                 "look_floor_wh": self.safety.investigate_min_battery / 100.0 * BATTERY_WH,
@@ -258,6 +272,11 @@ class Autopilot:
         self.focus, self.seen = None, 0
 
     def _next_turbine(self):
+        here = self.turbines[self.i]
+        came_from = self.turbines[self.i - 1] if self.i else None
+        leg = (math.dist((here.x, here.y), (came_from.x, came_from.y)) if came_from
+               else math.dist(PAD[:2], (here.x - TOWER_RADIUS - STANDOFF, here.y)))
+        self.planned_s += leg / PLAN_SPEED + self._scan_s()
         self.i += 1
         self.seen, self.timer, self.facing = 0, 0.0, 0.0
         self.tower_fixes, self.angles, self.stops = [], [], []
@@ -315,6 +334,8 @@ class Autopilot:
 
     def step(self, dt, pos, battery, detections, frame_id):
         """Return (target point, speed limit)."""
+        if self.phase not in ("DWELL", "RELOOK"):
+            self.moving_s += dt
         if self.phase != "HOME" and battery <= self.safety.critical_battery:
             self.on_event("warning", "Battery critical: returning to base")
             self.phase = "HOME"

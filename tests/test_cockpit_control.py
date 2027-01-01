@@ -6,6 +6,8 @@ velocity-controlled.
 import math
 import random
 
+import pytest
+
 from decision_engine.budget_planner import BudgetPlannerEngine
 from decision_engine.interface import DecisionEngine
 from decision_engine.rule_based import RuleBasedEngine
@@ -27,6 +29,7 @@ class World:
         self.pos, self.yaw, self.t = list(pos), 0.0, 0.0
         self.frame = 0
         self.min_gap = self.true_gap = 1e9
+        self.slowed = 1.0             # wind: how much of the wanted speed it achieves
         self.rng = random.Random(0)
 
     def see(self):
@@ -39,9 +42,10 @@ class World:
             sense(self.pilot.auto, self.site, self.pos, self.yaw, self.rng)
         vx, vy, vz, w = self.pilot.step(DT, self.t, self.pos, self.yaw, self.see(), self.frame)
         cs, sn = math.cos(self.yaw), math.sin(self.yaw)
-        self.pos[0] += (vx * cs - vy * sn) * DT
-        self.pos[1] += (vx * sn + vy * cs) * DT
-        self.pos[2] += vz * DT
+        step = DT * self.slowed
+        self.pos[0] += (vx * cs - vy * sn) * step
+        self.pos[1] += (vx * sn + vy * cs) * step
+        self.pos[2] += vz * step
         self.yaw += w * DT
         for t in self.site:
             self.min_gap = min(self.min_gap, clearance(*self.pos[:2], t, self.pos[2])[0])
@@ -229,8 +233,9 @@ def test_goes_home_when_wind_turns_towards_the_turbines():
     assert w.pilot.mode == "HOME"
 
 
-def fly_farm(engine, seed=None):
+def fly_farm(engine, seed=None, slowed=1.0):
     w = World(engine, site=farm_site(seed))
+    w.slowed = slowed
     w.pilot.command("auto", 0)
     auto, lowest = w.pilot.auto, 100.0
     while w.t < 1500 and w.pilot.mode != "LANDED":
@@ -341,3 +346,16 @@ def test_back_of_the_blades_is_left_alone_when_wind_would_push_the_drone_into_th
     assert [n[:2] for n in auto.not_inspected] == [
         (f"T{k}", "back of the blades") for k in (1, 2, 3, 4)]
     assert all(f.get("side", "front") == "front" for f in auto.findings)
+
+
+@pytest.mark.parametrize("slowed", [1.0, 0.7, 0.6])
+def test_serious_defects_are_still_reached_when_wind_makes_travel_slower(slowed):
+    """Found on PX4: one early minor look left too little battery for T12."""
+    w, found, lowest = fly_farm(BudgetPlannerEngine(), slowed=slowed)
+    assert w.pilot.mode == "LANDED" and lowest > 10
+    assert {"T9", "T11", "T12"} <= set(found), found
+
+
+def test_gets_home_when_travel_is_so_slow_that_not_everything_fits():
+    w, found, lowest = fly_farm(BudgetPlannerEngine(), slowed=0.5)
+    assert w.pilot.mode == "LANDED" and lowest > 5 and len({"T9", "T11", "T12"} & set(found)) == 2
