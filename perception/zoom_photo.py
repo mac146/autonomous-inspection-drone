@@ -97,6 +97,60 @@ def on_blade(box, crop_side, photo_side, hfov, distance, angle, width, mirrored,
     return abs((left - offset[0]) * across[0] + (up - offset[1]) * across[1]) < width / 2 + 0.1
 
 
+def fade_background(rgb, view, hfov, distance, angle, width, mirrored):
+    """`view` with everything but the blade faded to the blade's own colour.
+
+    `rgb` is the same picture before its brightness was changed, `hfov` its field of view.
+    """
+    side, k = rgb.shape[0], 400
+    left, up = blade_offset(rgb, hfov, distance, angle, width, mirrored) or (0.0, 0.0)
+    hsv = cv2.cvtColor(cv2.resize(rgb, (k, k), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2HSV)
+    plain = ((hsv[:, :, 1] < 42) & (hsv[:, :, 2] > 60)).astype(np.uint8)
+    metres = 2 * distance * math.tan(hfov / 2) / k
+    row, col = np.mgrid[0:k, 0:k]
+    across = (((k / 2 - col) * metres - left) * (-1 if mirrored else 1) * math.cos(angle)
+              + ((k / 2 - row) * metres - up) * math.sin(angle))
+    band = (np.abs(across) < width / 2 + 0.12).astype(np.uint8)
+    # Damage is not blade-coloured either: close the holes it leaves.
+    closed = cv2.morphologyEx(plain & band, cv2.MORPH_CLOSE,
+                              cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (61, 61)),
+                              borderType=cv2.BORDER_REPLICATE)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(closed & band)
+    if count < 2:
+        return view
+    blade = (labels == 1 + stats[1:, cv2.CC_STAT_AREA].argmax()).astype(np.uint8)
+    blade = cv2.resize(blade, (side, side), interpolation=cv2.INTER_NEAREST)
+    colour = np.median(view[blade > 0][::50], axis=0)
+    keep = cv2.GaussianBlur(cv2.erode(blade, np.ones((25, 25), np.uint8)).astype(np.float32),
+                            (0, 0), 9)[..., None]
+    return (view * keep + colour * (1 - keep)).astype(np.uint8)
+
+
+def touch(a, b):
+    """Do two (x, y, w, h) boxes overlap?"""
+    return all(a[i] < b[i] + b[i + 2] and b[i] < a[i] + a[i + 2] for i in (0, 1))
+
+
+def judge(detector, rgb, hfov, distance, angle, width, mirrored, expose):
+    """(the picture judged, damage found on the blade).
+
+    A blade tip against the hills can look like damage. So whatever is found must be found
+    again, at the same spot, with the background faded out. Costs time only on a sighting.
+    """
+    near = crop(rgb, hfov, distance)
+    view, blade = expose(near), (distance, angle, width, mirrored)
+    boxes = detector(view)
+    if boxes:                        # trees and towers behind the blade do not count
+        offset = blade_offset(rgb, hfov, *blade)
+        boxes = [d for d in boxes
+                 if on_blade(d.box, near.shape[0], rgb.shape[0], hfov, *blade, offset)]
+    if boxes:
+        near_fov = 2 * math.atan(math.tan(hfov / 2) * near.shape[0] / rgb.shape[0])
+        again = detector(fade_background(near, view, near_fov, *blade))
+        boxes = [d for d in boxes if any(touch(d.box, e.box) for e in again)]
+    return view, boxes
+
+
 def from_boxes(found, crop_side, photo_side, hfov, yaw, pitch, pos):
     """Turn boxes in a cropped photo into ZoomDetections."""
     focal = photo_side / 2 / math.tan(hfov / 2)

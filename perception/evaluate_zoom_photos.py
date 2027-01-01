@@ -4,7 +4,7 @@
     python3 perception/evaluate_zoom_photos.py --seeds 0 7        (about half a minute each)
 
 Renders the photos site in Gazebo and takes one picture of every photo on the blades, and of
-plain blade, at inspection distance and up to 0.2 m off centre.
+plain blade and blade tips, at inspection distance and up to 0.2 m off centre.
 """
 from __future__ import annotations
 
@@ -25,9 +25,9 @@ from gz.msgs10.image_pb2 import Image
 from gz.msgs10.pose_v_pb2 import Pose_V
 
 from perception.blade_detector import BladeDetector
-from perception.zoom_photo import crop
+from perception.zoom_photo import judge
 from simulation.cockpit.layout import HUB_Z, ROTOR_X, photo_site
-from simulation.cockpit.scenery import ZOOM_HFOV, expose
+from simulation.cockpit.scenery import ZOOM_HFOV, chord, expose
 from simulation.cockpit.world import build_world
 
 FRONT_M, BACK_M = 3.9, 6.4       # camera to blade while scanning
@@ -69,6 +69,9 @@ def evaluate(seed, detector):
             used = {(blade, side) for _, blade, _, side in spots}
             spots += [("plain", b, rng.uniform(1.6, 5), s) for b in range(3)
                       for s in ("front", "back") if (b, s) not in used][:2]
+            spots += [("tip", b, rng.uniform(5.2, 5.7), s) for b in range(3)
+                      for s in ("front", "back") if not any(
+                          m.blade == b and m.side == s and m.along > 4.3 for m in t.marks)]
             for name, blade, along, side in spots:
                 a = math.radians(t.rotor_deg + 120 * blade)
                 distance, sign = (FRONT_M, -1) if side == "front" else (BACK_M, 1)
@@ -76,7 +79,8 @@ def evaluate(seed, detector):
                               t.y - math.sin(a) * along + rng.uniform(-0.2, 0.2),
                               HUB_Z + math.cos(a) * along + rng.uniform(-0.2, 0.2),
                               0.0 if side == "front" else math.pi)
-                found = detector(expose(crop(image, ZOOM_HFOV, distance)))
+                found = judge(detector, image, ZOOM_HFOV, distance, a, chord(along),
+                              side == "back", expose)[1]
                 rows.append({"seed": seed, "turbine": t.id, "photo": name, "side": side,
                              "alarm": bool(found)})
     finally:

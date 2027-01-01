@@ -5,8 +5,9 @@ import unittest
 import cv2
 import numpy as np
 
+from perception.camera_detector import Detection
 from decision_engine.budget_planner import BudgetPlannerEngine
-from perception.zoom_photo import ZoomDetection, aim, blade_offset, on_blade
+from perception.zoom_photo import ZoomDetection, aim, blade_offset, judge, on_blade
 from simulation.cockpit.control import Autopilot
 from simulation.cockpit.layout import HUB_Z, ROTOR_X, Turbine
 
@@ -75,6 +76,36 @@ class OnBlade(unittest.TestCase):
             return on_blade((x, 700, 100, 100), 1500, 1600, 0.4, 4.0, 0.0, 0.5, False, (0.0, 0.0))
         self.assertTrue(check(700))
         self.assertFalse(check(1300))
+
+
+class SecondOpinion(unittest.TestCase):
+    """An upright grey blade in front of green hills."""
+
+    def look(self, answers):
+        photo = np.full((1600, 1600, 3), (60, 140, 60), np.uint8)
+        photo[:, 640:960] = (200, 204, 205)
+        photo[760:800, 780:820] = (120, 60, 30)
+        pictures = []
+
+        def detector(view):
+            pictures.append(view)
+            return [Detection(b, 0.97, view.shape[:2], 0.4)
+                    for b in answers[len(pictures) - 1]]
+        return judge(detector, photo, 0.4, 4.0, 0.0, 0.8, False, lambda v: v)[1], pictures
+
+    def test_damage_found_twice_counts_and_the_hills_are_gone_the_second_time(self):
+        found, (first, second) = self.look([[(700, 650, 90, 90)], [(720, 660, 90, 90)]])
+        self.assertEqual(len(found), 1)
+        self.assertEqual(tuple(first[700, 50]), (60, 140, 60))
+        self.assertEqual(tuple(second[700, 50]), (200, 204, 205))
+        self.assertTrue((first[650:750, 650:750] == second[650:750, 650:750]).all())
+
+    def test_found_once_or_somewhere_else_does_not_count(self):
+        self.assertEqual(self.look([[(700, 650, 90, 90)], []])[0], [])
+        self.assertEqual(self.look([[(700, 650, 90, 90)], [(700, 100, 90, 90)]])[0], [])
+
+    def test_no_second_look_without_a_sighting(self):
+        self.assertEqual(len(self.look([[]])[1]), 1)
 
 
 class FirstSighting(unittest.TestCase):

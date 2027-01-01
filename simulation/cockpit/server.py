@@ -39,7 +39,7 @@ from decision_engine.rule_based import RuleBasedEngine
 from perception.camera_detector import detect_corrosion
 from perception.blade_detector import BACKBONE, BladeDetector
 from perception.turbine_finder import find_blade_angle, find_tower
-from perception.zoom_photo import aim, blade_offset, crop, from_boxes, on_blade
+from perception.zoom_photo import aim, blade_offset, crop, from_boxes, judge
 from simulation.cockpit.child import start_child
 from simulation.cockpit.control import Pilot
 from simulation.cockpit.layout import (
@@ -231,13 +231,10 @@ class Cockpit:
             with self.lock:
                 rgb, shot = self.zoom_photo
             distance = shot[4] if shot else None
-            view = expose(crop(rgb, ZOOM_HFOV, distance or 5.0))
-            boxes = self.detector(view) if distance else []
-            if boxes:                    # trees and towers behind the blade do not count
-                blade = shot[5][0]
-                offset = blade_offset(rgb, ZOOM_HFOV, distance, *blade)
-                boxes = [d for d in boxes if on_blade(d.box, view.shape[0], rgb.shape[0],
-                                                      ZOOM_HFOV, distance, *blade, offset)]
+            if distance:
+                view, boxes = judge(self.detector, rgb, ZOOM_HFOV, distance, *shot[5][0], expose)
+            else:
+                view, boxes = expose(crop(rgb, ZOOM_HFOV, 5.0)), []
             picture = cv2.resize(view, (720, 720), interpolation=cv2.INTER_AREA)
             k = 720 / view.shape[0]
             for d in boxes:
