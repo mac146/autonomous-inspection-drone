@@ -112,3 +112,44 @@ How to read this:
 - **So far a hosted model has not earned its cost here:** the planner matches it, and runs on the
   drone for free without a network.
 - Detection noise is assumed (15% missed, 10% false alarms), not measured.
+
+## Where Jev does help: reading maintenance notes before takeoff
+
+The planner understands numbers and a priority label, not text. Here a reader turns each
+turbine's maintenance note into "urgent" or "not urgent" before takeoff, and the free planner
+flies with that. Jev is not called in the air. **The notes are synthetic: we wrote them.**
+
+Both readers were developed on 50 notes, frozen, then scored once on 170 held-out notes:
+
+| | all notes right | urgent notes caught | calm notes wrongly flagged |
+|---|---|---|---|
+| Free keyword reader | 79% | 66% | 12% |
+| **Jev** | **100%** | **100%** | **0%** |
+
+Effect on 12,000 simulated flights (random 12-turbine farms, one battery):
+
+| urgency comes from | serious defects looked at closely | Jev's lead (95% interval) |
+|---|---|---|
+| Label right for 60% of turbines | 61% | +23 points (16 to 30) |
+| Free keyword reader | 72% | **+12 points (6 to 18)** |
+| Label right for 80% (our assumption) | 74% | +10 points (4 to 15) |
+| Label right for 90% | 79% | +5 points (2 to 9) |
+| **Jev** | **83%** | |
+| True urgency (upper bound) | 83% | 0 |
+
+How to read this:
+
+- **Jev helps when priority labels are wrong or missing and the truth is in the notes.** With
+  labels that are already right, it adds nothing.
+- **The gap is in difficult wording.** On plainly worded urgent notes the keyword reader got 16 of
+  17. On hedged, indirect or mixed ones it got 29 of 51.
+- **100% is flattering.** We wrote clear-cut notes and decided the right answers ourselves. Real
+  notes are messier, full of jargon, often in other languages, and experts disagree on them.
+  Real, expert-labelled notes are needed before claiming this for a real farm.
+- **The keyword reader is the only free reader tested.** It scored 100% on the 50 notes it was
+  built on, so it was overfitted. A small model running locally might match Jev.
+- How often labels are wrong on real farms is not known here.
+- All 170 held-out notes were answered without a failed call; the median reply took 0.3 s. The
+  whole study used 225 calls. Cost per call was not measured.
+
+Replies are saved, so `python -m benchmarking.notes_benchmark test --jev` repeats this for free.
