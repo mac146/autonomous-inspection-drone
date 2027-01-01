@@ -1,6 +1,7 @@
 """The C++ safety code must do exactly what the Python does."""
 import itertools
 import math
+import os
 import random
 
 import pytest
@@ -10,7 +11,9 @@ from simulation.cockpit import geometry as g
 from simulation.cockpit.control import limit_velocity
 from simulation.cockpit.layout import Turbine
 
-pytestmark = pytest.mark.skipif(not cpp.LIBRARY.exists(), reason="C++ not built, see cpp/README.md")
+# With FAIL_IF_SKIPPED set, as on GitHub, a missing library is a failure and not a skip.
+pytestmark = pytest.mark.skipif(not cpp.LIBRARY.exists() and os.environ.get("FAIL_IF_SKIPPED") != "1",
+                                reason="C++ not built, see cpp/README.md")
 TOLERANCE = 1e-9
 STATES = 30_000
 
