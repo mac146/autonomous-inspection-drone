@@ -160,7 +160,8 @@ void Filter::propagate(double until) {
     while (nav_.time < until - 1e-9) {
         const double next = imu_.next_time(nav_.time, until), dt = next - nav_.time;
         // In a hole in the data we only guess what happened, so the noise is far larger there.
-        const bool hole = imu_.gap_at(0.5 * (nav_.time + next)) > 0.06;
+        // (A reading or two skipped now and then is normal for a phone.)
+        const bool hole = imu_.gap_at(0.5 * (nav_.time + next)) > 0.09;
         const double gyro_sd = hole ? 0.3 : config_.gyro_noise;
         const double accel_sd = hole ? 1.0 : config_.accel_noise;
 

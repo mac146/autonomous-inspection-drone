@@ -47,6 +47,8 @@ CASES = {
     "clock 30 ms behind": ({"time_offset": -0.03}, {}, {}),
     "clock 30 ms behind, not learned": ({"time_offset": -0.03}, FIXED_CLOCK, {}),
     "15% wrong points": ({}, {}, {"outliers": 0.15}),
+    # The first real recordings held 48 motion readings and 9.7 pictures a second.
+    "rates of a Redmi Note 8": ({"motion_kept": 0.8, "picture_rate": 9.7}, {}, {}),
     "only 30 points": ({}, {}, {"wanted": 30}),
 }
 

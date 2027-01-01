@@ -5,9 +5,8 @@
 The point is that here the true path is known (truth.csv), so position estimates can be marked.
 Nothing that estimates positions may read that file; phone/track.py only uses it for its report.
 
-The errors are those of a real phone as far as they are known without having tried one: biased
-and noisy sensors that Chrome rounds to 0.1 m/s^2 and 0.1 degrees/s, clocks that disagree, a
-camera that reads its rows one after the other, a lens and a mounting known only roughly.
+The errors are those expected of a real phone: biased and noisy sensors that Chrome rounds to
+0.1 m/s^2 and 0.1 degrees/s (seen on a Redmi Note 8 too), clocks that disagree, a camera that reads its rows one after the other, a lens and a mounting known only roughly.
 """
 from __future__ import annotations
 
@@ -44,6 +43,8 @@ class Errors:
     distortion: float = 0.0
     gyro_noise: float = 0.0015               # rad/s per reading
     accel_noise: float = 0.02                # m/s^2 per reading
+    motion_kept: float = 1.0                 # share of motion readings that arrive
+    picture_rate: float = PICTURE_RATE
 
     @classmethod
     def draw(cls, rng, **fixed):
@@ -162,8 +163,8 @@ class Simulation:
         self.centre = np.array(size) / 2 + e.centre
         self.mount = turn(np.array(e.mount)) @ np.array(MOUNTS[hold], float).reshape(3, 3)
         self.start = 100.0                   # the phone's clock does not begin at zero
-        n = int(self.walk.duration * PICTURE_RATE)
-        taken = np.arange(n) / PICTURE_RATE + rng.uniform(0, 0.01, n)
+        n = int(self.walk.duration * e.picture_rate)
+        taken = np.arange(n) / e.picture_rate + rng.uniform(0, 0.01, n)
         self.taken = taken[rng.random(n) > 0.02]                    # a few pictures never arrive
         self.picture_times = self.start + self.taken - e.time_offset
         self.motion = self._motion()
@@ -180,7 +181,8 @@ class Simulation:
         accel += e.accel_bias + 0.001 * wander[:, :3] + rng.normal(0, e.accel_noise, accel.shape)
         gyro += e.gyro_bias + 0.00005 * wander[:, 3:] + rng.normal(0, e.gyro_noise, gyro.shape)
         step = math.radians(0.1)
-        return np.column_stack([self.start + t, np.round(accel, 1), np.round(gyro / step) * step])
+        rows = np.column_stack([self.start + t, np.round(accel, 1), np.round(gyro / step) * step])
+        return rows if e.motion_kept == 1 else rows[rng.random(len(rows)) < e.motion_kept]
 
     def truth(self, motion_time):
         """True rotation and position at a time on the motion sensors' clock."""

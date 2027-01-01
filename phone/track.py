@@ -39,10 +39,46 @@ def read_numbers(file, columns):
     return np.array(rows).reshape(-1, columns)
 
 
-def how_held(motion):
-    """Which side of the phone was up, from where the accelerometer felt gravity at the start."""
-    ax, ay = np.median(motion[motion[:, 0] < motion[0, 0] + 2, 1:3], axis=0)
-    return "upright" if abs(ay) >= abs(ax) else "left" if ax > 0 else "right"
+def how_held(motion, size):
+    """How picture and sensor axes belong together: one of MOUNTS.
+
+    The browser turns the picture with the screen. A tall picture means the screen was upright,
+    whichever way the phone itself was tilted. Only for a wide one do we need gravity, to tell
+    the two sides apart.
+    """
+    if size[1] >= size[0]:
+        return "upright"
+    return "left" if np.median(motion[motion[:, 0] < motion[0, 0] + 2, 1]) >= 0 else "right"
+
+
+def match_clocks(folder, motion, pictures):
+    """Seconds to take off the motion times when the two clocks have nothing in common.
+
+    Both recordings start within about a second of each other. Within that, the right shift is the
+    one where the picture changes most exactly when the phone turns fastest.
+    """
+    import cv2
+    change, last = [], None
+    for n, _ in pictures:
+        grey = cv2.imread(str(folder / "frames" / f"{int(n):06d}.jpg"), cv2.IMREAD_REDUCED_GRAYSCALE_8)
+        grey = None if grey is None else cv2.GaussianBlur(grey.astype(np.float32), (0, 0), 1.5)
+        both = grey is not None and last is not None and grey.shape == last.shape
+        change.append(np.log(np.abs(grey - last).mean() + 0.3) if both else np.nan)
+        last = grey
+    change, times = np.array(change[1:]), pictures[:, 1]
+    ok = np.isfinite(change)
+    speed = np.linalg.norm(motion[:, 4:], axis=1)
+    together = motion[0, 0] - times[0]
+    best = (-1.0, together)
+    for shift in np.arange(-1.5, 1.5, 0.01) + together:
+        # turning between two pictures: looked at in five places
+        turning = np.mean([np.interp(times[:-1] + w * np.diff(times) + shift, motion[:, 0], speed)
+                           for w in (0.1, 0.3, 0.5, 0.7, 0.9)], axis=0)
+        if ok.sum() > 20 and np.ptp(turning[ok]) > 0.1:
+            best = max(best, (np.corrcoef(change[ok], np.log(turning[ok] + 0.03))[0, 1], shift))
+    if best[0] < 0.6:
+        raise ValueError("the picture and motion clocks have nothing in common and could not be matched")
+    return best[1]
 
 
 def track(folder, hold=None, focal=None):
@@ -56,20 +92,30 @@ def track(folder, hold=None, focal=None):
     # Batches travel separately and may be written in the wrong order, so sort by time.
     motion = motion[np.unique(motion[:, 0], return_index=True)[1]]
     pictures = pictures[np.unique(pictures[:, 1], return_index=True)[1]]
-    hold = hold or how_held(motion)
+    common = min(motion[-1, 0], pictures[-1, 1]) - max(motion[0, 0], pictures[0, 1])
+    settings = {}
+    if common < 1:
+        shift = match_clocks(folder, motion, pictures)
+        motion[:, 0] -= shift
+        settings["time_offset_sd"] = 0.05
+        warnings.append(f"The picture and motion clocks were {shift:.2f} s apart. They were matched by "
+                        "comparing movement, which is less exact. A newer recorder avoids this.")
 
     tracker, odometry = Tracker(), None
     rows, states, status = [], [], None
-    counts, light, unreadable = [], [], 0
+    counts, light, unreadable, newest = [], [], 0, -1
     for n, seconds in pictures:
         found = tracker.add(folder / "frames" / f"{int(n):06d}.jpg")
         if found is None:
             unreadable += 1
             continue
         if odometry is None:
-            odometry = Odometry(phone_config(*tracker.size, hold, focal=focal))
+            hold = hold or how_held(motion, tracker.size)
+            odometry = Odometry(phone_config(*tracker.size, hold, focal=focal, **settings))
             odometry.add_motion(motion)
-        counts.append(len(found[0]))
+        # New points are found in any picture. Only those followed from the last one say anything.
+        counts.append(int((found[0] <= newest).sum()))
+        newest = max(newest, *found[0]) if len(found[0]) else newest
         light.append(tracker.brightness)
         status, now = odometry.add_picture(seconds, *found)
         if status == LOST:
@@ -82,9 +128,6 @@ def track(folder, hold=None, focal=None):
                          counts[-1], int(status == STANDING)])
 
     warnings += recording_warnings(motion, pictures, counts, light, unreadable)
-    if odometry and (tracker.size[0] > tracker.size[1]) != (hold != "upright"):
-        warnings.append(f"The pictures are {tracker.size[0]}x{tracker.size[1]}, which does not fit a phone "
-                        f"held {hold}. Turn on automatic screen rotation, or set --hold.")
     if status == LOST:
         warnings.append("The estimate broke down and stops early.")
     if not states:
@@ -96,9 +139,15 @@ def track(folder, hold=None, focal=None):
 
 def recording_warnings(motion, pictures, counts, light, unreadable):
     out = []
-    gaps = np.diff(motion[:, 0])
-    if np.median(gaps) > 1 / 40:
-        out.append(f"Only {1 / np.median(gaps):.0f} motion readings a second; about 60 are needed.")
+    gaps, turning = np.diff(motion[:, 0]), np.linalg.norm(motion[:, 4:], axis=1)
+    rate = len(gaps) / (motion[-1, 0] - motion[0, 0])
+    if rate < 40:                            # a Redmi Note 8 gives 48, and simulated walks do well on that
+        out.append(f"Only {rate:.0f} motion readings a second; about 50 are needed.")
+    if np.mean(turning > 1.0) > 0.15:
+        out.append(f"Turned too fast: up to {math.degrees(turning.max()):.0f} degrees a second. Above about 60 "
+                   "the pictures blur and points cannot be followed.")
+    if np.mean(np.abs(motion[:, 3]) > 7) > 0.5:
+        out.append("The phone lay nearly flat, so the camera saw the floor or the ceiling. Hold it upright.")
     if (gaps > 0.1).any():
         out.append(f"Motion readings are missing in {(gaps > 0.1).sum()} places, "
                    f"up to {gaps.max():.1f} s long.")
@@ -109,10 +158,10 @@ def recording_warnings(motion, pictures, counts, light, unreadable):
         out.append(f"{unreadable} pictures could not be read.")
     if light and np.median(light) < DARK:
         out.append("Too dark: the pictures are nearly black. Turn on the lights.")
-    few = np.mean(np.array(counts) < FEW_POINTS) if counts else 1
+    few = np.mean(np.array(counts[1:]) < FEW_POINTS) if len(counts) > 1 else 1
     if few > 0.05:
-        out.append(f"Too few features: {100 * few:.0f}% of the pictures show almost nothing to hold on "
-                   "to, such as a blank wall. Point the camera at things with corners and texture.")
+        out.append(f"Too few features: in {100 * few:.0f}% of the pictures almost nothing could be followed "
+                   "from the one before. Blank walls, blur from quick turns and bad light all do this.")
     return out
 
 
@@ -128,6 +177,24 @@ def track_warnings(rows, state):
     if np.linalg.norm(rows[:, 5:8], axis=1).max() > 1:
         out.append("For part of the walk the estimate itself is unsure by more than 1 m.")
     return out
+
+
+def unusable(rows, state):
+    """Why this track must not be shown as a result, or None."""
+    if state is None or len(rows) < 10:
+        return "No track could be worked out."
+    numbers = measure(rows)
+    points = state.used + state.rejected
+    unsure = float(np.linalg.norm(rows[:, 5:8], axis=1).max())
+    if unsure > 1 + 0.1 * numbers["distance"]:
+        return f"The estimate is unsure of its own position by up to {unsure:.0f} m."
+    if points < 50:
+        return f"Only {points:.0f} points could be followed long enough to learn from."
+    if state.rejected > 0.4 * points:
+        return f"{state.rejected:.0f} of {points:.0f} followed points contradict the motion sensors."
+    if numbers["distance"] > 3 * numbers["seconds"]:
+        return f"It claims {numbers['distance']:.0f} m in {numbers['seconds']:.0f} s, faster than anyone walks."
+    return None
 
 
 def measure(rows):
@@ -220,6 +287,25 @@ def draw_map(rows, truth):
     return "".join(out), points
 
 
+def write_refusal(folder, reason, warnings):
+    """A report that says why there is no result. A wrong path would look just like a right one."""
+    folder = Path(folder)
+    (folder / "track.csv").unlink(missing_ok=True)               # an older one would mislead
+    page = PAGE[:PAGE.index('<p class="soft">__NAME__')]
+    page += (f"<div class='card'><b>&#10060; This recording cannot be used</b><p>{html.escape(reason)} "
+             "No path is shown, because it would be wrong.</p></div>"
+             + list_warnings(warnings) + "<div class='card'><b>Next time</b><ul><li>Hold the phone upright at "
+             "chest height, camera forward, as if taking a photo of the room.</li><li>Stand still for 5 "
+             "seconds at the start and at the end.</li><li>Walk slowly and turn slowly: a quarter turn "
+             "should take 2 to 3 seconds.</li><li>Turn on the lights.</li></ul></div></main></body></html>")
+    (folder / "report.html").write_text(page, encoding="utf-8")
+
+
+def list_warnings(warnings):
+    return "" if not warnings else ("<div class='card'><b>&#9888; Warnings</b><ul>" + "".join(
+        f"<li>{html.escape(w)}</li>" for w in warnings) + "</ul></div>")
+
+
 def write_report(folder, rows, warnings, truth=None):
     folder, numbers = Path(folder), measure(rows)
     tiles = [("walked", f"{numbers['distance']:.1f} m"), ("start to end", f"{numbers['gap']:.2f} m"),
@@ -237,8 +323,7 @@ def write_report(folder, rows, warnings, truth=None):
     parts = dict(
         NAME=html.escape(folder.resolve().name), SECONDS=f"{numbers['seconds']:.0f}",
         TILES="".join(f"<div><b>{value}</b><span class='soft'>{name}</span></div>" for name, value in tiles),
-        WARNINGS="" if not warnings else "<div class='card'><b>&#9888; Warnings</b><ul>"
-                 + "".join(f"<li>{html.escape(w)}</li>" for w in warnings) + "</ul></div>",
+        WARNINGS=list_warnings(warnings),
         LEGEND="" if truth is None else '<span class="key" style="color:var(--true)"></span>truth',
         MAP=map_svg, TABLE=cells, NOTE=note, POINTS=json.dumps(points))
     page = PAGE
@@ -258,7 +343,9 @@ def main():
     ap.add_argument("recording", help="a folder in recordings/")
     ap.add_argument("--focal", type=float, help="focal length in pixels, if you know it")
     ap.add_argument("--hold", choices=MOUNTS, help="how the phone was held; normally worked out")
+    ap.add_argument("--out", help="folder for the results, instead of the recording itself")
     args = ap.parse_args()
+    out = Path(args.out or args.recording)
     if not ESTIMATOR.exists() or not TRACKER.exists():
         sys.exit("The C++ part is not built. In WSL, see cpp/odometry/README.md.")
     try:
@@ -267,16 +354,19 @@ def main():
         sys.exit(str(problem))
     for warning in warnings:
         print("Warning:", warning)
-    if not states:
-        sys.exit(1)
-    state = states[-1]
-    write_track(args.recording, rows)
+    state = states[-1] if states else None
+    reason = unusable(rows, state)
+    out.mkdir(parents=True, exist_ok=True)
+    if reason:
+        write_refusal(out, reason, warnings)
+        sys.exit(f"This recording cannot be used. {reason} Report: {out / 'report.html'}")
+    write_track(out, rows)
     truth = read_truth(args.recording, rows, state.time_offset)
-    numbers = write_report(args.recording, rows, warnings, truth)
+    numbers = write_report(out, rows, warnings, truth)
     print(f"Walked {numbers['distance']:.1f} m in {numbers['seconds']:.0f} s. Start to end: "
           f"{numbers['gap']:.2f} m, {numbers['drift']:.1f}% of the distance.")
     print(f"Focal length settled at {state.focal:.0f} pixels; clocks differ by "
-          f"{1000 * state.time_offset:.0f} ms. Report: {Path(args.recording) / 'report.html'}")
+          f"{1000 * state.time_offset:.0f} ms. Report: {out / 'report.html'}")
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from cpp.odometry.bindings import (ESTIMATOR, LOST, STANDING, TRACKER, TRACKING, WAITING, Odometry,
-                                   phone_config)
+                                   State, phone_config)
 from cpp.odometry.measure import estimate, mark
 from phone import track as tracking
 from phone.simulate import Simulation
@@ -69,7 +69,16 @@ def test_phone_on_its_side():
         sim = Simulation(3, laps=0.4, hold=hold, size=(640, 360))
         states, lost = estimate(sim, sim.tracks())
         assert not lost and mark(sim, states)["drift"] < 4
-        assert tracking.how_held(sim.motion) == hold
+        assert tracking.how_held(sim.motion, sim.size) == hold
+    # A tall picture settles it, however the phone is tilted: seen on the first real recordings.
+    assert tracking.how_held(sim.motion, (640, 1138)) == "upright"
+
+
+def test_rates_of_a_real_phone():
+    sim = Simulation(6, laps=0.5, motion_kept=0.8, picture_rate=9.7)
+    assert len(sim.motion) / sim.walk.duration < 50
+    states, lost = estimate(sim, sim.tracks())
+    assert not lost and mark(sim, states)["drift"] < 2.5
 
 
 def test_bad_data_never_crashes_it(walk):
@@ -143,13 +152,42 @@ def test_recording_to_report(tmp_path, monkeypatch, capsys):
     page = (folder / "report.html").read_text(encoding="utf-8")
     assert "http" not in page and "could not be read" in page and "__" not in page
 
-    # The same recording in the dark, and without the truth file, which it must not need.
+    # Clocks days apart, as on the first real phone; and no truth file, which it must not need.
+    (folder / "truth.csv").unlink()
+    motion = tracking.read_numbers(folder / "motion.csv", 7)
+    motion[:, 0] += 831626.44
+    with open(folder / "motion.csv", "w", newline="") as file:
+        csv.writer(file).writerows([["seconds"]] + motion.tolist())
+    again, _, warnings = tracking.track(folder)
+    assert any("clocks were" in w for w in warnings)
+    assert np.linalg.norm(again[-1, 1:4] - rows[-1, 1:4]) < 0.3
+
+    # In the dark nothing can be followed, and then there must be no path at all.
     import cv2
     for file in sorted((folder / "frames").iterdir()):
         cv2.imwrite(str(file), np.random.default_rng(1).integers(0, 9, (360, 640)).astype(np.uint8))
-    (folder / "truth.csv").unlink()
-    _, _, warnings = tracking.track(folder)
-    assert any("Too dark" in w for w in warnings)
+    with pytest.raises(SystemExit, match="cannot be used"):
+        tracking.main()
+    page = (folder / "report.html").read_text(encoding="utf-8")
+    assert "Too dark" in page and "cannot be used" in page and "<svg" not in page
+    assert not (folder / "track.csv").exists()
+
+
+def test_refuses_to_call_nonsense_a_result():
+    """As in the first real recording: 277 m in a small room, unsure by 64 m, 3 of 4 points refused."""
+    rows = np.zeros((100, len(tracking.COLUMNS)))
+    rows[:, 0] = np.arange(100) / 2
+    rows[:, 1] = np.linspace(0, 20, 100)
+    rows[:, 5:8] = 0.1
+    state = State(used=900, rejected=20)
+    assert tracking.unusable(rows, state) is None
+    assert "contradict" in tracking.unusable(rows, State(used=367, rejected=1066))
+    unsure, fast = rows.copy(), rows.copy()
+    unsure[50:, 5] = 64
+    fast[:, 1] *= 14
+    assert "unsure" in tracking.unusable(unsure, state)
+    assert "faster" in tracking.unusable(fast, state)
+    assert tracking.unusable(rows[:0], None)
 
 
 def test_same_files_as_the_recorder(tmp_path):

@@ -3,8 +3,8 @@
 Works out the path of a phone from its camera and motion sensors alone, in C++17. This is called
 visual-inertial odometry. A drone needs it wherever GPS is blocked or jammed.
 
-> **Proven on simulated recordings only.** No real phone has been tried yet. The simulated phone
-> has the faults we know of, but a real one will have others, so expect worse numbers at first.
+> **Proven on simulated recordings only.** The first three real ones (Redmi Note 8, 1 Jan 2027)
+> could not be used: see "What the first real recordings showed". There is no real accuracy number yet.
 
 ## Try it (in WSL)
 
@@ -107,12 +107,58 @@ filter works it out while you walk:
 
 ## How good is it?
 
-NUMBERS
+All on simulated walks whose seeds were fixed beforehand and never used to choose a setting. "Drift" is
+the true error where the walk ended, as a share of the distance walked. Raw numbers:
+`recorded_results/odometry_points.json` and `odometry_pictures.json`.
+
+**From pictures**, all the way from JPEG files (20 walks of about 20 m, 640x1138 pixels):
+PICTURES
+
+**From points without pictures**, which is quicker and allows many more questions (30 walks of about
+19 m each; 20 for three laps):
+
+| | Drift, median | worst 10% above | worst | NEES |
+|---|---|---|---|---|
+TABLE
+
+Read it like this:
+
+- **The camera does the work, the motion sensors give it metres.** Alone, the sensors end 50 m off
+  after half a minute. Two pictures at a time give a fair path, but only because that method was told
+  the true length of every step and the true focal length. The filter was told neither.
+- **Learning about the phone is not a luxury.** With a 5% wrong focal length or a 30 ms clock error,
+  learning makes the difference vanish; without it drift is 4 to 11 times larger.
+- **NEES asks whether the filter is honest**: the squared error divided by the error it expected.
+  Perfect is 3. Below is modest, far above is bragging. The worst case above is over 100 times too
+  sure of itself. At the end of a walk the heading alone scores about HEADING where 1 is perfect, and
+  LONGHEADING after three laps: it is still somewhat too sure of its heading, by a factor of 1.6 and 3.
+
+Three laps drift no more in percent than one, probably because loops cancel part of the error. A straight
+line may be worse; that has not been measured.
+
+## What the first real recordings showed
+
+| Recording | Turning, at most | Pictures where almost nothing could be followed | Result |
+|---|---|---|---|
+| 1 | 228 degrees/s, phone lying flat | 34% | refused: unsure by up to 64 m |
+| 2 | 343 degrees/s | 68% | refused: unsure by up to 355 m |
+| 3 | 375 degrees/s | 76% | refused: unsure by up to 85 m |
+
+- **A wrong path looks just like a right one**, so `phone.track` now shows none when the filter is
+  unsure, most points contradict it, or the speed is impossible. Passing that check is no proof.
+- The two clocks were nine days apart. `phone.track` now notices, and finds the shift by comparing
+  how much the picture changes with how fast the phone turns. Newer recordings have one clock.
+- Good news: in the calmer parts, the turning seen by the camera matches the gyroscope in direction
+  and size about all three axes (to 4% around the viewing direction, which does not depend on the
+  focal length). So the axes are right, and Chrome does round as the simulator assumes.
+- Real points are followed less exactly than simulated ones: 1 to 2 pixels off, not 0.4.
 
 ## What is missing
 
-- **A real recording.** Possible surprises: video stabilisation (it shifts pictures without telling
-  anyone, which this cannot model), autofocus changing the focal length, real motion blur, people.
+- **A good real recording.** Possible surprises: video stabilisation (it shifts pictures without
+  telling anyone, which this cannot model), autofocus changing the focal length, people.
+- **Quick turns.** The tracker looks for a point near where it was. The gyroscope knows how far the
+  picture turned and could tell it where to look instead. That would help with turns, not with blur.
 - **No memory of places.** It never notices it is back where it started, so errors only ever grow.
   That is the next step (loop closing).
 - Sensor scale errors are simulated but not estimated.
