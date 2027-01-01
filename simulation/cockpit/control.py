@@ -497,6 +497,11 @@ class Pilot:
 
     def step(self, dt, now, pos, yaw, detections=(), frame_id=0):
         """Advance one tick. Returns body-frame (vx, vy, vz, yaw rate)."""
+        if not all(map(math.isfinite, (*pos, yaw))):
+            self.vel, self.warning = (0.0, 0.0, 0.0), "Bad position reading: holding still"
+            return (0.0, 0.0, 0.0, 0.0)
+        if not all(map(math.isfinite, self.wind_now)):
+            self.wind_now = (0.0, 0.0)
         want, turn = (0.0, 0.0, 0.0), 0.0
 
         (x0, x1), (y0, y1) = self.site.fence_x, self.site.fence_y
