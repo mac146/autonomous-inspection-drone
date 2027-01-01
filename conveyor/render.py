@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("GZ_PARTITION", f"thermal_{os.getpid()}")
 
+import cv2
 import numpy as np
 
 AMBIENT_K, BELT_K, RESOLUTION = 293.0, 298.0, 0.01
@@ -86,16 +87,14 @@ def through_the_lens(kelvin, distance, speed, rng, netd, lag=0.010):
     """
     k = np.exp(-0.5 * (np.arange(-3, 4) / 0.8) ** 2)
     k /= k.sum()
-    for axis in (0, 1):
-        kelvin = np.apply_along_axis(lambda row: np.convolve(np.pad(row, 3, "edge"), k, "valid"),
-                                     axis, kelvin)
+    kelvin = cv2.sepFilter2D(np.asarray(kelvin, float), -1, k, k, borderType=cv2.BORDER_REPLICATE)
     length = speed * lag / distance * WIDTH / 2 / math.tan(HFOV / 2)      # pixels
     if length > 0.05:
         n = int(5 * length) + 2
         edges = np.exp(-np.arange(n + 1) / length)
         tail = (edges[:-1] - edges[1:]) / (1 - edges[-1])
-        kelvin = np.apply_along_axis(
-            lambda row: np.convolve(np.pad(row, (n - 1, 0), "edge"), tail, "valid"), 1, kelvin)
+        kelvin = cv2.filter2D(kelvin, -1, tail[None, ::-1], anchor=(n - 1, 0),
+                              borderType=cv2.BORDER_REPLICATE)
     return kelvin + rng.normal(0, netd, kelvin.shape)
 
 
@@ -167,7 +166,6 @@ def main():
                     seen = through_the_lens(kelvin, distance, speed, rng, args.sensor_noise)
                     rows.append(((distance, speed), float(hot), read_bearing(seen, distance)))
                 if args.picture and i == int(true.argmax()):
-                    import cv2
                     grey = np.clip((kelvin - 290) / 60 * 255, 0, 255).astype(np.uint8)
                     cv2.imwrite(str(Path(args.picture) / f"thermal_{distance:g}m.png"),
                                 cv2.applyColorMap(grey, cv2.COLORMAP_INFERNO))
