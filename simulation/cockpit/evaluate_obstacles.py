@@ -314,14 +314,13 @@ def main():
             slot = free.get()
             try:
                 with spawn.Pool(1) as worker:
-                    return worker.apply(fly_px4, (slot, *job, args.wind))
+                    rows.append(worker.apply(fly_px4, (slot, *job, args.wind)))
+                print(json.dumps(rows[-1]), flush=True)
             finally:
                 time.sleep(1.0)
                 free.put(slot)
         with ThreadPoolExecutor(len(args.px4)) as pool:
-            for r in pool.map(fly, seeds):
-                print(json.dumps(r), flush=True)
-                rows.append(r)
+            list(pool.map(fly, seeds))
         totals = {"px4": summary(rows)}
     else:
         jobs = [(s, b, avoid, args.count) for s, b in seeds
