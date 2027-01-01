@@ -61,6 +61,10 @@ arming checks, tilt, inertia and wind. Without it you get an idealised drone.
 **Inspect for me** checks each turbine with the nose camera. `--engine rules`,
 `--engine heuristic` or `--engine budget` (default) picks who makes the decisions.
 
+Every flight is saved in `flights/<date-time>/`: the route, decisions, defect photos and a
+**`report.html`** with the defects, the turbines checked and not reached, and what changed
+since the last flight of that site. The cockpit links to the latest one.
+
 ---
 
 ## 1. Run the comparison (no install, no keys)

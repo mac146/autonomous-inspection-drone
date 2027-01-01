@@ -190,6 +190,14 @@ class Autopilot:
         return best
 
     @staticmethod
+    def place(s):
+        """Where a sighting is, in the form used for findings and reports."""
+        out = {"target_id": s["id"], "height": round(s["z"], 1)}
+        if s["blade"] is not None:
+            out.update(blade="ABC"[s["blade"]], side=s["side"], radius_m=round(s["at"], 1))
+        return out
+
+    @staticmethod
     def _where(s):
         if s["blade"] is None:
             return f"at {s['z']:.0f} m"
@@ -378,13 +386,10 @@ class Autopilot:
             conf = max(self.focus["conf"], again["conf"]) if again else self.focus["conf"]
             if again:            # steady and close: a better height than the first sighting
                 self.focus = again
-            finding = {"target_id": t.id, "height": round(self.focus["z"], 1),
-                       "confidence": round(conf, 2), "anomaly_type": "corrosion"}
-            where = f"at {finding['height']} m"
-            if self.focus["blade"] is not None:
-                finding.update(blade="ABC"[self.focus["blade"]], side=self.focus["side"],
-                               radius_m=round(self.focus["at"], 1))
-                where = self._where(self.focus)
+            finding = {**self.place(self.focus), "confidence": round(conf, 2),
+                       "anomaly_type": "corrosion"}
+            where = (f"at {finding['height']} m" if self.focus["blade"] is None
+                     else self._where(self.focus))
             self.findings.append(finding)
             self.on_event("finding", f"{t.id}: corrosion {where} "
                           f"({finding['confidence']:.0%} sure)")

@@ -18,6 +18,7 @@ env/
 
 # Generated benchmark output
 results/
+flights/
 
 # OS
 .DS_Store
