@@ -159,7 +159,7 @@ def walk_shot(folder, seconds):
     for n in range(frames):
         t = track[0, 0] + (track[-1, 0] - track[0, 0]) * min(1.0, n / (frames - 1.5 * OUT_FPS))
         image, draw = page("Where am I, without GPS?",
-                           note="A separate program, tested on simulated walks. Not in the drone yet.",
+                           note="A standalone module, tested on simulated walks",
                            foot="Simulated phone walking round a room")
         picture = cv2.imread(str(folder / "frames" / f"{max(0, np.searchsorted(taken, t) - 1):06d}.jpg"))
         picture = cv2.cvtColor(picture, cv2.COLOR_BGR2RGB)
@@ -185,7 +185,7 @@ def walk_shot(folder, seconds):
 
 
 def end_card(rows, seconds):
-    image, draw = page("Built in simulation. Code and failures are open.")
+    image, draw = page("Built and tested in simulation. Code on GitHub.")
     y = 320
     for number, text in rows:
         draw.text((50, y), number, font=HEAD, fill=GO, anchor="lm")
