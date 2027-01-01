@@ -1,0 +1,256 @@
+{
+ "calls": 55,
+ "failed_attempts": 0,
+ "replies": {
+  "932dedf024e4a9e6ea65": {
+   "choice": "URGENT",
+   "confidence": 1.0,
+   "seconds": 1.736
+  },
+  "8547f12046882dfc50ca": {
+   "choice": "URGENT",
+   "confidence": 1.0,
+   "seconds": 1.727
+  },
+  "0b044a1e6e69f0cb3c7a": {
+   "choice": "URGENT",
+   "confidence": 1.0,
+   "seconds": 1.545
+  },
+  "a8c3f0533cd992c182d3": {
+   "choice": "URGENT",
+   "confidence": 1.0,
+   "seconds": 1.878
+  },
+  "ec156163dfa4e0e4901e": {
+   "choice": "URGENT",
+   "confidence": 1.0,
+   "seconds": 0.571
+  },
+  "70f8a0b1be48e489327d": {
+   "choice": "URGENT",
+   "confidence": 1.0,
+   "seconds": 0.433
+  },
+  "fa26b284822d2f9570d6": {
+   "choice": "URGENT",
+   "confidence": 0.98,
+   "seconds": 0.683
+  },
+  "f1504014c9c554a46f61": {
+   "choice": "URGENT",
+   "confidence": 1.0,
+   "seconds": 0.537
+  },
+  "119984e74a9783107483": {
+   "choice": "URGENT",
+   "confidence": 1.0,
+   "seconds": 0.491
+  },
+  "2b1fab8d30a82d687ea2": {
+   "choice": "URGENT",
+   "confidence": 1.0,
+   "seconds": 0.33
+  },
+  "f1ee6bdff2e0118ff5f9": {
+   "choice": "URGENT",
+   "confidence": 0.98,
+   "seconds": 0.415
+  },
+  "17daed8a2b8fff192fc1": {
+   "choice": "URGENT",
+   "confidence": 0.98,
+   "seconds": 0.412
+  },
+  "e57055e21728b1fe6c8c": {
+   "choice": "URGENT",
+   "confidence": 0.92,
+   "seconds": 0.567
+  },
+  "38b6d0f399d9e7335c16": {
+   "choice": "URGENT",
+   "confidence": 0.98,
+   "seconds": 1.567
+  },
+  "ea24da6a4df2f5412c0a": {
+   "choice": "URGENT",
+   "confidence": 0.44,
+   "seconds": 0.513
+  },
+  "0e350f1e5c13f3e661c6": {
+   "choice": "URGENT",
+   "confidence": 1.0,
+   "seconds": 0.447
+  },
+  "23e0d433e4b88b55f81b": {
+   "choice": "URGENT",
+   "confidence": 1.0,
+   "seconds": 0.432
+  },
+  "e68aa6f7bc9dc7f8ca2a": {
+   "choice": "URGENT",
+   "confidence": 0.96,
+   "seconds": 0.415
+  },
+  "db3f13a0d579bd16f93b": {
+   "choice": "URGENT",
+   "confidence": 0.94,
+   "seconds": 0.458
+  },
+  "12d7ba591e8a74f33904": {
+   "choice": "URGENT",
+   "confidence": 1.0,
+   "seconds": 0.389
+  },
+  "b609b6f4f21df4f97ca5": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 0.398
+  },
+  "4c5c92dd23ba778218f9": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 0.564
+  },
+  "822d2d15b249d1f60ca5": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 0.62
+  },
+  "cd5576e95981ff6565f8": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.98,
+   "seconds": 0.51
+  },
+  "723395f58decb5e33d2c": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 0.681
+  },
+  "da68b042acfb35d52510": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 1.11
+  },
+  "70a5cc175734ccc39a3a": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 1.261
+  },
+  "b6072ce8dab98cea7e14": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 1.208
+  },
+  "16c5c0b5e4f5dde3b35c": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.96,
+   "seconds": 0.957
+  },
+  "d83a896b226029fe7e9d": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 0.42
+  },
+  "d016874d33aad8740b72": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 0.389
+  },
+  "800c436a16663a9293ea": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.98,
+   "seconds": 0.395
+  },
+  "803e723cf3d37da57a0d": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 0.474
+  },
+  "fa346c791fcdf713f1dc": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.92,
+   "seconds": 0.484
+  },
+  "8d94eedd5f34fd3e6851": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 0.414
+  },
+  "035f250c7e589fccd48f": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 0.354
+  },
+  "dd742a1536f9a9027c08": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.78,
+   "seconds": 0.365
+  },
+  "7ef3e7e29832e4d76a03": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.96,
+   "seconds": 0.353
+  },
+  "28e5b67ec0b840da6a0e": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 0.378
+  },
+  "fc926912e18cf817bb1a": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.88,
+   "seconds": 0.416
+  },
+  "eee8d8802f0a0fb4819a": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.9,
+   "seconds": 0.361
+  },
+  "1661216f53f983913720": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 0.421
+  },
+  "df096673cfc7d9d355a9": {
+   "choice": "NOT_URGENT",
+   "confidence": 1.0,
+   "seconds": 0.415
+  },
+  "37a1a68a0194c57cb6ea": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.98,
+   "seconds": 0.549
+  },
+  "76661cd4e0a608348d6e": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.28,
+   "seconds": 0.546
+  },
+  "141ce2b3d04e0a58cda8": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.88,
+   "seconds": 0.417
+  },
+  "293875e23a8035a20115": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.8,
+   "seconds": 0.564
+  },
+  "d31ee5cb27317b8949ba": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.22,
+   "seconds": 0.289
+  },
+  "6029950f55f80f0b0841": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.34,
+   "seconds": 0.33
+  },
+  "2f0a6cc4c61cde112782": {
+   "choice": "NOT_URGENT",
+   "confidence": 0.96,
+   "seconds": 0.351
+  }
+ }
+}

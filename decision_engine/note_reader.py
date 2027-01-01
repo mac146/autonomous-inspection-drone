@@ -113,7 +113,12 @@ class JevNoteReader:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(self.data, indent=1), encoding="utf8")
-        tmp.replace(self.path)
+        for attempt in range(20):        # Windows virus scanners briefly lock new files
+            try:
+                return tmp.replace(self.path)
+            except PermissionError:
+                time.sleep(0.05 * (attempt + 1))
+        raise OSError(f"cannot write {self.path}")
 
     def _http(self, body):
         if self._auth is None:
