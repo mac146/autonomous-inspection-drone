@@ -122,7 +122,7 @@ def test_says_when_it_was_moving_at_the_start(walk):
 
 
 def write_short_recording(folder, **changes):
-    sim = Simulation(4, laps=0.3, still=3)
+    sim = Simulation(4, laps=0.3, still=3, hold="left", size=(640, 360))    # a third of the work
     sim.write(folder, **changes)
     return sim
 
@@ -146,7 +146,7 @@ def test_recording_to_report(tmp_path, monkeypatch, capsys):
     # The same recording in the dark, and without the truth file, which it must not need.
     import cv2
     for file in sorted((folder / "frames").iterdir()):
-        cv2.imwrite(str(file), np.random.default_rng(1).integers(0, 9, (1138, 640)).astype(np.uint8))
+        cv2.imwrite(str(file), np.random.default_rng(1).integers(0, 9, (360, 640)).astype(np.uint8))
     (folder / "truth.csv").unlink()
     _, _, warnings = tracking.track(folder)
     assert any("Too dark" in w for w in warnings)
@@ -159,7 +159,7 @@ def test_same_files_as_the_recorder(tmp_path):
     real = Recording(tmp_path)
     real.add_frame(1.0, b"\xff\xd8")
     real.add_motion([[1.0] * 7])
-    real.close({"width": 640, "height": 1138})
+    real.close({"width": 640, "height": 360})
     for name in ("frames.csv", "motion.csv"):
         heads = [next(csv.reader(open(f / name))) for f in (tmp_path / "pretend", real.folder)]
         assert heads[0] == heads[1]

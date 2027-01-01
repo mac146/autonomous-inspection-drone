@@ -46,7 +46,7 @@ def how_held(motion):
 
 
 def track(folder, hold=None, focal=None):
-    """Returns the track (rows of COLUMNS), the last State and a list of warnings."""
+    """Returns the track (rows of COLUMNS), the States behind them and a list of warnings."""
     folder, warnings = Path(folder), []
     motion = read_numbers(folder / "motion.csv", 7)
     pictures = read_numbers(folder / "frames.csv", 2)
@@ -59,7 +59,7 @@ def track(folder, hold=None, focal=None):
     hold = hold or how_held(motion)
 
     tracker, odometry = Tracker(), None
-    rows, state, status, started_still = [], None, None, True
+    rows, states, status = [], [], None
     counts, light, unreadable = [], [], 0
     for n, seconds in pictures:
         found = tracker.add(folder / "frames" / f"{int(n):06d}.jpg")
@@ -75,7 +75,7 @@ def track(folder, hold=None, focal=None):
         if status == LOST:
             break
         if now:
-            state = now
+            states.append(now)
             r, sd = now.array("rotation").reshape(3, 3), np.sqrt(now.array("covariance")[[21, 28, 35]])
             look = -r[:, 2]                  # the back camera looks out of the back of the phone
             rows.append([seconds, *now.position, math.degrees(math.atan2(look[1], look[0])), *sd,
@@ -87,11 +87,11 @@ def track(folder, hold=None, focal=None):
                         f"held {hold}. Turn on automatic screen rotation, or set --hold.")
     if status == LOST:
         warnings.append("The estimate broke down and stops early.")
-    if state is None:
+    if not states:
         warnings.append("No movement was found, so there is no track.")
     else:
-        warnings += track_warnings(np.array(rows), state, focal)
-    return np.array(rows).reshape(-1, len(COLUMNS)), state, warnings
+        warnings += track_warnings(np.array(rows), states[-1])
+    return np.array(rows).reshape(-1, len(COLUMNS)), states, warnings
 
 
 def recording_warnings(motion, pictures, counts, light, unreadable):
@@ -116,7 +116,7 @@ def recording_warnings(motion, pictures, counts, light, unreadable):
     return out
 
 
-def track_warnings(rows, state, focal):
+def track_warnings(rows, state):
     out = []
     if not state.started_still:
         out.append("The phone was not held still at the start, so which way is down is only a guess. "
@@ -262,13 +262,14 @@ def main():
     if not ESTIMATOR.exists() or not TRACKER.exists():
         sys.exit("The C++ part is not built. In WSL, see cpp/odometry/README.md.")
     try:
-        rows, state, warnings = track(args.recording, args.hold, args.focal)
+        rows, states, warnings = track(args.recording, args.hold, args.focal)
     except ValueError as problem:
         sys.exit(str(problem))
     for warning in warnings:
         print("Warning:", warning)
-    if state is None:
+    if not states:
         sys.exit(1)
+    state = states[-1]
     write_track(args.recording, rows)
     truth = read_truth(args.recording, rows, state.time_offset)
     numbers = write_report(args.recording, rows, warnings, truth)

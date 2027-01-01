@@ -4,6 +4,9 @@
     python3 -m cpp.odometry.measure --publish points      recorded_results/odometry_points.json
     python3 -m cpp.odometry.measure --publish pictures    recorded_results/odometry_pictures.json
 
+Publishing takes long, so it stops after 8 minutes; run it again and it goes on where it was.
+Delete the file first after changing any code.
+
 Seeds below 1000 are for developing. The published seeds were fixed beforehand and never used
 to choose a setting.
 """
@@ -12,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import tempfile
+import time
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 from pathlib import Path
@@ -19,6 +23,7 @@ from pathlib import Path
 import numpy as np
 
 from cpp.odometry.bindings import LOST, Odometry, phone_config
+from phone import track
 from phone.simulate import Simulation, same_heading
 
 POINT_SEEDS, LONG_SEEDS, PICTURE_SEEDS = range(1000, 1030), range(1100, 1120), range(2000, 2020)
@@ -126,8 +131,7 @@ def camera_only(sim, tracks):
                 rms=np.sqrt((error ** 2).mean()))
 
 
-def run_filter(sim, tracks, seed, **settings):
-    states, lost = estimate(sim, tracks, **settings)
+def score(sim, seed, states, lost):
     if lost or not states:
         return dict(seed=seed, lost=True)
     last, e = states[-1], sim.errors
@@ -141,7 +145,7 @@ def one_walk(seed, case="normal", laps=1):
     errors, settings, follow = CASES[case]
     sim = Simulation(seed, laps=laps, **errors)
     tracks = [(t, [], []) for t in sim.picture_times] if follow is None else list(sim.tracks(**follow))
-    return run_filter(sim, tracks, seed, **settings)
+    return score(sim, seed, *estimate(sim, tracks, **settings))
 
 
 def one_camera_walk(seed):
@@ -150,32 +154,14 @@ def one_camera_walk(seed):
 
 
 def one_recording(seed):
-    """All the way from JPEG files, through the same steps as phone/track.py."""
-    from cpp.odometry.bindings import State
-    from phone import track
+    """All the way from JPEG files, exactly as phone/track.py does it."""
     sim = Simulation(seed)
     with tempfile.TemporaryDirectory(prefix="odometry_") as folder:
         sim.write(folder)
-        kept = []
-        real = Odometry.add_picture
-
-        def remember(self, *args):                                 # keep every state for marking
-            status, state = real(self, *args)
-            if state:
-                kept.append(State.from_buffer_copy(state))
-            return status, state
-        Odometry.add_picture = remember
-        try:
-            rows, state, warnings = track.track(folder)
-        finally:
-            Odometry.add_picture = real
-    if state is None or any("broke down" in w for w in warnings):
-        return dict(seed=seed, lost=True, warnings=warnings)
-    numbers = track.measure(rows)
-    return dict(seed=seed, lost=False, **mark(sim, kept), gap=numbers["gap"], gap_percent=numbers["drift"],
-                focal_error=100 * (state.focal / sim.focal - 1),
-                clock_error=1000 * (state.time_offset - sim.errors.time_offset),
-                rejected=100 * state.rejected / max(1, state.used + state.rejected), warnings=warnings)
+        rows, states, warnings = track.track(folder)
+    lost = any("broke down" in w for w in warnings)
+    out = dict(score(sim, seed, states, lost), warnings=warnings)
+    return out if out["lost"] else dict(out, gap_percent=track.measure(rows)["drift"])
 
 
 def summary(rows):
@@ -209,7 +195,10 @@ def show(name, s):
 
 
 def publish(pool, what):
+    file, began = RESULTS / f"odometry_{what}.json", time.time()
     out = {"note": "Simulated walks only; see cpp/odometry/README.md", "cases": {}, "walks": {}}
+    if file.exists():
+        out = json.loads(file.read_text())
     if what == "points":
         jobs = {name: (partial(one_walk, case=name), POINT_SEEDS) for name in CASES}
         jobs["camera only, told every step length"] = (one_camera_walk, POINT_SEEDS)
@@ -217,11 +206,15 @@ def publish(pool, what):
     else:
         jobs = {"pictures": (one_recording, PICTURE_SEEDS)}
     for name, (job, seeds) in jobs.items():
-        rows = list(pool.map(job, seeds))
-        out["cases"][name], out["walks"][name] = summary(rows), rounded(rows)
+        done = out["walks"].setdefault(name, [])
+        for at in range(len(done), len(seeds), 5):
+            if time.time() - began > 480:
+                return print("Stopped for now. Run it again to go on.")
+            done += rounded(list(pool.map(job, seeds[at:at + 5])))
+            out["cases"][name] = summary(done)
+            file.write_text(json.dumps(out) + "\n")
         show(name, out["cases"][name])
-    out["walks"] = {k: v for k, v in out["walks"].items() if k in ("normal", "pictures", "three laps")}
-    (RESULTS / f"odometry_{what}.json").write_text(json.dumps(out) + "\n")
+    print("Done.")
 
 
 def main():
@@ -230,7 +223,7 @@ def main():
     ap.add_argument("--walks", type=int, default=6)
     ap.add_argument("--case", choices=CASES, default="normal")
     args = ap.parse_args()
-    with ProcessPoolExecutor(3) as pool:
+    with ProcessPoolExecutor(4) as pool:
         if args.publish:
             return publish(pool, args.publish)
         rows = list(pool.map(partial(one_walk, case=args.case), range(args.walks)))

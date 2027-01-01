@@ -60,8 +60,10 @@ def phone_config(width, height, hold="upright", focal=None, **changes):
         # phone/index.html stores each acceleration with the newest turn rate it has, which is up
         # to one reading (1/60 s) older. On average that is half a reading.
         gyro_lag=0.008, gyro_lag_sd=0.006, mount_sd=0.01, time_offset_sd=0.03,
-        gyro_noise=0.001, accel_noise=0.02, gyro_drift=0.0001, accel_drift=0.002,
-        gyro_bias_sd=0.02, accel_bias_sd=0.1, pixel_noise=1.0, window=20, use_standstill=1)
+        # Two to ten times the noise on the data sheets. The filter assumes every error is new each
+        # time, but rounding, scale errors and points that slowly slide off target are not.
+        gyro_noise=0.002, accel_noise=0.02, gyro_drift=0.0001, accel_drift=0.002,
+        gyro_bias_sd=0.02, accel_bias_sd=0.1, pixel_noise=2.0, window=20, use_standstill=1)
     values["focal_sd"] = 0.05 * values["focal"]
     values.update(changes)
     config = Config()
