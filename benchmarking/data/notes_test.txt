@@ -1,0 +1,172 @@
+# SYNTHETIC maintenance notes, written for this project. Not from a real wind farm. kind|note
+# HELD OUT: scored once, after the keyword reader and the Jev question were frozen.
+urgent_plain|Longitudinal crack on blade A between 12 and 13 m, both sides. Open.
+urgent_plain|Blade B: delamination 40 x 25 cm on the pressure side, repair pending.
+urgent_plain|Severe erosion on the leading edge of all blades, laminate exposed.
+urgent_plain|Lightning damage at tip of blade C. Receptor burnt, shell split. To be repaired.
+urgent_plain|Structural crack at the root of blade C, growing. Recommend stop and repair.
+urgent_plain|Rust has eaten into the tower shell below the second flange. Depth not measured yet.
+urgent_plain|Hole in the blade skin at 27 m, about the size of a fist.
+urgent_plain|Trailing edge split over 1.2 m on blade A. Waiting for rope access team.
+urgent_plain|Cracked spar cap suspected from thermography, high severity. No action taken so far.
+urgent_plain|Three broken bolts at the blade B root joint. Replacement parts on order.
+urgent_plain|Damaged vortex generator strip and a torn shell area beneath it on blade C.
+urgent_plain|Bond line failure between shell and web on blade A, 2 m long. Unrepaired.
+urgent_plain|Hail damage with exposed fibres on two blades. Repair quote requested.
+urgent_plain|Crack in tower weld at the door frame, 11 cm, was 7 cm in spring.
+urgent_plain|Blade A tip partly missing after last week's storm.
+urgent_plain|Serious wrinkle with cracking in the laminate at max chord on blade B. Not fixed.
+urgent_plain|Corroded and loose ladder anchor bolts on the blade bearing cover, falling object risk.
+urgent_hedged|Could be dirt, but there is a dark line across blade B at mid span that did not wash off.
+urgent_hedged|Not certain, looked like a crack from the ground with binoculars. Needs a closer view.
+urgent_hedged|Maybe the light, maybe a dent on the leading edge near the tip of C. Not verified.
+urgent_hedged|Drone pilot flagged a suspected split at the trailing edge, 60% sure. Pending a second look.
+urgent_hedged|Tapping gave a dull sound in one place on blade A. I may have imagined it, it was windy.
+urgent_hedged|The weld at 30 m possibly has a line in it. Photo attached is out of focus.
+urgent_hedged|Blade C seems to sit a little differently at standstill than the other two. Hard to tell from below.
+urgent_hedged|Potential strike to blade B on Tuesday night according to the lightning network. Nobody has been up.
+urgent_hedged|Shell looked slightly raised next to the web, perhaps old. I found no record of it.
+urgent_hedged|There may be water inside blade A, something sloshed when we turned the rotor.
+urgent_hedged|One colleague says the crack is only in the paint, the other disagrees. Left as is.
+urgent_hedged|Edge tape seems to be lifting, or something under it is. Could not reach it.
+urgent_hedged|I would not swear to it, but the gap at the tip looked wider than in the March photo.
+urgent_hedged|Possibly rust bleeding through at the lower flange, or just dirty water. Worth checking soon.
+urgent_hedged|Infrared picture shows a warm patch on blade C. May be sun. Not followed up.
+urgent_hedged|Unclear whether the mark near the root is a scratch or a fracture, please verify.
+urgent_hedged|Thought I saw fibres sticking out near the tip of B, fog rolled in before I could zoom.
+urgent_indirect|Loud thump once per turn above 8 m/s. Started Monday.
+urgent_indirect|Found a palm-sized piece of white fibreglass in the grass under the rotor.
+urgent_indirect|Rotor imbalance warning came back an hour after the reset.
+urgent_indirect|Blade A hums. B and C do not.
+urgent_indirect|Farmer picked up a strip of leading edge tape two fields away, thinks it is ours.
+urgent_indirect|Tower sways more than the others when the rotor stops. Crew did not feel comfortable up there.
+urgent_indirect|Brown water dripping from the drain hole of blade B, two days after the rain stopped.
+urgent_indirect|Torque wrench clicked straight away on none of the twelve studs we tried, all took most of a turn.
+urgent_indirect|Pitch motor on C draws double the current of the other two and the blade shudders when feathering.
+urgent_indirect|Receptor on blade C has no continuity to ground any more.
+urgent_indirect|We could push a credit card into the joint at the trailing edge.
+urgent_indirect|Operator limits it to half power because of the shaking.
+urgent_indirect|Gel coat flakes the size of coins all around the base this morning, fresh ones.
+urgent_indirect|Strain gauge at the root of blade A has drifted up every week since August.
+urgent_indirect|Rope team refused to hang from this one until someone has looked at the anchor.
+urgent_indirect|Power curve dropped after the ice event and never recovered.
+urgent_indirect|Something rattles inside blade B when it passes the tower.
+urgent_mixed|Yearly grease and oil done, no alarms in the log. Blade B has a new crack at 9 m, photo 14.
+urgent_mixed|Erosion on A repaired. Same thing now on C, through to the laminate, not yet planned.
+urgent_mixed|Gate code changed to the new one. Parking by the substation only. Trailing edge on A is opening up again.
+urgent_mixed|No cracks on blades A and B. Blade C not inspected beyond 20 m, where the split was reported.
+urgent_mixed|Last year's patch is fine, tower is clean, lift works. Root bolts on B are loose.
+urgent_mixed|Replaced the hub lamp. While up there saw fibres standing out at the C leading edge.
+urgent_mixed|Repair team came on the 4th but left because of wind, so the hole in blade A is still there.
+urgent_mixed|Blade washed. Under the dirt there was a burn mark with a puncture, probably an old strike that nobody logged.
+urgent_mixed|Paperwork for the bond line repair is closed, the work itself was never carried out.
+urgent_mixed|Crack was repaired in June. It has come back through the filler.
+urgent_mixed|Service complete and turbine released. PS the shell on B moves when you press it at 15 m.
+urgent_mixed|Nothing wrong with the gearbox or generator. Tower weld 3 needs another look, indication grew since the last test.
+urgent_mixed|Dirty blades, faded logo, squeaky door, and blade C is missing part of its tip cap.
+urgent_mixed|Sensor was replaced because we thought it was faulty. New sensor shows the same vibration.
+urgent_mixed|Temporary tape over the damage on A, rated for four weeks. That was in February.
+urgent_mixed|Customer tour went well. Separately, the delaminated area on B has doubled since the spring photos.
+urgent_mixed|Declared clean by the drone survey, but the survey skipped blade A, the one that was hit.
+calm_routine|Six-month service done. Oil sample sent to the lab, result normal.
+calm_routine|Yaw brake pads measured, 70% left.
+calm_routine|Changed the aviation light bulb.
+calm_routine|Hydraulic filter swapped according to plan. No remarks.
+calm_routine|Turbine stopped for two hours for a grid test, back in operation.
+calm_routine|Fire extinguishers replaced, next check in two years.
+calm_routine|Pitch batteries changed on all axes. Test run passed.
+calm_routine|Visual walk-round, everything looks as expected.
+calm_routine|Calibrated wind vane, offset was half a degree.
+calm_routine|Generator brushes renewed. Running temperature normal.
+calm_routine|Torque check of tower bolts completed, all within tolerance.
+calm_routine|Inspection by the insurer finished. Certificate filed.
+calm_routine|Cleaned the nacelle floor and emptied the oil tray.
+calm_routine|Communication unit rebooted remotely.
+calm_routine|Blade inspection carried out by drone, condition good, category 0.
+calm_routine|Started up after commissioning, 240 hour test passed.
+calm_routine|Lift cable inspected, approved for another year.
+calm_routine|Gearbox endoscopy done. Teeth look like new.
+calm_routine|Ladder and fall arrest system checked. Approved.
+calm_routine|Spare parts moved from this tower to the store.
+calm_routine|Measured noise for the permit, 2 dB below the limit.
+calm_routine|Cooling fan replaced ahead of summer.
+calm_negated|No sign of the crack mentioned in the handover, looked twice from both sides.
+calm_negated|Blades inspected by rope, free of damage.
+calm_negated|Storm check done. Neither erosion nor splits on any blade.
+calm_negated|Ultrasonic test of root area did not show any delamination.
+calm_negated|The line on blade C is a mould seam and not a crack. Confirmed by the manufacturer.
+calm_negated|Lightning counter shows zero hits this year.
+calm_negated|Bolts checked after the vibration warning, none loose. Warning came from an icing event, gone now.
+calm_negated|Reported hole in blade A is the drain hole. All fine.
+calm_negated|Thermography without findings.
+calm_negated|Rust-coloured stain at the flange is from the bracket above, steel is sound.
+calm_negated|Noise complaint investigated, it was the neighbour's ventilation and not our rotor.
+calm_negated|We expected erosion at this age but the leading edges are intact.
+calm_negated|Tap test and close-up photos rule out a bond line problem.
+calm_negated|Crack alarm was a false alarm, the sensor cable had a bad contact.
+calm_negated|After the hail: looked at every blade with the long lens, nothing broken, nothing missing.
+calm_negated|The supposed dent is a reflection. Checked at a different time of day.
+calm_negated|Free of corrosion inside and out.
+calm_negated|Strike on 2 June hit the met mast. Blades were examined anyway and are undamaged.
+calm_negated|Could not find any of the damage listed by the previous contractor. Their report was for another turbine.
+calm_negated|Weld test result: no indications.
+calm_repaired|Delamination on blade B repaired 11 April, cured and inspected, accepted.
+calm_repaired|Trailing edge split closed last week. Tap test after curing was good.
+calm_repaired|Holes from the hail filled and painted. Photos before and after in the folder.
+calm_repaired|Broken root bolts exchanged, full set tensioned, recheck done.
+calm_repaired|Tower weld crack gouged out and rewelded. X-ray accepted.
+calm_repaired|Tip of blade A rebuilt after the lightning strike, returned to service in July.
+calm_repaired|Severe leading edge erosion last year, now under a new protective shell. Looks perfect.
+calm_repaired|Corrosion at the flange blasted and recoated. Dry and tight one year later.
+calm_repaired|The crack we worried about all winter is history, new blade fitted on Friday.
+calm_repaired|Receptor renewed on C, continuity measured and in order.
+calm_repaired|Bond line injection finished. Ultrasonic shows full contact.
+calm_repaired|Damage category 4 on blade C rectified and downgraded to 0 by the inspector.
+calm_repaired|Loose tape removed, edge sanded and new tape applied.
+calm_repaired|Imbalance after the ice event solved by rebalancing, vibration back to normal for three months.
+calm_repaired|Water drained from blade A and drain hole cleared. Dry at the follow-up visit.
+calm_repaired|Root crack repair from 2023 rechecked today, no change, as good as new.
+calm_repaired|Whistling is gone since the open drain plug was put back.
+calm_repaired|Broken vortex generators replaced, all 24 in place.
+calm_repaired|Burn mark at the tip treated by the blade team. Job closed after their final inspection.
+calm_repaired|Pitch bearing on C was replaced because of shudder. Runs smoothly now.
+calm_cosmetic|Algae on the north side of the tower. Cleaning optional.
+calm_cosmetic|Blades dirty after the harvest, performance normal.
+calm_cosmetic|Colour difference between blade B and the others, different paint batch.
+calm_cosmetic|Small scratch in the top coat from a rope, polished, coating intact.
+calm_cosmetic|Oil mist on the spinner. Wiped, source was the overfilled grease cup.
+calm_cosmetic|Operator logo sun-bleached.
+calm_cosmetic|Chalk marks from the last crew still visible on blade A.
+calm_cosmetic|Spider webs on the camera housing.
+calm_cosmetic|Dust film on the nacelle after the quarry worked last week.
+calm_cosmetic|Water stain under the door, comes from the gutter.
+calm_cosmetic|Red marking band has lost some gloss.
+calm_cosmetic|Shade variations in the gel coat, present since manufacture, accepted at delivery.
+calm_cosmetic|Salt crust on the seaward side. Rinse at the next service.
+calm_cosmetic|Sticker residue on the tower at eye level.
+calm_cosmetic|Dead insects reduce output by about 1%, wash in spring.
+calm_cosmetic|Graffiti at the base, 2 m wide. Paint ordered.
+calm_cosmetic|Yellowed sealant around the hatch, still tight.
+calm_cosmetic|Pollen on all surfaces, makes photos look spotty.
+calm_cosmetic|Tower lamp glass is milky.
+calm_cosmetic|Old tape marks at the root from transport.
+calm_elsewhere|Cracked windscreen on the service van, replaced by the garage.
+calm_elsewhere|Cable trench along the road has sunk a little. Civil works to fill it.
+calm_elsewhere|Fence damaged by cattle next to this turbine.
+calm_elsewhere|Lightning hit a tree near the substation, road blocked until noon.
+calm_elsewhere|Split delivery of oil drums, second half comes Thursday.
+calm_elsewhere|The neighbouring turbine has a serious blade crack, see its own file. This one was not involved.
+calm_elsewhere|Loose dog on site, please keep the gate shut.
+calm_elsewhere|Urgent: invoice for the crane is overdue.
+calm_elsewhere|Erosion of the slope below the parking area, sandbags placed.
+calm_elsewhere|Broken printer in the control room.
+calm_elsewhere|Training day on blade repair held here, using a scrap blade section on the ground.
+calm_elsewhere|Hole in the access track filled with gravel.
+calm_elsewhere|Technician hurt a finger on the van door, incident report filed.
+calm_elsewhere|Rusty container at the edge of the pad will be collected in May.
+calm_elsewhere|Phone coverage failed during the visit, used the radio.
+calm_elsewhere|Mast of the weather station is bent, supplier will replace it. Turbine not affected.
+calm_elsewhere|Emergency drill completed, missing one helmet.
+calm_elsewhere|Water damage in the site office, documents moved.
+calm_elsewhere|Customer asked for photos of damaged blades for a presentation. Sent some from the archive.
+calm_elsewhere|Gate lock broken, temporary padlock fitted.

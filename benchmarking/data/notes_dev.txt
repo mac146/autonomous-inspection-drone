@@ -1,0 +1,52 @@
+# SYNTHETIC maintenance notes, written for this project. Not from a real wind farm. kind|note
+# urgent_* = open, unresolved sign of structural damage or a safety risk. calm_* = everything else.
+urgent_plain|Transverse crack on blade B, about 30 cm long at 18 m from the root. Not repaired yet.
+urgent_plain|Lightning strike recorded 14 May. Scorch mark and split laminate at the tip of blade A, awaiting repair.
+urgent_plain|Leading edge erosion down to the glass fibre on blade C, outer 4 m. Repair not scheduled.
+urgent_plain|Trailing edge open over 60 cm near max chord. Needs repair.
+urgent_plain|Corrosion with flaking metal around the tower weld at 20 m, getting deeper since last year.
+urgent_hedged|Probably just a shadow, but the last photos show what could be a hairline crack near the root of blade A. Please look again.
+urgent_hedged|Tech thought the shell felt soft when tapped around 22 m, wasn't sure. Nobody has been back since.
+urgent_hedged|Possible delamination on the suction side, picture too blurry to confirm.
+urgent_hedged|Might be nothing: slight bulge in the blade skin that I do not remember from spring.
+urgent_hedged|Customer thinks one blade tip looks bent. Could be the angle. Unchecked.
+urgent_indirect|Whistling from one blade at every rotation since the storm. Neighbours have called twice.
+urgent_indirect|Vibration alarm tripped three times this week, reset each time.
+urgent_indirect|You can see daylight between the two shells near the tip when standing below.
+urgent_indirect|Flange bolts turned by hand on two positions. Ran out of time to do the rest.
+urgent_indirect|Output 9% under its neighbours in the same wind since the hail in June. Cause unknown.
+urgent_mixed|Oil change done, filters replaced, lift certified until March. Noticed a fresh split along the trailing edge of blade B on the way down.
+urgent_mixed|Blade C patch from 2024 is holding. New chordwise crack just outboard of it.
+urgent_mixed|Site visit cancelled for snow, rebooked. Reminder that the blade A strike damage is still open.
+urgent_mixed|Tip repair signed off in April, but the filler has come out again and water runs from the drain hole side.
+urgent_mixed|No issues on A and B. C has a soft area near the web that should not wait for the annual.
+calm_routine|Annual service completed. All checks within limits.
+calm_routine|Greased main bearing, topped up hydraulic oil. Next service in October.
+calm_routine|Software updated to 4.2. Restarted without alarms.
+calm_routine|Access lift inspected and certified.
+calm_routine|Routine visit, nothing to report.
+calm_routine|Replaced anemometer. Readings match the met mast.
+calm_negated|Checked all three blades after the storm, no cracks or delamination found.
+calm_negated|Reported lightning strike was on the neighbouring site, no damage here.
+calm_negated|Tap test along the full trailing edge, no soft spots.
+calm_negated|Tower welds examined. No corrosion, no cracking.
+calm_negated|Suspected crack on blade B turned out to be a smear of grease. Wiped off.
+calm_negated|Vibration alarm traced to a faulty sensor. Sensor swapped, blades fine.
+calm_repaired|Crack on blade A ground out and laminated 3 March. Ultrasonic check passed.
+calm_repaired|Leading edge erosion repaired on all blades last month, new tape applied.
+calm_repaired|Lightning damage at tip of blade C fixed by rope team, signed off.
+calm_repaired|Loose flange bolts retorqued and marked, recheck after 500 h was good.
+calm_repaired|Blade B replaced with a new one in May after the delamination.
+calm_repaired|Open bond line injected and clamped. Follow-up photos clean.
+calm_cosmetic|Insect dirt along the leading edges. Wash when convenient.
+calm_cosmetic|Paint slightly faded on the nacelle cover.
+calm_cosmetic|Grease streak running down the tower from the yaw deck. Cosmetic.
+calm_cosmetic|Light surface scuffs from the transport frame, same as at delivery.
+calm_cosmetic|Number decal peeling at the tower door.
+calm_cosmetic|Bird droppings on the nacelle roof.
+calm_elsewhere|Crack in the concrete of the access road near this turbine. Civil team informed.
+calm_elsewhere|Service van damaged the gate. Repair booked with the landowner.
+calm_elsewhere|Transformer kiosk door has rusty hinges.
+calm_elsewhere|Visitor asked about the blade failure at another operator's farm. Sent them the press line.
+calm_elsewhere|Broken step on the stairs to the site office, urgent for the contractor.
+calm_elsewhere|Lightning warning stopped work at noon. Will finish the lamp replacement tomorrow.
