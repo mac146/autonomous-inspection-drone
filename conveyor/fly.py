@@ -222,7 +222,7 @@ class Flight:
         p, n = self.pilot, self.pilot.beliefs.normal
         return {"phase": p.phase, "pos": [round(v, 2) for v in p.pos or (0, 0, 0)],
                 "speed": round(math.hypot(*self.link.velocity), 1), "side": p.side, "focus": p.focus,
-                "battery": round(100 * p.energy_wh / 18.0, 1), "wind": self.link.wind_speed,
+                "battery": round(100 * p.energy_wh / 18.0, 1), "wind": self.wind,
                 "belief": [round(float(v), 3) for v in p.beliefs.fault()], "normal": n,
                 "read": sorted({i for i, _ in p.readings}), "looked": [k["roller"] for k in p.looks],
                 "used": round(p.used), "slot": p.budget, "events": self.events[-3:],

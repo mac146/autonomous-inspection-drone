@@ -14,6 +14,7 @@ roller and the usual spread. (Trying it: this suited them better than the median
     hottest      surveys first, then looks closer at the hottest rollers on the way back
     suspicion    Bayesian beliefs, looks closer at the most likely faults
     active       Bayesian beliefs, buys the look that improves the report most per second
+    active_assumed   the same without learning how warm healthy rollers run here
 """
 from __future__ import annotations
 

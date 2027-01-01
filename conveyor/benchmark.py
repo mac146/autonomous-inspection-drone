@@ -74,12 +74,14 @@ def main():
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--out", default="results/conveyor_benchmark.json")
     args = ap.parse_args()
-    result, rng = {"conveyors": args.conveyors, "first_seed": args.first_seed, "length_m": args.length, "view": args.view}, np.random.default_rng(0)
+    seeds, rng = range(args.first_seed, args.first_seed + args.conveyors), np.random.default_rng(0)
+    result = {"conveyors": args.conveyors, "first_seed": args.first_seed,
+              "length_m": args.length, "view": args.view}
     with Pool(args.workers) as pool:
         settings = result["tuned"] = tune(pool, args.length, args.view)
         for label, world in WORLDS.items():
             jobs = [(n, s, args.length, world, settings.get(n, {}), args.view)
-                    for n in POLICIES for s in range(args.first_seed, args.first_seed + args.conveyors)]
+                    for n in POLICIES for s in seeds]
             flat = pool.map(run, jobs, 5)
             k = args.conveyors
             rows = {n: flat[i * k:(i + 1) * k] for i, n in enumerate(POLICIES)}

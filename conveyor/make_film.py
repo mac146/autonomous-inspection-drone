@@ -24,7 +24,7 @@ from conveyor.policies import REPORT_AT
 from simulation.demo.make_film import (
     BAD, DIM, GO, H, INK, LINE, OK, OUT_FPS, PANEL, W, F, Film, card, wrap)
 
-TRAVEL, FIRST_LOOKS, LOOKS, TAKEOFF = 14.0, 4.0, 7.0, 5.0       # playing speeds
+TRAVEL, FIRST_LOOKS, LOOKS, TAKEOFF = 16.0, 4.0, 9.0, 5.0       # playing speeds
 STRIP = (40, 872, 1880, 966)                                    # one bar per roller
 
 
@@ -83,12 +83,16 @@ def frame_at(chase, thermal, s, speed):
     draw.rounded_rectangle((24, 92, 138, 134), 8, fill=(0, 0, 0))
     draw.text((81, 113), f"{speed:.0f}x speed", font=F["xs"], fill=INK, anchor="mm")
     draw.rectangle((1280, 548, 1920, 584), fill=(0, 0, 0))
-    draw.text((1296, 566), "Thermal camera (simulated). Boxes: rollers being read", font=F["xs"], fill=INK, anchor="lm")
+    draw.text((1296, 566), "Thermal camera (simulated). Boxes: rollers being read", font=F["xs"],
+              fill=INK, anchor="lm")
     draw.text((1300, 616), PHASES.get(s["phase"], s["phase"]), font=F["h"], fill=GO, anchor="lm")
     for k, (name, value) in enumerate([
-            ("Battery", f"{s['battery']:.0f}%"), ("Speed", f"{s['speed']:.1f} m/s"), ("Wind", "3 m/s, gusts"),
-            ("Closer looks", f"{len(s['looked'])}"), ("Time for looks", f"{min(s['used'], s['slot']):.0f}/{s['slot']:.0f} s"),
-            ("Normal warmth", f"+{s['normal'][0]:.0f}°" if s["phase"] not in ("CLIMB", "START", "OUT") else "learning")]):
+            ("Battery", f"{s['battery']:.0f}%"), ("Speed", f"{s['speed']:.1f} m/s"),
+            ("Wind", f"{s['wind']:.0f} m/s, gusts"),
+            ("Closer looks", f"{len(s['looked'])}"),
+            ("Time for looks", f"{min(s['used'], s['slot']):.0f}/{s['slot']:.0f} s"),
+            ("Normal warmth", "learning" if s["phase"] in ("CLIMB", "START", "OUT")
+             else f"+{s['normal'][0]:.0f}°")]):
         x, y = 1300 + 208 * (k % 3), 660 + 66 * (k // 3)
         draw.text((x, y), name, font=F["xs"], fill=DIM, anchor="lm")
         draw.text((x, y + 27), value, font=F["t"], fill=INK, anchor="lm")
