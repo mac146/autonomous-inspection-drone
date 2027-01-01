@@ -162,7 +162,22 @@ photos not used for training; near-copies are kept on one side of the split.
 - "Found" means a detection overlaps the labelled defect (IoU at least 0.1). Outlines are
   rough: only 21% to 24% reach the usual, stricter 0.5.
 - On damage-free areas cut from held-out photos it raised a false alarm on 10% (13 of 128),
-  or 14% where the area had visible texture. It has not been tested on whole healthy blades.
+  or 14% where the area had visible texture. Whole healthy blades are much worse; see below.
+
+**Whole healthy blades** (`perception/evaluate_healthy_blades.py`; photos of six small blades from
+Utah Valley University, 200 of each kind, average of 3 splits). Share of photos with an alarm:
+
+| trained on | healthy, indoor | healthy, outdoor | faulty, indoor | faulty, outdoor |
+|---|---|---|---|---|
+| damage photos only (the saved model) | 34% | 44% | 80% | 77% |
+| plus healthy outdoor photos | 3% | (trained on) | 37% | (trained on) |
+| plus healthy indoor photos | (trained on) | 16% | (trained on) | 42% |
+
+So the saved model raises a false alarm on about 4 in 10 healthy blades of a kind it never saw.
+Adding healthy photos cuts that sharply, but it then also flags only
+about 4 in 10 faulty blades instead of 8 in 10: it mostly becomes quieter, not better. The saved model is therefore
+unchanged. It needs damaged **and** healthy photos from the same real site.
+
 - About a third of the photos have a near-copy in the set and some are edited. That did not
   inflate scores: the dataset's own split, which ignores copies, gives 72%.
 - **Do not use it on simulator images:** it raised false alarms on 67% of clean simulated

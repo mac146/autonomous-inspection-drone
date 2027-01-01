@@ -1,0 +1,121 @@
+{
+  "photos_per_kind": 200,
+  "mean": {
+    "damage_photos_only": {
+      "threshold": 0.95,
+      "defects_found": 0.748,
+      "alarms_on_real_damage": 0.861,
+      "indoor_healthy_flagged": 0.342,
+      "indoor_faulty_flagged": 0.797,
+      "outdoor_healthy_flagged": 0.44,
+      "outdoor_faulty_flagged": 0.768
+    },
+    "plus_indoor_healthy": {
+      "threshold": 0.933,
+      "defects_found": 0.759,
+      "alarms_on_real_damage": 0.844,
+      "indoor_healthy_flagged": 0.008,
+      "indoor_faulty_flagged": 0.34,
+      "outdoor_healthy_flagged": 0.158,
+      "outdoor_faulty_flagged": 0.417
+    },
+    "plus_outdoor_healthy": {
+      "threshold": 0.933,
+      "defects_found": 0.77,
+      "alarms_on_real_damage": 0.83,
+      "indoor_healthy_flagged": 0.028,
+      "indoor_faulty_flagged": 0.373,
+      "outdoor_healthy_flagged": 0.007,
+      "outdoor_faulty_flagged": 0.252
+    }
+  },
+  "splits": {
+    "damage_photos_only": [
+      {
+        "threshold": 0.95,
+        "defects_found": 0.734,
+        "alarms_on_real_damage": 0.865,
+        "indoor_healthy_flagged": 0.255,
+        "indoor_faulty_flagged": 0.75,
+        "outdoor_healthy_flagged": 0.36,
+        "outdoor_faulty_flagged": 0.705
+      },
+      {
+        "threshold": 0.95,
+        "defects_found": 0.743,
+        "alarms_on_real_damage": 0.843,
+        "indoor_healthy_flagged": 0.375,
+        "indoor_faulty_flagged": 0.84,
+        "outdoor_healthy_flagged": 0.535,
+        "outdoor_faulty_flagged": 0.83
+      },
+      {
+        "threshold": 0.95,
+        "defects_found": 0.768,
+        "alarms_on_real_damage": 0.876,
+        "indoor_healthy_flagged": 0.395,
+        "indoor_faulty_flagged": 0.8,
+        "outdoor_healthy_flagged": 0.425,
+        "outdoor_faulty_flagged": 0.77
+      }
+    ],
+    "plus_indoor_healthy": [
+      {
+        "threshold": 0.95,
+        "defects_found": 0.729,
+        "alarms_on_real_damage": 0.892,
+        "indoor_healthy_flagged": 0.0,
+        "indoor_faulty_flagged": 0.295,
+        "outdoor_healthy_flagged": 0.115,
+        "outdoor_faulty_flagged": 0.32
+      },
+      {
+        "threshold": 0.95,
+        "defects_found": 0.755,
+        "alarms_on_real_damage": 0.846,
+        "indoor_healthy_flagged": 0.0,
+        "indoor_faulty_flagged": 0.295,
+        "outdoor_healthy_flagged": 0.115,
+        "outdoor_faulty_flagged": 0.37
+      },
+      {
+        "threshold": 0.9,
+        "defects_found": 0.793,
+        "alarms_on_real_damage": 0.793,
+        "indoor_healthy_flagged": 0.025,
+        "indoor_faulty_flagged": 0.43,
+        "outdoor_healthy_flagged": 0.245,
+        "outdoor_faulty_flagged": 0.56
+      }
+    ],
+    "plus_outdoor_healthy": [
+      {
+        "threshold": 0.9,
+        "defects_found": 0.799,
+        "alarms_on_real_damage": 0.782,
+        "indoor_healthy_flagged": 0.06,
+        "indoor_faulty_flagged": 0.475,
+        "outdoor_healthy_flagged": 0.015,
+        "outdoor_faulty_flagged": 0.31
+      },
+      {
+        "threshold": 0.95,
+        "defects_found": 0.777,
+        "alarms_on_real_damage": 0.852,
+        "indoor_healthy_flagged": 0.005,
+        "indoor_faulty_flagged": 0.325,
+        "outdoor_healthy_flagged": 0.005,
+        "outdoor_faulty_flagged": 0.23
+      },
+      {
+        "threshold": 0.95,
+        "defects_found": 0.734,
+        "alarms_on_real_damage": 0.855,
+        "indoor_healthy_flagged": 0.02,
+        "indoor_faulty_flagged": 0.32,
+        "outdoor_healthy_flagged": 0.0,
+        "outdoor_faulty_flagged": 0.215
+      }
+    ]
+  }
+}
