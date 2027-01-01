@@ -38,6 +38,7 @@ from perception.camera_detector import detect_corrosion
 from simulation.cockpit.child import start_child
 from simulation.cockpit.control import Pilot
 from simulation.cockpit.layout import CAM_HFOV, PAD, SITES
+from simulation.cockpit.recorder import Recorder
 from simulation.cockpit.world import build_world
 
 TICK_S = 0.05
@@ -74,6 +75,7 @@ class Feed:
 
 class Cockpit:
     def __init__(self, engine, site):
+        self.recorder = None
         self.px4 = None              # None: idealised drone moved directly by Gazebo
         self.arming = False
         self.lock = threading.Lock()
@@ -98,6 +100,27 @@ class Cockpit:
             self.photos[entry["photo"]] = self.feeds["nose"].jpeg
         self.events.append(entry)
         print(f"[{kind}] {text}", flush=True)
+        if self.recorder:
+            auto = self.pilot.auto
+            finding = auto.findings[-1] if kind == "finding" and auto and auto.findings else None
+            self.recorder.event(kind, text, finding, self.photos.get(entry.get("photo")))
+
+    def snapshot(self):
+        """Copies for the recorder; holds the lock only while copying."""
+        with self.lock:
+            p, auto, link = self.pilot, self.pilot.auto, self.px4
+            truth = link.truth if link else None
+            return {
+                "mode": p.mode, "pos": self.pose[0] if self.pose else (0.0, 0.0, 0.0),
+                "battery": p.battery, "speed": math.sqrt(sum(v * v for v in p.vel)),
+                "wind": tuple(p.wind_now) if link else None,
+                "true_pos": (truth[0][0], truth[0][1], truth[0][2] + PAD[2]) if truth else None,
+                "flown_by": "PX4" if link else "simple drone",
+                "turbines": [{"id": t.id, "x": t.x, "y": t.y, "priority": t.priority}
+                             for t in p.turbines],
+                "auto": {"index": auto.i, "looking": auto.phase in ("SCAN", "RELOOK", "DWELL"),
+                         "judged": [tuple(j[:2]) for j in auto.judged]} if auto else None,
+            }
 
     def use_px4(self, link):
         self.px4 = link
@@ -229,6 +252,7 @@ class Cockpit:
                               "found": bool(auto) and any(f["target_id"] == t.id for f in auto.findings)}
                              for t in p.turbines],
                 "events": list(self.events),
+                "report": bool(self.recorder and self.recorder.latest_report),
             }
 
 
@@ -261,6 +285,8 @@ def make_handler(cockpit, port):
                 self._send(page, "text/html; charset=utf-8")
             elif self.path == "/status":
                 self._send(json.dumps(cockpit.status()).encode())
+            elif self.path == "/report" and cockpit.recorder and cockpit.recorder.latest_report:
+                self._send(cockpit.recorder.latest_report.read_bytes(), "text/html; charset=utf-8")
             elif self.path in cockpit.photos:
                 self._send(cockpit.photos[self.path], "image/jpeg")
             elif self.path.startswith("/video/") and self.path[7:] in cockpit.feeds:
@@ -385,6 +411,8 @@ def main():
     try:
         px4 = start_px4(args.flight, args.wind, args.wind_to, args.port)
         cockpit.use_px4(px4)
+        cockpit.recorder = Recorder(ROOT / "flights", args.site, cockpit.pilot.engine.name,
+                                    cockpit.snapshot).start()
         threading.Thread(target=web.serve_forever, daemon=True).start()
         threading.Thread(target=cockpit.control_loop, daemon=True).start()
         if px4:
@@ -407,6 +435,8 @@ def main():
     except KeyboardInterrupt:
         print("Stopping...", flush=True)
     finally:
+        if cockpit.recorder:
+            cockpit.recorder.close()
         if px4:
             px4.close()
         stop_gazebo(gazebo)

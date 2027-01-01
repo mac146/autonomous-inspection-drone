@@ -43,6 +43,7 @@
   dl { margin:0; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   dt { color:var(--dim); } dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
   #map { width:100%; background:#0c1116; border-radius:8px; }
+  #report { color:#7cc4ff; }
   .key { font-size:12.5px; color:var(--dim); }
   h2 { font-size:15px; margin:0 0 6px; }
   #log { list-style:none; margin:0; padding:0; display:grid; gap:7px; font-size:13.5px; color:var(--dim); }
@@ -78,6 +79,7 @@
   <dl><dt>Height</dt><dd id="alt"></dd><dt>Speed</dt><dd id="spd"></dd><dt>Wind</dt><dd id="wind"></dd><dt>Position error</dt><dd id="err"></dd><dt>Camera sees</dt><dd id="sees"></dd></dl>
   <canvas id="map" width="280" height="190" role="img" aria-label="Map of drone and turbines"></canvas>
   <div class="key">White: turbine. Orange: being inspected. Red: defect found. “!”: high priority.</div>
+  <a id="report" href="/report" target="_blank" hidden>Open the inspection report</a>
   <div><h2>What happened</h2><ul id="log"></ul></div>
 </aside>
 <script>
@@ -154,6 +156,7 @@ function draw(s) {
   if (s.flight.arming) $("hint").textContent = "PX4 is checking and starting the motors…";
   $("sees").textContent = s.sees.length ? `corrosion ${Math.round(s.sees[0] * 100)}%` : "nothing";
   $("warn").hidden = !s.warning; $("warn").textContent = s.warning || "";
+  $("report").hidden = !s.report;
   const key = s.events.length ? s.events[s.events.length - 1].id : "";
   if (key !== logKey) {
     logKey = key;
