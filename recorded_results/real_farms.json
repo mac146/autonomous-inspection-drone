@@ -1,0 +1,379 @@
+{
+ "assumptions": {
+  "close_look_s": 150.0,
+  "defects_per_turbine": 0.438,
+  "sides": 4,
+  "drones": {
+   "ours": {
+    "name": "Our simulated 18 Wh drone",
+    "hover_s": 1086.431675519073,
+    "reserve": 0.15,
+    "cruise": 5.0,
+    "max_airspeed": 7.5,
+    "scan_speed": 2.0,
+    "climb": 3.0,
+    "max_wind": 5.0,
+    "max_gust": 8.9,
+    "max_wind_to_tower": 1.5,
+    "note": "Limits from control.py; 8.9 m/s is the strongest gust it completed a flight in. Its 30 m ceiling is ignored: at real hub heights it could not reach the blades."
+   },
+   "commercial": {
+    "name": "ASSUMED commercial-class drone",
+    "hover_s": 2700.0,
+    "reserve": 0.2,
+    "cruise": 10.0,
+    "max_airspeed": 15.0,
+    "scan_speed": 2.0,
+    "climb": 5.0,
+    "max_wind": 10.0,
+    "max_gust": 12.0,
+    "max_wind_to_tower": 3.0,
+    "note": "Only anchored to one product: DJI states 55 min without payload and 12 m/s wind resistance for the Matrice 350 RTK. 45 min with a camera and every other value is assumed, including twice our limit towards the tower."
+   }
+  },
+  "wind": "ERA5-based reanalysis, hourly, 2023-2025, grid cells of roughly 10-30 km; average moved to hub height from 10 m and 100 m; gusts are at 10 m only. Rain, fog, waves, icing and permits are ignored."
+ },
+ "farms": {
+  "block_island": {
+   "name": "Block Island",
+   "turbines": 5,
+   "hub_height_m": 106.0,
+   "rotor_diameter_m": 150.0,
+   "typical_gap_m": 836,
+   "drones": {
+    "ours": {
+     "coverage": {
+      "one_side_of_a_turbine_min": 3.8,
+      "all_sides_of_a_turbine_min": 15.0,
+      "turbines_one_side_still_air": 2,
+      "turbines_one_side_at_wind_limit": 1,
+      "turbines_all_sides_still_air": 0,
+      "sides_of_one_turbine": 3,
+      "after_one_side_of_each": [
+       {
+        "turbines": 1,
+        "close_looks_left": 4,
+        "defects_expected": 0.4
+       },
+       {
+        "turbines": 2,
+        "close_looks_left": 0,
+        "defects_expected": 0.9
+       }
+      ]
+     },
+     "share_of_daylight": {
+      "average_within_limit": 0.207,
+      "average_and_gusts_within_limit": 0.207,
+      "and_rule_ok_on_one_fixed_side": 0.135,
+      "and_rule_ok_on_all_four_sides": 0.024,
+      "days_with_3_good_hours_in_a_row": 0.328
+     }
+    },
+    "commercial": {
+     "coverage": {
+      "one_side_of_a_turbine_min": 3.8,
+      "all_sides_of_a_turbine_min": 15.0,
+      "turbines_one_side_still_air": 5,
+      "turbines_one_side_at_wind_limit": 4,
+      "turbines_all_sides_still_air": 2,
+      "sides_of_one_turbine": 4,
+      "after_one_side_of_each": [
+       {
+        "turbines": 1,
+        "close_looks_left": 12,
+        "defects_expected": 0.4
+       },
+       {
+        "turbines": 2,
+        "close_looks_left": 10,
+        "defects_expected": 0.9
+       },
+       {
+        "turbines": 3,
+        "close_looks_left": 7,
+        "defects_expected": 1.3
+       },
+       {
+        "turbines": 4,
+        "close_looks_left": 4,
+        "defects_expected": 1.8
+       },
+       {
+        "turbines": 5,
+        "close_looks_left": 2,
+        "defects_expected": 2.2
+       }
+      ]
+     },
+     "share_of_daylight": {
+      "average_within_limit": 0.657,
+      "average_and_gusts_within_limit": 0.641,
+      "and_rule_ok_on_one_fixed_side": 0.44,
+      "and_rule_ok_on_all_four_sides": 0.1,
+      "days_with_3_good_hours_in_a_row": 0.744
+     }
+    }
+   }
+  },
+  "beethoven": {
+   "name": "Beethoven Wind",
+   "turbines": 43,
+   "hub_height_m": 80.0,
+   "rotor_diameter_m": 87.0,
+   "typical_gap_m": 380,
+   "drones": {
+    "ours": {
+     "coverage": {
+      "one_side_of_a_turbine_min": 2.2,
+      "all_sides_of_a_turbine_min": 8.7,
+      "turbines_one_side_still_air": 3,
+      "turbines_one_side_at_wind_limit": 3,
+      "turbines_all_sides_still_air": 1,
+      "sides_of_one_turbine": 4,
+      "after_one_side_of_each": [
+       {
+        "turbines": 1,
+        "close_looks_left": 4,
+        "defects_expected": 0.4
+       },
+       {
+        "turbines": 2,
+        "close_looks_left": 3,
+        "defects_expected": 0.9
+       },
+       {
+        "turbines": 3,
+        "close_looks_left": 1,
+        "defects_expected": 1.3
+       }
+      ]
+     },
+     "share_of_daylight": {
+      "average_within_limit": 0.341,
+      "average_and_gusts_within_limit": 0.334,
+      "and_rule_ok_on_one_fixed_side": 0.228,
+      "and_rule_ok_on_all_four_sides": 0.039,
+      "days_with_3_good_hours_in_a_row": 0.462
+     }
+    },
+    "commercial": {
+     "coverage": {
+      "one_side_of_a_turbine_min": 2.2,
+      "all_sides_of_a_turbine_min": 8.7,
+      "turbines_one_side_still_air": 11,
+      "turbines_one_side_at_wind_limit": 9,
+      "turbines_all_sides_still_air": 3,
+      "sides_of_one_turbine": 4,
+      "after_one_side_of_each": [
+       {
+        "turbines": 1,
+        "close_looks_left": 13,
+        "defects_expected": 0.4
+       },
+       {
+        "turbines": 2,
+        "close_looks_left": 12,
+        "defects_expected": 0.9
+       },
+       {
+        "turbines": 3,
+        "close_looks_left": 10,
+        "defects_expected": 1.3
+       },
+       {
+        "turbines": 4,
+        "close_looks_left": 9,
+        "defects_expected": 1.8
+       },
+       {
+        "turbines": 5,
+        "close_looks_left": 8,
+        "defects_expected": 2.2
+       },
+       {
+        "turbines": 6,
+        "close_looks_left": 6,
+        "defects_expected": 2.6
+       },
+       {
+        "turbines": 7,
+        "close_looks_left": 5,
+        "defects_expected": 3.1
+       },
+       {
+        "turbines": 8,
+        "close_looks_left": 4,
+        "defects_expected": 3.5
+       },
+       {
+        "turbines": 9,
+        "close_looks_left": 2,
+        "defects_expected": 3.9
+       },
+       {
+        "turbines": 10,
+        "close_looks_left": 1,
+        "defects_expected": 4.4
+       },
+       {
+        "turbines": 11,
+        "close_looks_left": 0,
+        "defects_expected": 4.8
+       }
+      ]
+     },
+     "share_of_daylight": {
+      "average_within_limit": 0.851,
+      "average_and_gusts_within_limit": 0.771,
+      "and_rule_ok_on_one_fixed_side": 0.517,
+      "and_rule_ok_on_all_four_sides": 0.161,
+      "days_with_3_good_hours_in_a_row": 0.87
+     }
+    }
+   }
+  },
+  "middelgrunden": {
+   "name": "Middelgrunden",
+   "turbines": 20,
+   "hub_height_m": 64.0,
+   "rotor_diameter_m": 76.0,
+   "typical_gap_m": 182,
+   "drones": {
+    "ours": {
+     "coverage": {
+      "one_side_of_a_turbine_min": 1.9,
+      "all_sides_of_a_turbine_min": 7.6,
+      "turbines_one_side_still_air": 5,
+      "turbines_one_side_at_wind_limit": 4,
+      "turbines_all_sides_still_air": 1,
+      "sides_of_one_turbine": 4,
+      "after_one_side_of_each": [
+       {
+        "turbines": 1,
+        "close_looks_left": 5,
+        "defects_expected": 0.4
+       },
+       {
+        "turbines": 2,
+        "close_looks_left": 3,
+        "defects_expected": 0.9
+       },
+       {
+        "turbines": 3,
+        "close_looks_left": 2,
+        "defects_expected": 1.3
+       },
+       {
+        "turbines": 4,
+        "close_looks_left": 1,
+        "defects_expected": 1.8
+       },
+       {
+        "turbines": 5,
+        "close_looks_left": 0,
+        "defects_expected": 2.2
+       }
+      ]
+     },
+     "share_of_daylight": {
+      "average_within_limit": 0.322,
+      "average_and_gusts_within_limit": 0.31,
+      "and_rule_ok_on_one_fixed_side": 0.209,
+      "and_rule_ok_on_all_four_sides": 0.037,
+      "days_with_3_good_hours_in_a_row": 0.415
+     }
+    },
+    "commercial": {
+     "coverage": {
+      "one_side_of_a_turbine_min": 1.9,
+      "all_sides_of_a_turbine_min": 7.6,
+      "turbines_one_side_still_air": 14,
+      "turbines_one_side_at_wind_limit": 12,
+      "turbines_all_sides_still_air": 4,
+      "sides_of_one_turbine": 4,
+      "after_one_side_of_each": [
+       {
+        "turbines": 1,
+        "close_looks_left": 13,
+        "defects_expected": 0.4
+       },
+       {
+        "turbines": 2,
+        "close_looks_left": 12,
+        "defects_expected": 0.9
+       },
+       {
+        "turbines": 3,
+        "close_looks_left": 11,
+        "defects_expected": 1.3
+       },
+       {
+        "turbines": 4,
+        "close_looks_left": 10,
+        "defects_expected": 1.8
+       },
+       {
+        "turbines": 5,
+        "close_looks_left": 9,
+        "defects_expected": 2.2
+       },
+       {
+        "turbines": 6,
+        "close_looks_left": 8,
+        "defects_expected": 2.6
+       },
+       {
+        "turbines": 7,
+        "close_looks_left": 7,
+        "defects_expected": 3.1
+       },
+       {
+        "turbines": 8,
+        "close_looks_left": 6,
+        "defects_expected": 3.5
+       },
+       {
+        "turbines": 9,
+        "close_looks_left": 5,
+        "defects_expected": 3.9
+       },
+       {
+        "turbines": 10,
+        "close_looks_left": 4,
+        "defects_expected": 4.4
+       },
+       {
+        "turbines": 11,
+        "close_looks_left": 3,
+        "defects_expected": 4.8
+       },
+       {
+        "turbines": 12,
+        "close_looks_left": 2,
+        "defects_expected": 5.2
+       },
+       {
+        "turbines": 13,
+        "close_looks_left": 1,
+        "defects_expected": 5.7
+       },
+       {
+        "turbines": 14,
+        "close_looks_left": 0,
+        "defects_expected": 6.1
+       }
+      ]
+     },
+     "share_of_daylight": {
+      "average_within_limit": 0.847,
+      "average_and_gusts_within_limit": 0.714,
+      "and_rule_ok_on_one_fixed_side": 0.487,
+      "and_rule_ok_on_all_four_sides": 0.154,
+      "days_with_3_good_hours_in_a_row": 0.78
+     }
+    }
+   }
+  }
+ }
+}
