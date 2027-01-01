@@ -337,6 +337,8 @@ def test_sites_are_random_repeatable_and_leave_the_pad_and_turbines_free():
         assert gap_to_obstacles(a.obstacles, (0, 0, 10)) > 4
     assert not SITES["small"]().obstacles and len(SITES["obstacles"](3).obstacles) == 6
     assert SITES["obstacles_blades"]().blades
+    film = SITES["obstacles_photos"](1)
+    assert film.zoom and len(film.obstacles) == 6
 
 
 def test_flight_code_never_reads_the_true_obstacles():

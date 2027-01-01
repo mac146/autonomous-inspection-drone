@@ -16,7 +16,8 @@ import numpy as np
 
 from simulation.cockpit.layout import (
     AROUND_LAYERS, AROUND_MAX_M, AROUND_MIN_M, AROUND_RAYS, AROUND_UP, BLADE_CHORD, BLADE_LENGTH,
-    BLADE_THICK, HUB_HEIGHT, HUB_Z, PAD, ROTOR_X, TOWER_RADIUS, Site, blade_site, default_site)
+    BLADE_THICK, HUB_HEIGHT, HUB_Z, PAD, ROTOR_X, TOWER_RADIUS, Site, blade_site, default_site,
+    photo_site)
 
 KINDS = ("crane", "mast", "tree", "lift")
 
@@ -109,13 +110,13 @@ def _fits(new, turbines):
     return True
 
 
-def obstacle_site(seed=None, blades=False, count=6) -> Site:
-    """The small (or the blades) site with unknown obstacles where the drone wants to fly.
+def obstacle_site(seed=None, blades=False, count=6, photos=False) -> Site:
+    """The small (or the blades, or the realistic photos) site with unknown obstacles where the drone wants to fly.
 
     They may also stand exactly where it wants to inspect from: then it has to give that up.
     """
     rng = random.Random(f"obstacles-{seed}")
-    site = blade_site(seed) if blades else Site(default_site())
+    site = (photo_site() if photos else blade_site(seed) if blades else Site(default_site()))
     reach = max(abs(t.y) for t in site.turbines) + 5
     while len(site.obstacles) < count:
         new = make(rng.choice(KINDS), rng.uniform(3, 28), rng.uniform(-reach, reach), rng)

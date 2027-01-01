@@ -168,13 +168,14 @@ def photo_site(seed=None) -> Site:
                 map_error_m=1.5, zoom=True)
 
 
-def _with_obstacles(blades):
+def _with_obstacles(blades=False, photos=False):
     def site(seed=None):
         from simulation.cockpit.site_obstacles import obstacle_site    # it imports this file
-        return obstacle_site(seed, blades)
+        return obstacle_site(seed, blades, photos=photos)
     return site
 
 
 SITES = {"small": lambda: Site(default_site()), "farm": farm_site, "blades": blade_site,
          "photos": photo_site, "obstacles": _with_obstacles(False),
-         "obstacles_blades": _with_obstacles(True)}
+         "obstacles_blades": _with_obstacles(True),
+         "obstacles_photos": _with_obstacles(photos=True)}

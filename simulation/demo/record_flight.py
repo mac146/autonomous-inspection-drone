@@ -8,6 +8,7 @@ Writes chase.mp4, zoom.mp4, status.jsonl (what the cockpit said, with times) and
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import signal
@@ -21,7 +22,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from simulation.cockpit.layout import photo_site
+from simulation.cockpit.ideal_sensors import gap_to_turbine
+from simulation.cockpit.layout import SITES
+from simulation.cockpit.site_obstacles import gap_to_obstacles
 
 FPS = 15
 URL = "http://127.0.0.1:{}"       # the port is filled in by main()
@@ -78,10 +81,21 @@ def score(flight, site):
                         "photo": m.photo} for tid, b, s, m in damage if m.photo not in found]}
 
 
+def nearest_things(track, site):
+    """How close it truly came to anything, from the true positions in the flight's track.csv."""
+    rows = list(csv.DictReader(track.open(encoding="utf-8")))
+    points = [[float(r[k]) for k in ("true_x", "true_y", "true_z")] for r in rows if r["true_x"]]
+    path = [[a + (b - a) * k / 4 for a, b in zip(p, q)] for p, q in zip(points, points[1:])
+            for k in range(4)]                   # recorded five times a second: fill the gaps
+    return {"nearest_obstacle_m": round(min(gap_to_obstacles(site.obstacles, p) for p in path), 2),
+            "nearest_turbine_m": round(min(gap_to_turbine(t, p) for p in path for t in site.turbines), 2)}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=Path.home() / "demo")
     ap.add_argument("--wind", default="4")
+    ap.add_argument("--site", choices=["photos", "obstacles_photos"], default="photos")
     ap.add_argument("--seed", type=int, default=0, help="another layout of damage; 0: the usual")
     ap.add_argument("--limit", type=float, default=1200, help="seconds")
     ap.add_argument("--port", type=int, default=8772, help="two flights need two ports")
@@ -92,7 +106,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     log = open(args.out / "cockpit.log", "w")
     cockpit = subprocess.Popen(
-        ["bash", str(ROOT / "simulation/cockpit.sh"), "--site", "photos", "--flight", "px4",
+        ["bash", str(ROOT / "simulation/cockpit.sh"), "--site", args.site, "--flight", "px4",
          "--wind", args.wind, "--port", str(args.port), "--no-browser",
          "--seed", str(args.seed)],
         stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
@@ -143,7 +157,10 @@ def main():
             os.killpg(cockpit.pid, signal.SIGKILL)
     saved = (args.out / "cockpit.log").read_text().rsplit("Flight saved: ", 1)[1].splitlines()[0]
     flight = json.loads(Path(saved).with_name("flight.json").read_text(encoding="utf-8"))
-    result = {"landed": landed_at is not None, **score(flight, photo_site(args.seed or None))}
+    site = SITES[args.site](args.seed or None)
+    result = {"landed": landed_at is not None, **score(flight, site)}
+    if site.obstacles:
+        result.update(nearest_things(Path(saved).with_name("track.csv"), site))
     (args.out / "score.json").write_text(json.dumps(result, indent=1))
     print(json.dumps(result, indent=1))
 
