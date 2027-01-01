@@ -5,25 +5,33 @@ on the west faces, so the drone inspects facing +x. Units are metres.
 """
 from __future__ import annotations
 
+import copy
 import random
 from dataclasses import dataclass, field
 
 TOWER_RADIUS = 0.8
 HUB_HEIGHT = 22.0
 BLADE_LENGTH = 6.0
+ROTOR_X = -1.7                # blade plane, relative to the tower axis
+HUB_Z = HUB_HEIGHT + 0.5
+BLADE_CHORD, BLADE_THICK = 0.5, 0.12
 SPACING = 18.0
 PAD = (0.0, 0.0, 0.35)
 
 CAM_FORWARD = 0.6            # nose camera offset from the drone centre
 CAM_W, CAM_H, CAM_HFOV = 640, 480, 1.2
+LIDAR_FOV, LIDAR_RAYS = 2.0, 161
 
 
 @dataclass
 class Mark:
-    """Something painted on a tower: a real defect ("rust") or a harmless decoy."""
+    """Something painted on a tower or blade: a real defect ("rust") or a harmless decoy."""
     kind: str                # rust | faint_rust | red_band | mud | label
-    z: float
+    z: float                 # height on the tower
     size: float = 0.8
+    blade: int = -1          # 0, 1, 2: on that blade instead of the tower
+    along: float = 0.0       # metres from the hub, on a blade
+    side: str = "front"      # front | back of the blade
 
     @property
     def is_defect(self) -> bool:
@@ -37,6 +45,7 @@ class Turbine:
     y: float
     priority: str = "normal"
     marks: list = field(default_factory=list)
+    rotor_deg: float | None = 0.0    # where blade 0 stopped, from straight up; None: unknown
 
 
 @dataclass
@@ -46,6 +55,18 @@ class Site:
     fence_x: tuple = (-15.0, 45.0)
     fence_y: tuple = (-45.0, 45.0)
     close_look_s: float = 2.5
+    blades: bool = False             # inspect the blades too, front and back
+    map_error_m: float = 0.0         # the drone's map is this far off, up to, in x and in y
+
+    def surveyed(self) -> list:
+        """The turbines as the drone's map has them: wrong by a little, blade angle unknown."""
+        rng, out = random.Random("survey"), copy.deepcopy(self.turbines)
+        for t in out:
+            t.marks = []             # never leak the answers to the autopilot
+            t.x += rng.uniform(-1, 1) * self.map_error_m
+            t.y += rng.uniform(-1, 1) * self.map_error_m
+            t.rotor_deg = None
+        return out
 
 
 def default_site() -> list:
@@ -95,4 +116,23 @@ def farm_site(seed=None) -> Site:
                 (-65.0, 65.0), close_look_s=150.0)
 
 
-SITES = {"small": lambda: Site(default_site()), "farm": farm_site}
+def blade_site(seed=None) -> Site:
+    """Four turbines with defects on the blades and towers, stopped at any angle, on a map
+    that is up to 1.5 m wrong. With a seed, everything is random."""
+    rng = random.Random(f"blades-{seed}")
+    turbines = []
+    for i, priority in enumerate(["normal", "low", "normal", "high"]):
+        marks = []
+        for side in ("front", "back"):
+            for blade in range(3):
+                if rng.random() < 0.3:
+                    marks.append(Mark(rng.choice(["rust", "faint_rust", "mud"]), 0.0, 0.42,
+                                      blade, round(rng.uniform(2.0, 5.2), 1), side))
+        if rng.random() < 0.5:
+            marks.append(Mark(rng.choice(["rust", "label", "red_band"]), 9.0, 0.8))
+        turbines.append(Turbine(f"T{i + 1}", 18.0, (1.5 - i) * 22.0, priority, marks,
+                                round(rng.uniform(0, 120), 1)))
+    return Site(turbines, (-15.0, 45.0), (-52.0, 52.0), blades=True, map_error_m=1.5)
+
+
+SITES = {"small": lambda: Site(default_site()), "farm": farm_site, "blades": blade_site}

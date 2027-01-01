@@ -10,17 +10,11 @@ from decision_engine.budget_planner import BudgetPlannerEngine
 from decision_engine.interface import DecisionEngine
 from decision_engine.rule_based import RuleBasedEngine
 from simulation.cockpit import control as c
-from simulation.cockpit.layout import CAM_FORWARD, PAD, TOWER_RADIUS, Site, default_site, farm_site
+from simulation.cockpit.geometry import clearance
+from simulation.cockpit.ideal_sensors import gap_to_turbine, look, sense
+from simulation.cockpit.layout import PAD, Site, blade_site, default_site, farm_site
 
 DT = 0.05
-
-
-class FakeDetection:
-    def __init__(self, height, left, confidence):
-        self.height, self.left, self.confidence = height, left, confidence
-
-    def locate(self, camera_z, distance):
-        return self.height, self.left
 
 
 class World:
@@ -32,21 +26,17 @@ class World:
                              lambda kind, text: self.events.append((kind, text)))
         self.pos, self.yaw, self.t = list(pos), 0.0, 0.0
         self.frame = 0
-        self.min_gap = 1e9
+        self.min_gap = self.true_gap = 1e9
+        self.rng = random.Random(0)
 
     def see(self):
-        out = []
-        for t in self.site:
-            gap = t.x - TOWER_RADIUS - (self.pos[0] + CAM_FORWARD)
-            for m in t.marks:
-                if (m.is_defect and 0 < gap < 8 and abs(self.pos[1] - t.y) < 2
-                        and abs(m.z - self.pos[2]) < gap * 0.45):
-                    out.append(FakeDetection(m.z, t.y - self.pos[1], 0.8))
-        return out
+        return look(self.site, self.pos, self.yaw)
 
     def tick(self):
         self.t += DT
         self.frame += 1
+        if self.pilot.auto and self.frame % 4 == 0:
+            sense(self.pilot.auto, self.site, self.pos, self.yaw, self.rng)
         vx, vy, vz, w = self.pilot.step(DT, self.t, self.pos, self.yaw, self.see(), self.frame)
         cs, sn = math.cos(self.yaw), math.sin(self.yaw)
         self.pos[0] += (vx * cs - vy * sn) * DT
@@ -54,8 +44,8 @@ class World:
         self.pos[2] += vz * DT
         self.yaw += w * DT
         for t in self.site:
-            r = math.hypot(self.pos[0] - t.x, self.pos[1] - t.y)
-            self.min_gap = min(self.min_gap, r - c.keepout_radius(self.pos[2]))
+            self.min_gap = min(self.min_gap, clearance(*self.pos[:2], t, self.pos[2])[0])
+            self.true_gap = min(self.true_gap, gap_to_turbine(t, self.pos))
 
 
 def test_drone_stops_when_input_goes_silent():
@@ -92,7 +82,7 @@ def test_home_works_from_anywhere():
     for _ in range(40):
         while True:
             start = (rng.uniform(-14, 44), rng.uniform(-44, 44), rng.uniform(1, 29))
-            if all(math.hypot(start[0] - t.x, start[1] - t.y) > c.keepout_radius(start[2])
+            if all(clearance(*start[:2], t, start[2])[0] > 0
                    for t in default_site()):
                 break
         w = World(pos=start)
@@ -270,3 +260,51 @@ def test_battery_reserve_is_enough_from_the_far_corner_against_the_wind():
     slowest = c.MAX_AIRSPEED - c.MAX_WIND
     needed = far / slowest * c.HOVER_WH_S + far * c.CRUISE_WH_M
     assert needed < 0.15 * c.BATTERY_WH
+
+
+def fly_blades(seed):
+    w = World(site=blade_site(seed))
+    w.pilot.command("auto", 0)
+    auto = w.pilot.auto
+    while w.t < 900 and w.pilot.mode != "LANDED":
+        w.tick()
+    return w, auto
+
+
+def test_blades_are_inspected_on_both_sides_despite_a_wrong_map_and_unknown_angle():
+    wanted = got = 0
+    for seed in range(12):
+        w, auto = fly_blades(seed)
+        assert w.pilot.mode == "LANDED", seed
+        assert w.true_gap > 1.2, (seed, w.true_gap)
+        assert not auto.not_inspected
+        real = {(t.id, "ABC"[m.blade] if m.blade >= 0 else None, m.side if m.blade >= 0 else None)
+                for t in w.site for m in t.marks if m.is_defect}
+        found = {(f["target_id"], f.get("blade"), f.get("side")) for f in auto.findings}
+        assert found <= real, (seed, found - real)
+        wanted, got = wanted + len(real), got + len(real & found)
+    assert got / wanted > 0.9, (got, wanted)
+
+
+def test_map_is_corrected_by_the_lidar():
+    w, auto = fly_blades(3)
+    for true, believed in zip(w.site, auto.turbines):
+        assert math.hypot(true.x - believed.x, true.y - believed.y) < 0.2
+        assert abs(math.remainder(true.rotor_deg - believed.rotor_deg, 120)) < 4
+
+
+def test_turbine_is_skipped_when_the_lidar_cannot_find_it():
+    w = World(site=blade_site(1))
+    w.pilot.command("auto", 0)
+    auto = w.pilot.auto
+    auto.tower_seen = lambda *a: None
+    while w.t < 900 and w.pilot.mode != "LANDED":
+        w.tick()
+    assert w.pilot.mode == "LANDED" and len(auto.not_inspected) == 4 and not auto.findings
+    assert w.true_gap > 1.2
+
+
+def test_autopilot_is_never_given_the_answers():
+    w = World(site=blade_site(2))
+    assert all(not t.marks and t.rotor_deg is None for t in w.pilot.turbines)
+    assert any(t.marks for t in w.site)

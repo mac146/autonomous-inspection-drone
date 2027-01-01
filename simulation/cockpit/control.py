@@ -14,21 +14,26 @@ from decision_engine.types import Action
 from environment_state.state import EnvironmentState
 from perception.observation import Observation
 from safety_policy.safety import SafetyPolicy
+from simulation.cockpit.geometry import ROTOR_Z, clearance, route_around
 from simulation.cockpit.layout import (
-    BLADE_LENGTH, CAM_FORWARD, HUB_HEIGHT, PAD, TOWER_RADIUS)
+    BLADE_LENGTH, BLADE_THICK, CAM_FORWARD, HUB_Z, PAD, ROTOR_X, TOWER_RADIUS)
 
 MAX_SPEED, MAX_CLIMB, MAX_YAW = 5.0, 3.0, 1.2
 MAX_ACCEL = 3.0
 INPUT_TIMEOUT_S = 0.5             # no fresh input -> stop
 FLOOR_Z, CEILING_Z = PAD[2], 30.0
 FENCE_X, FENCE_Y = (-15.0, 45.0), (-45.0, 45.0)
-TOWER_KEEPOUT = TOWER_RADIUS + 2.2       # from the tower axis
-ROTOR_KEEPOUT = BLADE_LENGTH + 1.5
-ROTOR_Z = HUB_HEIGHT - BLADE_LENGTH - 1.5    # above this, keep clear of the blades
 
 STANDOFF, CLOSE_UP = 5.0, 3.0     # camera-side distance from the tower surface
 SCAN_BOTTOM, SCAN_TOP, SCAN_SPEED = 3.0, 14.0, 2.0
 DWELL_S, RELOOK_S = 2.5, 1.0
+# Blades, seen from the front (upwind) and then from behind. Distances from the blade plane.
+LOOK_DISTANCE = 14.0              # far enough to see the whole rotor and its angle
+BLADE_FRONT, BLADE_FRONT_CLOSE, BLADE_BACK = 4.5, 3.1, 5.4
+BLADE_ROOT, BLADE_TIP, BLADE_SPEED = 1.3, 5.6, 1.5
+FIND_TIMEOUT_S = 12.0
+BLADES_S = 85.0                   # measured: both sides of three blades, and getting there
+TOWER_READINGS, ANGLE_READINGS = 5, 5
 CONFIRM_FRAMES = 3
 REACHED_M = 0.8                   # gusts make a tighter tolerance unreachable
 # Measured on PX4: this drone cannot fly faster than about 9.5 m/s through the air.
@@ -51,10 +56,6 @@ def clamp(v, lo, hi):
     return max(lo, min(hi, v))
 
 
-def keepout_radius(z: float) -> float:
-    return ROTOR_KEEPOUT if z > ROTOR_Z else TOWER_KEEPOUT
-
-
 def limit_velocity(pos, vel, turbines, fence_x=FENCE_X, fence_y=FENCE_Y):
     """Return (safe world velocity, warning or None)."""
     x, y, z = pos
@@ -62,15 +63,12 @@ def limit_velocity(pos, vel, turbines, fence_x=FENCE_X, fence_y=FENCE_Y):
     warning = None
 
     for t in turbines:
-        dx, dy = x - t.x, y - t.y
-        r = math.hypot(dx, dy) or 1e-6
-        ux, uy = dx / r, dy / r
         # Blades overhead: do not climb into them.
-        if r < ROTOR_KEEPOUT and z <= ROTOR_Z and vz > 0:
+        if z <= ROTOR_Z and vz > 0 and clearance(x, y, t, ROTOR_Z + 1)[0] < 0:
             allowed = max(0.0, ROTOR_Z - 0.2 - z)
             if vz > allowed:
                 vz, warning = allowed, "Blades above"
-        gap = r - keepout_radius(z)
+        gap, ux, uy = clearance(x, y, t, z)
         inward = -(vx * ux + vy * uy)
         allowed = max(0.0, gap)              # slow down smoothly, stop at the limit
         if gap < 0:
@@ -95,70 +93,114 @@ def limit_velocity(pos, vel, turbines, fence_x=FENCE_X, fence_y=FENCE_Y):
     return (vx, vy, top), warning
 
 
-def route_around(pos, target, turbines):
-    """Next point to steer for: the target, or a side-step around a blocking tower."""
-    x, y, z = pos
-    tx, ty = target[0], target[1]
-    lx, ly = tx - x, ty - y
-    length = math.hypot(lx, ly)
-    if length < 1e-6:
-        return target
-    ux, uy = lx / length, ly / length
-    radius = keepout_radius(max(z, target[2]))
-    blocking = None
-    for t in turbines:
-        along = (t.x - x) * ux + (t.y - y) * uy
-        side = (t.x - x) * -uy + (t.y - y) * ux     # + means the tower is to the left
-        if 0 < along < length and abs(side) < radius + 0.3:
-            if blocking is None or along < blocking[0]:
-                blocking = (along, side, t)
-    if blocking is None:
-        return target
-    _, side, t = blocking
-    away = -1.0 if side >= 0 else 1.0
-    off = radius + 1.2
-    return (t.x - uy * away * off, t.y + ux * away * off, target[2])
-
-
 class Autopilot:
     """Flies the turbine line, looks for defects with the camera, asks the engine."""
 
-    def __init__(self, engine, turbines, on_event, close_look_s=DWELL_S):
+    def __init__(self, engine, turbines, on_event, close_look_s=DWELL_S, blades=False,
+                 find_towers=False):
         self.engine, self.turbines, self.on_event = engine, turbines, on_event
-        self.close_look_s = close_look_s
+        self.close_look_s, self.blades, self.find_towers = close_look_s, blades, find_towers
         self.safety = SafetyPolicy()
         self.i = 0
-        self.phase = "CLIMB"         # CLIMB | APPROACH | SCAN | RELOOK | DWELL | HOME
+        self.phase = "CLIMB"  # CLIMB | APPROACH | SCAN | LOOK | BLADES | RELOOK | DWELL | HOME
         self.pad = None              # where the climb started
         self.timer = 0.0
         self.seen = 0
         self.last_frame = -1
-        self.focus = None            # (height, confidence) being examined
-        self.judged: list = []       # (turbine id, height) already decided
+        self.focus = None            # the sighting being examined, see _sighting
+        self.judged: list = []       # sightings already decided
         self.findings: list = []
         self.last_decision = ""
+        self.yaw = 0.0
+        self.facing = 0.0            # heading the camera needs; pi: looking back at the rotor
+        self.stops: list = []        # blade scan points still to fly: (side, blade, metres, scan)
+        self.tower_fixes: list = []
+        self.angles: list = []
+        self.not_inspected: list = []   # (turbine id, what, why)
+
+    # --- what the sensors measured -------------------------------------------------
+
+    def tower_seen(self, pos, yaw, forward, left):
+        """LiDAR found a tower `forward`, `left` metres from the drone: correct the map."""
+        if not self.find_towers or self.i >= len(self.turbines) or pos[2] > SCAN_TOP:
+            return
+        t = self.turbines[self.i]
+        x = pos[0] + forward * math.cos(yaw) - left * math.sin(yaw)
+        y = pos[1] + forward * math.sin(yaw) + left * math.cos(yaw)
+        if math.hypot(x - t.x, y - t.y) > 4.0:
+            return                   # some other turbine
+        self.tower_fixes = (self.tower_fixes + [(x, y)])[-15:]
+        if len(self.tower_fixes) >= TOWER_READINGS:
+            t.x, t.y = (sorted(v)[len(v) // 2] for v in zip(*self.tower_fixes))
+
+    @property
+    def wants_blade_angle(self):
+        """(distance, left, up) of the hub from the camera while the angle is needed."""
+        if self.phase != "LOOK" or self.timer <= 0:
+            return None
+        return self.look_from
+
+    def blade_angle_seen(self, degrees):
+        self.angles.append(degrees)
+        if len(self.angles) >= ANGLE_READINGS:
+            # Blades repeat every 120 degrees, so average on a circle of that size.
+            a = [math.radians(3 * v) for v in self.angles]
+            mean = math.atan2(sum(map(math.sin, a)), sum(map(math.cos, a)))
+            self.turbines[self.i].rotor_deg = math.degrees(mean) / 3 % 120
+
+    # --- sightings -----------------------------------------------------------------
+
+    def _view(self, t):
+        """(x of the surface being looked at, +1 if facing +x else -1)."""
+        if self.phase == "BLADES" or (self.focus and self.focus["blade"] is not None):
+            side = self.focus["side"] if self.focus else self.stops[0][0]
+            return ((t.x + ROTOR_X - BLADE_THICK / 2, 1) if side == "front"
+                    else (t.x + ROTOR_X + BLADE_THICK / 2, -1))
+        return t.x - TOWER_RADIUS, 1
+
+    def _sighting(self, t, y, z, conf):
+        """Say which part of the turbine a point is on, or None if on neither."""
+        if self.phase == "BLADES" or (self.focus and self.focus["blade"] is not None):
+            side = self.focus["side"] if self.focus else self.stops[0][0]
+            r, direction = math.hypot(y - t.y, z - HUB_Z), math.atan2(-(y - t.y), z - HUB_Z)
+            off, blade = min((abs(math.remainder(
+                direction - math.radians(t.rotor_deg + 120 * k), 2 * math.pi)), k)
+                for k in range(3))
+            if r > BLADE_LENGTH + 0.7 or r * math.sin(min(off, math.pi / 2)) > 0.9:
+                return None
+            return {"id": t.id, "blade": blade, "side": side, "at": r, "y": y, "z": z, "conf": conf}
+        if abs(y - t.y) > TOWER_RADIUS + 0.4:
+            return None
+        return {"id": t.id, "blade": None, "side": "front", "at": z, "y": t.y, "z": z, "conf": conf}
 
     def _candidate(self, pos, detections):
-        """Best detection on the current tower that has not been decided yet."""
+        """Best detection on the current turbine that has not been decided yet."""
         t = self.turbines[self.i]
+        surface, sign = self._view(t)
+        distance = sign * (surface - pos[0]) - CAM_FORWARD
         best = None
         for d in detections:
-            distance = t.x - TOWER_RADIUS - (pos[0] + CAM_FORWARD)
-            height, lateral = d.locate(pos[2], distance)
-            if abs(pos[1] + lateral - t.y) > TOWER_RADIUS + 0.4:
+            height, left = d.locate(pos[2], distance)
+            s = self._sighting(t, pos[1] + sign * left, height, d.confidence)
+            if s is None or any(all(j[k] == s[k] for k in ("id", "blade", "side"))
+                                and abs(j["at"] - s["at"]) < SAME_DEFECT_M for j in self.judged):
                 continue
-            if any(j == t.id and abs(h - height) < SAME_DEFECT_M for j, h in self.judged):
-                continue
-            if best is None or d.confidence > best[1]:
-                best = (height, d.confidence)
+            if best is None or s["conf"] > best["conf"]:
+                best = s
         return best
+
+    @staticmethod
+    def _where(s):
+        if s["blade"] is None:
+            return f"at {s['z']:.0f} m"
+        return f"blade {'ABC'[s['blade']]} {s['side']}, {s['at']:.1f} m from the hub"
 
     def _energy_plan(self, pos, battery):
         """What the engine needs to budget energy: known in flight, no ground truth."""
         ahead = self.turbines[self.i + 1:]
         stops = [(pos[0], pos[1])] + [(t.x - TOWER_RADIUS - STANDOFF, t.y) for t in ahead] + [PAD[:2]]
         metres = sum(math.dist(a, b) for a, b in zip(stops, stops[1:]))
-        scan_s = (SCAN_TOP - SCAN_BOTTOM) / SCAN_SPEED
+        scan_s = (SCAN_TOP - SCAN_BOTTOM) / SCAN_SPEED + (BLADES_S if self.blades else 0.0)
         seconds = metres / PLAN_SPEED + scan_s * (len(ahead) + 1)
         move_s = 2 * (STANDOFF - CLOSE_UP) / SCAN_SPEED         # in for the close look, and out
         return {"remaining_wh": battery / 100.0 * BATTERY_WH, "pack_wh": BATTERY_WH,
@@ -168,10 +210,10 @@ class Autopilot:
 
     def _decide(self, pos, battery):
         t = self.turbines[self.i]
-        height, conf = self.focus
+        conf = self.focus["conf"]
         dist = max(0.0, t.x - TOWER_RADIUS - pos[0])
         obs = Observation("wind_turbine", True, "corrosion", conf, dist,
-                          (t.x, t.y, height), t.id, t.priority)
+                          (t.x, self.focus["y"], self.focus["z"]), t.id, t.priority)
         # Repeat sightings never get here, so findings on this tower are other defects.
         history = [f for f in self.findings if f["target_id"] != t.id]
         state = EnvironmentState(
@@ -185,17 +227,19 @@ class Autopilot:
         result = self.safety.validate(state, proposed)
         d = result.approved
         self.last_decision = f"{d.decision}: {d.reason}"
-        self.on_event("decision", f"{t.id} at {height:.0f} m, {conf:.0%} sure: "
+        self.on_event("decision", f"{t.id} {self._where(self.focus)}, {conf:.0%} sure: "
                       f"{d.decision.replace('_', ' ').lower()} ({d.reason})")
         return d.decision
 
     def _finish_mark(self):
-        self.judged.append((self.turbines[self.i].id, self.focus[0]))
-        self.focus, self.seen, self.phase = None, 0, "SCAN"
+        self.judged.append(self.focus)
+        self.phase = "SCAN" if self.focus["blade"] is None else "BLADES"
+        self.focus, self.seen = None, 0
 
     def _next_turbine(self):
         self.i += 1
-        self.seen = 0
+        self.seen, self.timer, self.facing = 0, 0.0, 0.0
+        self.tower_fixes, self.angles, self.stops = [], [], []
         self.phase = "APPROACH" if self.i < len(self.turbines) else "HOME"
 
     def _apply(self, action, relooked=False):
@@ -209,6 +253,45 @@ class Autopilot:
         else:
             self._finish_mark()
 
+    def _skip(self, what, why):
+        t = self.turbines[self.i]
+        self.not_inspected.append((t.id, what, why))
+        self.on_event("warning", f"{t.id}: {what} not inspected, {why}")
+
+    def _plan_blades(self):
+        """Root to tip, tip to root, root to tip: in front, then behind."""
+        out = []
+        for side, order in (("front", (0, 1, 2)), ("back", (2, 1, 0))):
+            for n, k in enumerate(order):
+                ends = (BLADE_ROOT, BLADE_TIP) if n % 2 == 0 else (BLADE_TIP, BLADE_ROOT)
+                out += [(side, k, ends[0], False), (side, k, ends[1], True)]
+        return out
+
+    def _blade_point(self, t, stop):
+        side, k, r, _ = stop
+        a = math.radians(t.rotor_deg + 120 * k)
+        x = t.x + ROTOR_X + (-BLADE_FRONT if side == "front" else BLADE_BACK)
+        return (x, t.y - math.sin(a) * r, HUB_Z + math.cos(a) * r)
+
+    def _close_up(self, t, pos):
+        s = self.focus
+        if s["blade"] is None:
+            return (t.x - TOWER_RADIUS - CLOSE_UP, t.y, clamp(s["z"], SCAN_BOTTOM - 1, SCAN_TOP))
+        gap = -BLADE_FRONT_CLOSE if s["side"] == "front" else BLADE_BACK
+        return (t.x + ROTOR_X + gap, s["y"], max(s["z"], ROTOR_Z + 0.5))
+
+    def _look_for_new(self, pos, battery, detections, new_frame):
+        """True once a sighting is confirmed and the engine has decided."""
+        if not new_frame:
+            return False
+        found = self._candidate(pos, detections)
+        self.seen = self.seen + 1 if found else 0
+        if self.seen < CONFIRM_FRAMES:
+            return False
+        self.focus = found
+        self._apply(self._decide(pos, battery))
+        return True
+
     def step(self, dt, pos, battery, detections, frame_id):
         """Return (target point, speed limit)."""
         if self.phase != "HOME" and battery <= self.safety.critical_battery:
@@ -219,7 +302,6 @@ class Autopilot:
 
         t = self.turbines[self.i]
         column = t.x - TOWER_RADIUS - STANDOFF
-        close = t.x - TOWER_RADIUS - CLOSE_UP
         new_frame = frame_id != self.last_frame
         self.last_frame = frame_id
 
@@ -233,24 +315,54 @@ class Autopilot:
         if self.phase == "APPROACH":
             target = (column, t.y, SCAN_BOTTOM)
             if math.dist(pos, target) < REACHED_M:
-                self.phase = "SCAN"
-                self.on_event("info", f"Inspecting {t.id}")
+                self.timer += dt
+                if not self.find_towers or len(self.tower_fixes) >= TOWER_READINGS:
+                    self.phase, self.timer = "SCAN", 0.0
+                    self.on_event("info", f"Inspecting {t.id}")
+                elif self.timer > FIND_TIMEOUT_S:
+                    self._skip("turbine", "the LiDAR cannot find it")
+                    self._next_turbine()
             return target, MAX_SPEED
 
         if self.phase == "SCAN":
-            if new_frame:
-                found = self._candidate(pos, detections)
-                self.seen = self.seen + 1 if found else 0
-                if self.seen >= CONFIRM_FRAMES:
-                    self.focus = found
-                    self._apply(self._decide(pos, battery))
-                    return pos, SCAN_SPEED
+            if self._look_for_new(pos, battery, detections, new_frame):
+                return pos, SCAN_SPEED
             if pos[2] >= SCAN_TOP - 0.5:
-                self._next_turbine()
+                if self.blades:
+                    self.phase, self.timer, self.seen = "LOOK", 0.0, 0
+                else:
+                    self._next_turbine()
                 return pos, SCAN_SPEED
             return (column, t.y, SCAN_TOP), SCAN_SPEED
 
-        target = (close, t.y, clamp(self.focus[0], SCAN_BOTTOM - 1, SCAN_TOP))
+        if self.phase == "LOOK":         # step back to see at what angle the blades stopped
+            target = (t.x + ROTOR_X - LOOK_DISTANCE, t.y, HUB_Z)
+            if math.dist(pos, target) < REACHED_M:
+                self.timer += dt
+                self.look_from = (t.x + ROTOR_X - pos[0] - CAM_FORWARD, t.y - pos[1], HUB_Z - pos[2])
+                if t.rotor_deg is not None:
+                    self.on_event("info", f"{t.id}: blades stopped at {t.rotor_deg:.0f} degrees")
+                    self.stops, self.phase = self._plan_blades(), "BLADES"
+                elif self.timer > FIND_TIMEOUT_S:
+                    self._skip("blades", "their angle could not be seen")
+                    self._next_turbine()
+            return target, MAX_SPEED
+
+        if self.phase == "BLADES":
+            if not self.stops:
+                self._next_turbine()
+                return pos, SCAN_SPEED
+            side, _, _, scanning = self.stops[0]
+            self.facing = 0.0 if side == "front" else math.pi
+            target = self._blade_point(t, self.stops[0])
+            if scanning and self._look_for_new(pos, battery, detections, new_frame):
+                return pos, BLADE_SPEED
+            if math.dist(pos, target) < REACHED_M and (
+                    abs(math.remainder(self.yaw - self.facing, 2 * math.pi)) < 0.1):
+                self.stops.pop(0)
+            return target, BLADE_SPEED if scanning else MAX_SPEED
+
+        target = self._close_up(t, pos)
         if math.dist(pos, target) < REACHED_M:
             self.timer += dt
         if self.phase == "RELOOK" and self.timer >= RELOOK_S:
@@ -263,13 +375,18 @@ class Autopilot:
                 self._apply(self._decide(pos, battery), relooked=True)
         elif self.phase == "DWELL" and self.timer >= self.close_look_s:
             again = self._candidate(pos, detections)
-            conf = max(self.focus[1], again[1]) if again else self.focus[1]
+            conf = max(self.focus["conf"], again["conf"]) if again else self.focus["conf"]
             if again:            # steady and close: a better height than the first sighting
-                self.focus = (again[0], conf)
-            finding = {"target_id": t.id, "height": round(self.focus[0], 1),
+                self.focus = again
+            finding = {"target_id": t.id, "height": round(self.focus["z"], 1),
                        "confidence": round(conf, 2), "anomaly_type": "corrosion"}
+            where = f"at {finding['height']} m"
+            if self.focus["blade"] is not None:
+                finding.update(blade="ABC"[self.focus["blade"]], side=self.focus["side"],
+                               radius_m=round(self.focus["at"], 1))
+                where = self._where(self.focus)
             self.findings.append(finding)
-            self.on_event("finding", f"{t.id}: corrosion at {finding['height']} m "
+            self.on_event("finding", f"{t.id}: corrosion {where} "
                           f"({finding['confidence']:.0%} sure)")
             self._finish_mark()
         return target, SCAN_SPEED * 1.5
@@ -279,7 +396,8 @@ class Pilot:
     """Owns the flight mode. Any manual input takes over from the autopilot at once."""
 
     def __init__(self, engine, site, on_event=lambda kind, text: None):
-        self.engine, self.site, self.turbines, self.on_event = engine, site, site.turbines, on_event
+        self.engine, self.site, self.on_event = engine, site, on_event
+        self.turbines = site.surveyed()      # the drone's map, corrected as it measures
         self.mode = "LANDED"         # LANDED | MANUAL | TAKEOFF | AUTO | HOME | LANDING
         self.wind = 0.0              # reported before takeoff
         self.wind_to_towers = 0.0    # the part of it blowing towards the turbines (+x)
@@ -335,7 +453,8 @@ class Pilot:
             self.on_event("warning", "Not inspecting: the wind blows towards the turbines")
         elif name == "auto" and self.mode != "AUTO" and self.battery > self._critical():
             self.auto = Autopilot(self.engine, self.turbines, self.on_event,
-                                  self.site.close_look_s)
+                                  self.site.close_look_s, self.site.blades,
+                                  self.site.map_error_m > 0)
             self.mode = "AUTO"
             self.on_event("info", "Autopilot started")
         elif name == "home" and self.mode != "LANDED":
@@ -408,6 +527,7 @@ class Pilot:
         elif self.mode in ("AUTO", "HOME"):
             target = None
             if self.mode == "AUTO":
+                self.auto.yaw = yaw
                 target, speed = self.auto.step(dt, pos, self.battery, detections, frame_id)
                 if target is None:
                     self.mode = "HOME"
@@ -422,7 +542,8 @@ class Pilot:
                     self.energy_wh = BATTERY_WH
                     self.on_event("info", "Landed and recharged")
             want = self._steer(pos, target, speed)
-            err = math.atan2(math.sin(-yaw), math.cos(-yaw))      # face the turbines
+            facing = self.auto.facing if self.mode == "AUTO" else 0.0
+            err = math.remainder(facing - yaw, 2 * math.pi)
             turn = clamp(1.5 * err, -MAX_YAW, MAX_YAW)
 
         # Smooth the pilot's request, then apply limits last so they always hold.

@@ -23,30 +23,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from decision_engine.budget_planner import BudgetPlannerEngine
 from simulation.cockpit import control as c
-from simulation.cockpit.layout import CAM_FORWARD, PAD, TOWER_RADIUS, SITES
+from simulation.cockpit.layout import PAD, SITES
+from simulation.cockpit.ideal_sensors import gap_to_turbine, look, sense
 from simulation.cockpit.px4_link import Px4Link
 
 GUSTINESS = 0.2                  # gust spread as a share of the mean wind
 GUST_MEMORY_S, GUST_STEP_S = 3.0, 0.5
 DRONE_RADIUS_M = 0.5
 DIRECTIONS = {"turbines": (1, 0), "left": (0, 1), "pad": (-1, 0), "right": (0, -1)}
-
-
-class Seen:
-    def __init__(self, height, left):
-        self.height, self.left, self.confidence = height, left, 0.8
-
-    def locate(self, camera_z, distance):
-        return self.height, self.left
-
-
-def look(site, pos):
-    out = []
-    for t in site:
-        gap = t.x - TOWER_RADIUS - pos[0] - CAM_FORWARD
-        out += [Seen(m.z, t.y - pos[1]) for m in t.marks if m.is_defect and 0 < gap < 8
-                and abs(pos[1] - t.y) < 2 and abs(m.z - pos[2]) < gap * 0.45]
-    return out
 
 
 def wind_at(plan, t, state, rng):
@@ -64,8 +48,9 @@ def wind_at(plan, t, state, rng):
 
 
 def mission(instance, plan):
-    limit_s = 1200.0 if plan.get("site") == "farm" else 240.0
-    where = SITES[plan.get("site", "small")]()
+    limit_s = {"farm": 1200.0, "blades": 900.0}.get(plan.get("site"), 240.0)
+    name = plan.get("site", "small")
+    where = SITES[name](plan["seed"]) if name == "blades" else SITES[name]()
     site, events, rng = where.turbines, [], random.Random(plan["seed"])
     link = Px4Link(instance)
     result = dict(plan, landed=False)
@@ -88,19 +73,21 @@ def mission(instance, plan):
                 top = max(top, math.hypot(*wind))
                 link.set_wind(*wind)
             (x, y, z), yaw = link.estimate
-            tx, ty, tz = link.truth[0]
-            frame += 1
+            (tx, ty, tz), true_yaw = link.truth[0], link.truth[1]
+            true_pos, frame = (tx, ty, tz + PAD[2]), frame + 1
+            if frame % 4 == 0:           # readings are relative to where the drone truly is
+                sense(auto, site, true_pos, true_yaw, rng, (x, y, z + PAD[2]), yaw)
             pilot.wind_now, pilot.on_ground = link.wind_estimate, link.on_ground
             if pilot.mode != "LANDED" and tz > 2:
                 wind_errors.append(math.dist(pilot.wind_now, wind))
             turn = pilot.step(now - last, now, (x, y, z + PAD[2]), yaw,
-                              look(site, (tx, ty, tz + PAD[2])), frame)[3]
+                              look(site, true_pos, true_yaw), frame)[3]
             slowest, last = max(slowest, now - last), now
             link.set_velocity(*pilot.vel, turn)
             if pilot.mode != "LANDED":       # landing recharges
                 lowest = min(lowest, pilot.battery)
             errors.append(math.dist((x, y, z), (tx, ty, tz)))
-            gap = min(gap, *(math.hypot(tx - t.x, ty - t.y) - TOWER_RADIUS for t in site))
+            gap = min(gap, *(gap_to_turbine(t, true_pos) for t in site))
             if pilot.mode == "LANDED":
                 end = time.monotonic() + 20
                 while link.armed and time.monotonic() < end:
@@ -112,7 +99,9 @@ def mission(instance, plan):
         result.update(
             battery_at_end_pct=round(lowest, 1),
             seconds=round(time.monotonic() - start), strongest_gust=round(top, 1),
-            found=[f["target_id"] for f in auto.findings], closest_to_tower_m=round(gap, 2),
+            found=[f["target_id"] + f.get("blade", "") + f.get("side", "")[:1] for f in auto.findings],
+            defects=sum(m.is_defect for t in site for m in t.marks),
+            not_inspected=auto.not_inspected, closest_to_tower_m=round(gap, 2),
             hit_tower=gap < DRONE_RADIUS_M, landing_miss_m=round(math.hypot(tx, ty), 2),
             position_error_max_m=round(max(errors), 2),
             wind_estimate_error=round(sum(wind_errors) / max(1, len(wind_errors)), 2),
@@ -156,7 +145,8 @@ def main():
     ap.add_argument("--repeats", type=int, default=1, help="with --winds")
     ap.add_argument("--first-seed", type=int, default=100, help="with --winds")
     ap.add_argument("--site", choices=SITES, default="small",
-                    help="farm: 12 turbines, about 15 minutes per flight")
+                    help="farm: 12 turbines, about 15 minutes per flight; "
+                         "blades: 4 random turbines with blades, about 6 minutes")
     args = ap.parse_args()
     todo = steady_plans(args.winds, args.repeats, args.first_seed) if args.winds else plans()
     todo = [dict(plan, site=args.site) for plan in todo]

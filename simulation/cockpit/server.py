@@ -27,7 +27,9 @@ import cv2
 import numpy as np
 from gz.msgs10.boolean_pb2 import Boolean
 from gz.msgs10.image_pb2 import Image
+from gz.msgs10.laserscan_pb2 import LaserScan
 from gz.msgs10.pose_pb2 import Pose
+from gz.msgs10.pose_v_pb2 import Pose_V
 from gz.msgs10.twist_pb2 import Twist
 from gz.transport13 import Node
 
@@ -35,9 +37,10 @@ from decision_engine.ai_adapter import AIModelAdapter
 from decision_engine.budget_planner import BudgetPlannerEngine
 from decision_engine.rule_based import RuleBasedEngine
 from perception.camera_detector import detect_corrosion
+from perception.turbine_finder import find_blade_angle, find_tower
 from simulation.cockpit.child import start_child
 from simulation.cockpit.control import Pilot
-from simulation.cockpit.layout import CAM_HFOV, PAD, SITES
+from simulation.cockpit.layout import BLADE_LENGTH, CAM_HFOV, PAD, SITES, TOWER_RADIUS
 from simulation.cockpit.world import build_world
 
 TICK_S = 0.05
@@ -89,6 +92,7 @@ class Cockpit:
         self.node.subscribe(Pose, "/model/drone/pose", self._on_pose)
         self.node.subscribe(Image, "/cockpit/nose", self._on_nose)
         self.node.subscribe(Image, "/cockpit/chase", self._on_chase)
+        self.node.subscribe(LaserScan, "/cockpit/lidar", self._on_lidar)
 
     # Called with self.lock held (from the control loop or a web request).
     def _event(self, kind, text):
@@ -115,8 +119,6 @@ class Cockpit:
     def _on_nose(self, m):
         rgb = to_rgb(m)
         found = detect_corrosion(rgb, CAM_HFOV)
-        for d in found:
-            d.pitch = self.px4.pitch if self.px4 else 0.0
         view = rgb.copy()
         for d in found:
             x, y, w, h = d.box
@@ -126,6 +128,19 @@ class Cockpit:
         self.feeds["nose"].put(to_jpeg(view))
         with self.lock:
             self.detections, self.frame_id = found, self.frame_id + 1
+            auto = self.pilot.auto
+            hub = auto and auto.wants_blade_angle
+        if hub:                          # slow-ish, so not while holding the lock
+            angle = find_blade_angle(rgb, CAM_HFOV, *hub, BLADE_LENGTH)
+            if angle is not None:
+                with self.lock:
+                    auto.blade_angle_seen(angle)
+
+    def _on_lidar(self, m):
+        tower = find_tower(m.ranges, m.angle_min, m.angle_step, TOWER_RADIUS)
+        with self.lock:
+            if tower and self.pose and self.pilot.auto:
+                self.pilot.auto.tower_seen(*self.pose, *tower)
 
     def _on_chase(self, m):
         self.feeds["chase"].put(to_jpeg(to_rgb(m)))
@@ -196,12 +211,16 @@ class Cockpit:
                 truth, q = self.px4.truth, self.px4.truth_quat
             if not truth:
                 continue
-            m = Pose()
-            m.name = "drone"
+            both = Pose_V()
+            m, level = both.pose.add(), both.pose.add()
+            m.name, level.name = "drone", "gimbal"
             m.position.x, m.position.y = truth[0][0], truth[0][1]
             m.position.z = truth[0][2] + PAD[2]
             m.orientation.w, m.orientation.x, m.orientation.y, m.orientation.z = q
-            self.node.request("/world/cockpit/set_pose", m, Pose, Boolean, 200)
+            # The gimbal keeps the camera and LiDAR level: position and heading, no tilt.
+            level.position.CopyFrom(m.position)
+            level.orientation.w, level.orientation.z = math.cos(truth[1] / 2), math.sin(truth[1] / 2)
+            self.node.request("/world/cockpit/set_pose_vector", both, Pose_V, Boolean, 200)
 
     def _flight_info(self):
         if not self.px4:
@@ -360,7 +379,8 @@ def main():
                     help="where the wind blows; the autopilot refuses \"turbines\"")
     ap.add_argument("--site", choices=SITES, default="small",
                     help="small: 4 turbines, 2 minutes; farm: 12 turbines, about 15 minutes, "
-                         "with too little battery to look closely at everything")
+                         "with too little battery to look closely at everything; "
+                         "blades: 4 turbines, both sides of every blade, about 6 minutes")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
     # Not "localhost": Windows tries IPv6 first there, adding 2 s to each connection.
@@ -381,9 +401,10 @@ def main():
 
     print("Starting the simulator...", flush=True)
     px4 = None
-    gazebo = start_gazebo(build_world(site.turbines))
+    gazebo = None
     try:
         px4 = start_px4(args.flight, args.wind, args.wind_to, args.port)
+        gazebo = start_gazebo(build_world(site.turbines, gimbal=px4 is not None))
         cockpit.use_px4(px4)
         threading.Thread(target=web.serve_forever, daemon=True).start()
         threading.Thread(target=cockpit.control_loop, daemon=True).start()
@@ -409,7 +430,8 @@ def main():
     finally:
         if px4:
             px4.close()
-        stop_gazebo(gazebo)
+        if gazebo:
+            stop_gazebo(gazebo)
 
 
 if __name__ == "__main__":

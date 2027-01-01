@@ -20,19 +20,12 @@ from decision_engine.ai_adapter import AIModelAdapter
 from decision_engine.budget_planner import BudgetPlannerEngine
 from decision_engine.rule_based import RuleBasedEngine
 from simulation.cockpit import control as c
+from simulation.cockpit.ideal_sensors import Seen
 from simulation.cockpit.layout import CAM_FORWARD, PAD, TOWER_RADIUS, farm_site
 
 ENGINES = {"rule_based": RuleBasedEngine, "ai_heuristic": AIModelAdapter,
            "budget_planner": BudgetPlannerEngine}
 DT = 0.1
-
-
-class Seen:
-    def __init__(self, height, left, confidence):
-        self.height, self.left, self.confidence = height, left, confidence
-
-    def locate(self, camera_z, distance):
-        return self.height, self.left
 
 
 def sightings(site, seed, miss, false_alarm):

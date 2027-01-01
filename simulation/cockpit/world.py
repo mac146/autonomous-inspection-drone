@@ -5,7 +5,8 @@ import math
 import random
 
 from simulation.cockpit.layout import (
-    BLADE_LENGTH, CAM_FORWARD, CAM_H, CAM_HFOV, CAM_W, HUB_HEIGHT, PAD, TOWER_RADIUS)
+    BLADE_CHORD, BLADE_LENGTH, BLADE_THICK, CAM_FORWARD, CAM_H, CAM_HFOV, CAM_W, HUB_HEIGHT,
+    HUB_Z, LIDAR_FOV, LIDAR_RAYS, PAD, ROTOR_X, TOWER_RADIUS)
 
 CHASE_W, CHASE_H = 960, 540
 
@@ -33,7 +34,25 @@ def _cyl(r, length):
     return f"<cylinder><radius>{r:.3f}</radius><length>{length:.3f}</length></cylinder>"
 
 
-def _mark(name, mark, rng):
+def _blade_mark(name, mark, angle, rng):
+    """The same kind of patch, lying on one face of a blade."""
+    tones = {"rust": RUST, "faint_rust": FAINT, "mud": MUD}[mark.kind]
+    face = ROTOR_X + (-1 if mark.side == "front" else 1) * BLADE_THICK / 2
+    out = []
+    for k in range(7):
+        s = mark.size * rng.uniform(0.35, 0.6)
+        across = rng.uniform(-0.2, 0.2) * mark.size
+        r = mark.along + rng.uniform(-0.3, 0.3) * mark.size
+        y = -math.sin(angle) * r + math.cos(angle) * across
+        z = math.cos(angle) * r + math.sin(angle) * across
+        out.append(_visual(f"{name}_{k}", _box(0.03 + 0.004 * k, s, s), rng.choice(tones),
+                           f"{face} {y:.3f} {HUB_Z + z:.3f} {angle:.4f} 0 0"))
+    return "".join(out)
+
+
+def _mark(name, mark, rng, rotor=0.0):
+    if mark.blade >= 0:
+        return _blade_mark(name, mark, rotor + mark.blade * 2 * math.pi / 3, rng)
     face = -TOWER_RADIUS
     if mark.kind == "red_band":
         return _visual(name, _cyl(TOWER_RADIUS + 0.01, 0.8), (0.75, 0.07, 0.06),
@@ -62,14 +81,15 @@ def _turbine(t, rng):
         _visual("tower", _cyl(TOWER_RADIUS, HUB_HEIGHT), white, f"0 0 {HUB_HEIGHT / 2} 0 0 0"),
         _visual("nacelle", _box(3.0, 1.3, 1.3), white, f"0 0 {HUB_HEIGHT + 0.5} 0 0 0"),
         _visual("hub", "<sphere><radius>0.6</radius></sphere>", white,
-                f"-1.7 0 {HUB_HEIGHT + 0.5} 0 0 0"),
+                f"{ROTOR_X} 0 {HUB_Z} 0 0 0"),
     ]
+    rotor = math.radians(t.rotor_deg or 0.0)
     for k in range(3):
-        a = k * 2.0944
+        a = rotor + k * 2 * math.pi / 3
         y, z = -math.sin(a) * BLADE_LENGTH / 2, math.cos(a) * BLADE_LENGTH / 2
-        parts.append(_visual(f"blade{k}", _box(0.12, 0.5, BLADE_LENGTH), white,
-                            f"-1.7 {y:.3f} {HUB_HEIGHT + 0.5 + z:.3f} {a:.4f} 0 0"))
-    parts += [_mark(f"mark{k}", m, rng) for k, m in enumerate(t.marks)]
+        parts.append(_visual(f"blade{k}", _box(BLADE_THICK, BLADE_CHORD, BLADE_LENGTH), white,
+                            f"{ROTOR_X} {y:.3f} {HUB_Z + z:.3f} {a:.4f} 0 0"))
+    parts += [_mark(f"mark{k}", m, rng, rotor) for k, m in enumerate(t.marks)]
     return (f'<model name="{t.id}"><static>true</static><pose>{t.x} {t.y} 0 0 0 0</pose>'
             f'<link name="link">{"".join(parts)}</link></model>')
 
@@ -82,7 +102,26 @@ def _camera(name, topic, pose, w, h, fov, rate):
             "<clip><near>0.1</near><far>300</far></clip></camera></sensor>")
 
 
-def _drone(chase):
+def _lidar():
+    half = LIDAR_FOV / 2
+    return (f'<sensor name="lidar" type="gpu_lidar"><pose>{CAM_FORWARD} 0 -0.12 0 0 0</pose>'
+            "<update_rate>5</update_rate><topic>/cockpit/lidar</topic><always_on>1</always_on>"
+            f"<lidar><scan><horizontal><samples>{LIDAR_RAYS}</samples>"
+            f"<min_angle>{-half}</min_angle><max_angle>{half}</max_angle></horizontal></scan>"
+            "<range><min>0.3</min><max>40</max></range>"
+            "<noise><type>gaussian</type><mean>0</mean><stddev>0.03</stddev></noise>"
+            "</lidar></sensor>")
+
+
+def _gimbal(sensors):
+    """Camera and LiDAR kept level, like a real gimbal: moved with the drone, not tilted."""
+    return (f'<model name="gimbal"><static>false</static><pose>{PAD[0]} {PAD[1]} {PAD[2]} 0 0 0'
+            '</pose><link name="link"><gravity>false</gravity><inertial><mass>0.1</mass>'
+            "<inertia><ixx>0.001</ixx><iyy>0.001</iyy><izz>0.001</izz></inertia></inertial>"
+            f"{sensors}</link></model>")
+
+
+def _drone(chase, gimbal):
     # Sensor names must differ from visual names: a clash crashes the Gazebo renderer.
     dark, red = (0.10, 0.10, 0.13), (1.0, 0.25, 0.08)
     parts = [_visual("body", _box(0.5, 0.32, 0.16), dark),
@@ -93,7 +132,10 @@ def _drone(chase):
         parts.append(_visual(f"rotor{k}", _cyl(0.24, 0.02), red if x > 0 else (0.7, 0.7, 0.72),
                              f"{0.42 * x} {0.42 * y} 0.12 0 0 0"))
     sensors = _camera("nose_camera", "/cockpit/nose", f"{CAM_FORWARD} 0 0 0 0 0",
-                      CAM_W, CAM_H, CAM_HFOV, 10)
+                      CAM_W, CAM_H, CAM_HFOV, 10) + _lidar()
+    stand = _gimbal(sensors) if gimbal else ""
+    if gimbal:
+        sensors = ""
     if chase:
         sensors += _camera("chase_camera", "/cockpit/chase", "-4.5 0 1.8 0 0.25 0",
                            CHASE_W, CHASE_H, 1.25, 20)
@@ -107,10 +149,11 @@ def _drone(chase):
 <plugin filename="gz-sim-pose-publisher-system" name="gz::sim::systems::PosePublisher">
 <publish_link_pose>false</publish_link_pose><publish_model_pose>true</publish_model_pose>
 <use_pose_vector_msg>false</use_pose_vector_msg><update_frequency>50</update_frequency>
-</plugin></model>"""
+</plugin></model>{stand}"""
 
 
-def build_world(turbines, chase: bool = True, seed: int = 1) -> str:
+def build_world(turbines, chase: bool = True, seed: int = 1, gimbal: bool = False) -> str:
+    """gimbal: the camera is a separate model that the caller keeps level (PX4 flight)."""
     rng = random.Random(seed)
     plugins = "".join(
         f'<plugin filename="gz-sim-{f}-system" name="gz::sim::systems::{n}">{extra}</plugin>'
@@ -134,5 +177,5 @@ def build_world(turbines, chase: bool = True, seed: int = 1) -> str:
 {_visual("pad_mark", _cyl(0.9, 0.05), (0.9, 0.9, 0.9), "0 0 0.02 0 0 0")}
 </link></model>
 {"".join(_turbine(t, rng) for t in turbines)}
-{_drone(chase)}
+{_drone(chase, gimbal)}
 </world></sdf>"""
