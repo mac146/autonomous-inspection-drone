@@ -386,6 +386,7 @@ class Cockpit:
                 "looking_for": auto.damage if auto else "corrosion",
                 "target": (auto.turbines[auto.i].id if auto and auto.i < len(auto.turbines)
                            else None),
+                "photos": self.frame_id,         # judged so far
                 "sees": [round(d.confidence, 2) for d in self.detections],
                 "turbines": [{"id": t.id, "x": t.x, "y": t.y, "priority": t.priority,
                               "found": bool(auto) and any(f["target_id"] == t.id for f in auto.findings)}

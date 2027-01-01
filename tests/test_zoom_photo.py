@@ -149,6 +149,20 @@ class FirstSighting(unittest.TestCase):
         auto.step(0.1, (x, 0.0, HUB_Z + 5.5), 90.0, [], 2)
         self.assertEqual(len(auto.stops), 0)
 
+    def test_slows_down_when_photos_are_judged_slowly(self):
+        def metres_between_photos(seconds):
+            t = Turbine("T1", 18.0, 0.0, "high", [], 0.0)
+            auto = Autopilot(BudgetPlannerEngine(), [t], lambda k, x: None, 1.0, blades=True,
+                             zoom=True)
+            auto.phase, auto.stops, auto.first_back = "BLADES", [("front", 0, 5.6, True)], None
+            x = auto._blade_point(t, auto.stops[0])[0]
+            every = round(seconds / 0.1)
+            speeds = [auto.step(0.1, (x, 0.0, HUB_Z + 2), 90.0, [], n // every)[1]
+                      for n in range(40 * every)][-10 * every:]
+            return sum(speeds) / len(speeds) * seconds
+        self.assertAlmostEqual(metres_between_photos(0.5), 0.5, delta=0.05)
+        self.assertLess(metres_between_photos(3.0), 0.55)
+
     def test_one_odd_photo_neither_reports_nor_traps_the_drone(self):
         auto, n = self.fly(lambda k: k == 1)
         self.assertEqual(auto.findings, [])

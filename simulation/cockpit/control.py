@@ -35,7 +35,8 @@ FIND_TIMEOUT_S = 12.0
 BLADES_S = 85.0                   # measured: both sides of three blades, and getting there
 TOWER_READINGS, ANGLE_READINGS = 5, 5
 CONFIRM_FRAMES = 3
-ZOOM_BLADE_SPEED = 1.0            # two photos a second, 1.4 m of blade in each, stop if in doubt
+ZOOM_BLADE_SPEED = 1.0            # at most; a photo shows 1.4 m of blade
+ZOOM_STEP_M, ZOOM_SLOWEST = 0.5, 0.15    # blade between two judged photos; m/s on a slow computer
 ZOOM_END_M = 0.25                 # how close to both ends of a blade a scan must get
 ZOOM_HOLD_S = 8.0                 # longest stop, per blade side, to make sure of a sighting
 ZOOM_SEEN_AGAIN = 0.5             # share of close-up photos that must show the damage again
@@ -115,6 +116,7 @@ class Autopilot:
         self.blade_speed = ZOOM_BLADE_SPEED if zoom else BLADE_SPEED
         self.damage = "damage" if zoom else "corrosion"
         self.spotted, self.held_s = None, 0.0    # a first sighting, and time spent on them
+        self.photo_s, self.since_photo = 0.5, 0.0    # seconds between judged photos, smoothed
         self.looks = self.hits = 0   # photos taken in this close look, and showing the damage
         self.safety = SafetyPolicy()
         self.i = 0
@@ -367,6 +369,17 @@ class Autopilot:
         gap = -BLADE_FRONT_CLOSE if s["side"] == "front" else BLADE_BACK
         return (t.x + ROTOR_X + gap, s["y"], max(s["z"], ROTOR_Z + 0.5))
 
+    def _scan_speed(self, dt, new_frame):
+        """No faster than the detector can follow, so a busy computer cannot hide damage."""
+        if not self.zoom:
+            return self.blade_speed
+        self.since_photo += dt
+        if new_frame:
+            self.photo_s += 0.3 * (self.since_photo - self.photo_s)
+            self.since_photo = 0.0
+        return clamp(ZOOM_STEP_M / max(self.photo_s, self.since_photo, 1e-3),
+                     ZOOM_SLOWEST, self.blade_speed)
+
     def _look_for_new(self, pos, battery, detections, new_frame):
         """True once a sighting is confirmed and the engine has decided."""
         if not new_frame:
@@ -456,6 +469,10 @@ class Autopilot:
                 return pos, SCAN_SPEED
             self.facing = 0.0 if side == "front" else math.pi
             target = self._blade_point(t, self.stops[0])
+            if scanning:
+                scan_speed = self._scan_speed(dt, new_frame)
+            else:
+                self.since_photo = 0.0
             if scanning and self._look_for_new(pos, battery, detections, new_frame):
                 return pos, self.blade_speed
             if scanning and self.spotted and self.zoom and self.held_s < ZOOM_HOLD_S:
@@ -467,7 +484,7 @@ class Autopilot:
                     not self.zoom or self._along_blade(t, pos) < ZOOM_END_M):
                 self.stops.pop(0)
                 self.held_s, self.spotted, self.seen = 0.0, None, 0
-            return target, self.blade_speed if scanning else MAX_SPEED
+            return target, scan_speed if scanning else MAX_SPEED
 
         target = self._close_up(t, pos)
         if math.dist(pos, target) < REACHED_M:
