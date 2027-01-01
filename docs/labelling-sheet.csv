@@ -1,0 +1,4 @@
+photo,turbine,blade,side,distance_from_root_m,finding,severity,x,y,width,height,sure,labelled_by,notes
+EXAMPLE_0001.jpg,A,1,leading edge,31,none,,,,,,yes,expert 1,rain marks only
+EXAMPLE_0002.jpg,A,1,leading edge,42,erosion,2,0.41,0.30,0.12,0.25,yes,expert 1,
+EXAMPLE_0003.jpg,B,3,suction side,12,crack,4,0.55,0.62,0.04,0.18,no,expert 1,may be a scratch
