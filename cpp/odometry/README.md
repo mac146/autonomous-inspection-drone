@@ -112,26 +112,44 @@ the true error where the walk ended, as a share of the distance walked. Raw numb
 `recorded_results/odometry_points.json` and `odometry_pictures.json`.
 
 **From pictures**, all the way from JPEG files (20 walks of about 20 m, 640x1138 pixels):
-PICTURES
+
+| Drift, median | worst 10% above | worst | NEES | Walks lost |
+|---|---|---|---|---|
+| **0.64%** (13 cm) | 1.03% | 1.30% | 2.8 | 0 of 20 |
 
 **From points without pictures**, which is quicker and allows many more questions (30 walks of about
 19 m each; 20 for three laps):
 
 | | Drift, median | worst 10% above | worst | NEES |
 |---|---|---|---|---|
-TABLE
+| Normal | 0.42% | 0.86% | 1.00% | 2.3 |
+| Rates of a Redmi Note 8 | 0.47% | 0.85% | 1.18% | 2.7 |
+| Three laps | 0.34% | 0.62% | 0.78% | 3.0 |
+| 15% wrong points | 0.52% | 0.89% | 1.02% | 4.4 |
+| Only 30 points | 0.51% | 1.03% | 1.46% | 1.2 |
+| Focal 5% longer | 0.42% | 0.72% | 1.04% | 2.4 |
+| Focal 5% longer, not learned | 3.83% | 4.48% | 4.66% | 166 |
+| Focal 5% shorter | 0.47% | 0.79% | 0.99% | 2.3 |
+| Focal 5% shorter, not learned | 4.66% | 5.23% | 6.22% | 128 |
+| Clock 30 ms ahead | 0.42% | 0.83% | 0.97% | 2.3 |
+| Clock 30 ms ahead, not learned | 1.54% | 3.14% | 3.82% | 31 |
+| Clock 30 ms behind | 0.43% | 0.76% | 1.01% | 2.3 |
+| Clock 30 ms behind, not learned | 1.51% | 2.98% | 4.70% | 27 |
+| Learns nothing about the phone | 2.32% | 4.56% | 8.40% | 447 |
+| Camera only, told every step length | 0.99% | 2.82% | 6.07% | - |
+| Motion sensors only | 287.60% | 450.43% | 530.04% | 0.5 |
 
 Read it like this:
 
-- **The camera does the work, the motion sensors give it metres.** Alone, the sensors end 50 m off
+- **The camera does the work, the motion sensors give it metres.** Alone, the sensors end about 55 m off
   after half a minute. Two pictures at a time give a fair path, but only because that method was told
   the true length of every step and the true focal length. The filter was told neither.
 - **Learning about the phone is not a luxury.** With a 5% wrong focal length or a 30 ms clock error,
-  learning makes the difference vanish; without it drift is 4 to 11 times larger.
+  learning makes the difference vanish; without it drift is 3.5 to 10 times larger.
 - **NEES asks whether the filter is honest**: the squared error divided by the error it expected.
-  Perfect is 3. Below is modest, far above is bragging. The worst case above is over 100 times too
-  sure of itself. At the end of a walk the heading alone scores about HEADING where 1 is perfect, and
-  LONGHEADING after three laps: it is still somewhat too sure of its heading, by a factor of 1.6 and 3.
+  Perfect is 3. Below is modest, far above is bragging. In the worst case above the
+  squared error is over 100 times what it expected. At the end of a walk the heading alone scores about 2.5 where 1 is perfect, and
+  9.2 after three laps: it is still somewhat too sure of its heading, by a factor of 1.6 and 3.
 
 Three laps drift no more in percent than one, probably because loops cancel part of the error. A straight
 line may be worse; that has not been measured.
