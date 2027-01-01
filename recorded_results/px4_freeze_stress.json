@@ -1,0 +1,474 @@
+[
+ {
+  "version": "old",
+  "slot": 1,
+  "wind_changes": 1061,
+  "saves": 2,
+  "froze_at_s": 4.3,
+  "seconds": 7.3,
+  "height_m": 1.6,
+  "process_alive": true,
+  "failed_saves": 1,
+  "errors": [
+   "ERROR [parameters] verify: 'SIH_WIND_N' invalid BSON value -3.160 (expected -3.170)",
+   "ERROR [parameters] verify: failed (-1)",
+   "ERROR [parameters] parameter export to parameters.bson failed (1) attempt 1"
+  ]
+ },
+ {
+  "version": "old",
+  "slot": 1,
+  "wind_changes": 1518,
+  "saves": 4,
+  "froze_at_s": 8.6,
+  "seconds": 11.6,
+  "height_m": 3.3,
+  "process_alive": true,
+  "failed_saves": 1,
+  "errors": [
+   "ERROR [parameters] verify: 'SIH_WIND_E' invalid BSON value 0.364 (expected 0.377)",
+   "ERROR [parameters] verify: failed (-1)",
+   "ERROR [parameters] parameter export to parameters.bson failed (1) attempt 1"
+  ]
+ },
+ {
+  "version": "new",
+  "slot": 2,
+  "wind_changes": 6301,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 45.0,
+  "height_m": 7.9,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": []
+ },
+ {
+  "version": "old",
+  "slot": 1,
+  "wind_changes": 2711,
+  "saves": 6,
+  "froze_at_s": 12.0,
+  "seconds": 15.0,
+  "height_m": 8.4,
+  "process_alive": true,
+  "failed_saves": 1,
+  "errors": [
+   "ERROR [parameters] verify: 'SIH_WIND_N' invalid BSON value -3.590 (expected -3.600)",
+   "ERROR [parameters] verify: failed (-1)",
+   "ERROR [parameters] parameter export to parameters.bson failed (1) attempt 1"
+  ]
+ },
+ {
+  "version": "new",
+  "slot": 2,
+  "wind_changes": 8039,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 45.0,
+  "height_m": 8.2,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] param export failed (-1)"
+  ]
+ },
+ {
+  "version": "old",
+  "slot": 1,
+  "wind_changes": 8026,
+  "saves": 22,
+  "froze_at_s": null,
+  "seconds": 45.0,
+  "height_m": 8.0,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": []
+ },
+ {
+  "version": "new",
+  "slot": 2,
+  "wind_changes": 8298,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 45.0,
+  "height_m": 8.0,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] param export failed (-1)",
+   "ERROR [parameters] param export failed (-1)"
+  ]
+ },
+ {
+  "version": "old",
+  "slot": 1,
+  "wind_changes": 8315,
+  "saves": 22,
+  "froze_at_s": null,
+  "seconds": 45.0,
+  "height_m": 7.9,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] verify: 'SIH_WIND_N' invalid BSON value -3.570 (expected -3.580)",
+   "ERROR [parameters] verify: failed (-1)"
+  ]
+ },
+ {
+  "version": "new",
+  "slot": 2,
+  "wind_changes": 8304,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 45.0,
+  "height_m": 8.0,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] param export failed (-1)"
+  ]
+ },
+ {
+  "version": "old",
+  "slot": 1,
+  "wind_changes": 8300,
+  "saves": 22,
+  "froze_at_s": null,
+  "seconds": 45.0,
+  "height_m": 7.9,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": []
+ },
+ {
+  "version": "new",
+  "slot": 2,
+  "wind_changes": 8326,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 45.0,
+  "height_m": 8.0,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] param export failed (-1)"
+  ]
+ },
+ {
+  "version": "old",
+  "slot": 1,
+  "wind_changes": 7164,
+  "saves": 18,
+  "froze_at_s": 35.9,
+  "seconds": 38.9,
+  "height_m": 7.7,
+  "process_alive": true,
+  "failed_saves": 1,
+  "errors": [
+   "ERROR [parameters] verify: 'SIH_WIND_N' invalid BSON value -3.790 (expected -3.800)",
+   "ERROR [parameters] verify: failed (-1)",
+   "ERROR [parameters] verify: 'SIH_WIND_E' invalid BSON value 0.078 (expected 0.091)",
+   "ERROR [parameters] verify: failed (-1)"
+  ]
+ },
+ {
+  "version": "old",
+  "slot": 1,
+  "wind_changes": 4406,
+  "saves": 11,
+  "froze_at_s": 21.2,
+  "seconds": 24.2,
+  "height_m": 8.2,
+  "process_alive": true,
+  "failed_saves": 1,
+  "errors": [
+   "ERROR [parameters] verify: 'SIH_WIND_N' invalid BSON value -3.290 (expected -3.300)",
+   "ERROR [parameters] verify: failed (-1)",
+   "ERROR [parameters] verify: 'SIH_WIND_E' invalid BSON value 0.143 (expected 0.156)",
+   "ERROR [parameters] verify: failed (-1)"
+  ]
+ },
+ {
+  "version": "new",
+  "slot": 2,
+  "wind_changes": 8173,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 45.0,
+  "height_m": 8.0,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] param export failed (-1)"
+  ]
+ },
+ {
+  "version": "new",
+  "slot": 2,
+  "wind_changes": 8246,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 45.0,
+  "height_m": 8.0,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] param export failed (-1)",
+   "ERROR [parameters] param export failed (-1)"
+  ]
+ },
+ {
+  "version": "new",
+  "slot": 2,
+  "wind_changes": 8163,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 45.0,
+  "height_m": 8.0,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] param export failed (-1)"
+  ]
+ },
+ {
+  "version": "old",
+  "slot": 2,
+  "wind_changes": 1407,
+  "saves": 3,
+  "froze_at_s": 4.5,
+  "seconds": 7.5,
+  "height_m": 1.3,
+  "process_alive": true,
+  "failed_saves": 1,
+  "errors": [
+   "ERROR [parameters] verify: 'SIH_WIND_N' invalid BSON value -3.430 (expected -3.440)",
+   "ERROR [parameters] verify: failed (-1)",
+   "ERROR [parameters] parameter export to parameters.bson failed (1) attempt 1"
+  ]
+ },
+ {
+  "version": "new",
+  "slot": 1,
+  "wind_changes": 6545,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 35.0,
+  "height_m": 7.8,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] param export failed (-1)"
+  ]
+ },
+ {
+  "version": "new",
+  "slot": 2,
+  "wind_changes": 6497,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 35.0,
+  "height_m": 8.0,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] param export failed (-1)"
+  ]
+ },
+ {
+  "version": "old",
+  "slot": 1,
+  "wind_changes": 2556,
+  "saves": 6,
+  "froze_at_s": 10.7,
+  "seconds": 13.7,
+  "height_m": 7.9,
+  "process_alive": true,
+  "failed_saves": 1,
+  "errors": [
+   "ERROR [parameters] verify: 'SIH_WIND_E' invalid BSON value 0.818 (expected 0.831)",
+   "ERROR [parameters] verify: failed (-1)",
+   "ERROR [parameters] parameter export to parameters.bson failed (1) attempt 1"
+  ]
+ },
+ {
+  "version": "old",
+  "slot": 2,
+  "wind_changes": 6408,
+  "saves": 16,
+  "froze_at_s": 31.3,
+  "seconds": 34.4,
+  "height_m": 8.5,
+  "process_alive": true,
+  "failed_saves": 1,
+  "errors": [
+   "ERROR [parameters] verify: 'SIH_WIND_N' invalid BSON value -3.580 (expected -3.590)",
+   "ERROR [parameters] verify: failed (-1)",
+   "ERROR [parameters] verify: 'SIH_WIND_E' invalid BSON value 0.935 (expected 0.948)",
+   "ERROR [parameters] verify: failed (-1)"
+  ]
+ },
+ {
+  "version": "new",
+  "slot": 1,
+  "wind_changes": 6534,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 35.0,
+  "height_m": 7.8,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] param export failed (-1)"
+  ]
+ },
+ {
+  "version": "new",
+  "slot": 2,
+  "wind_changes": 6553,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 35.0,
+  "height_m": 7.8,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] param export failed (-1)",
+   "ERROR [parameters] param export failed (-1)"
+  ]
+ },
+ {
+  "version": "old",
+  "slot": 2,
+  "wind_changes": 617,
+  "saves": 1,
+  "froze_at_s": 0.3,
+  "seconds": 3.3,
+  "height_m": -0.0,
+  "process_alive": true,
+  "failed_saves": 1,
+  "errors": [
+   "ERROR [parameters] verify: 'SIH_WIND_N' invalid BSON value -3.580 (expected -3.590)",
+   "ERROR [parameters] verify: failed (-1)",
+   "ERROR [parameters] parameter export to parameters.bson failed (1) attempt 1"
+  ]
+ },
+ {
+  "version": "old",
+  "slot": 1,
+  "wind_changes": 6538,
+  "saves": 17,
+  "froze_at_s": null,
+  "seconds": 35.0,
+  "height_m": 7.6,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": []
+ },
+ {
+  "version": "new",
+  "slot": 2,
+  "wind_changes": 6500,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 35.0,
+  "height_m": 7.7,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] param export failed (-1)",
+   "ERROR [parameters] param export failed (-1)"
+  ]
+ },
+ {
+  "version": "new",
+  "slot": 1,
+  "wind_changes": 6506,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 35.0,
+  "height_m": 7.7,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] param export failed (-1)",
+   "ERROR [parameters] param export failed (-1)"
+  ]
+ },
+ {
+  "version": "old",
+  "slot": 1,
+  "wind_changes": 4493,
+  "saves": 11,
+  "froze_at_s": 21.1,
+  "seconds": 24.1,
+  "height_m": 8.2,
+  "process_alive": true,
+  "failed_saves": 1,
+  "errors": [
+   "ERROR [parameters] verify: 'SIH_WIND_N' invalid BSON value -3.340 (expected -3.350)",
+   "ERROR [parameters] verify: failed (-1)",
+   "ERROR [parameters] parameter export to parameters.bson failed (1) attempt 1"
+  ]
+ },
+ {
+  "version": "old",
+  "slot": 2,
+  "wind_changes": 6460,
+  "saves": 17,
+  "froze_at_s": null,
+  "seconds": 35.0,
+  "height_m": 7.8,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] verify: 'SIH_WIND_E' invalid BSON value 0.818 (expected 0.831)",
+   "ERROR [parameters] verify: failed (-1)"
+  ]
+ },
+ {
+  "version": "new",
+  "slot": 1,
+  "wind_changes": 6427,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 35.0,
+  "height_m": 8.2,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": []
+ },
+ {
+  "version": "new",
+  "slot": 2,
+  "wind_changes": 6469,
+  "saves": 0,
+  "froze_at_s": null,
+  "seconds": 35.0,
+  "height_m": 7.8,
+  "process_alive": true,
+  "failed_saves": 0,
+  "errors": [
+   "ERROR [parameters] param export failed (-1)",
+   "ERROR [parameters] param export failed (-1)"
+  ]
+ },
+ {
+  "version": "old",
+  "slot": 1,
+  "wind_changes": 3307,
+  "saves": 8,
+  "froze_at_s": 14.8,
+  "seconds": 17.8,
+  "height_m": 8.5,
+  "process_alive": true,
+  "failed_saves": 1,
+  "errors": [
+   "ERROR [parameters] verify: 'SIH_WIND_E' invalid BSON value 0.727 (expected 0.740)",
+   "ERROR [parameters] verify: failed (-1)",
+   "ERROR [parameters] verify: 'SIH_WIND_E' invalid BSON value 0.779 (expected 0.792)",
+   "ERROR [parameters] verify: failed (-1)"
+  ]
+ }
+]

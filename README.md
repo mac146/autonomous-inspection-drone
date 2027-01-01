@@ -17,7 +17,12 @@ real: photos of cracked, burnt and peeling blades that the detector never saw in
 3. **Spots damage** and stops in front of it until several photos agree.
 4. **Decides** whether a closer look is worth the battery, keeping enough for the high-priority
    turbines still ahead. What it has no battery to examine is still reported, and marked so.
-5. **Flies home and writes a report** with photos, positions and what it could not check.
+5. **Steers around what is not on its map** (cranes, masts, trees), seen with an all-round LiDAR. What
+   it cannot reach it skips, and says so.
+6. **Flies home and writes a report** with photos, positions and what it could not check.
+
+Apart from the drone, a C++ program [works out a phone's path without GPS](cpp/odometry/README.md), from
+its camera and motion sensors. The drone does not use it yet.
 
 A separate safety layer checks every decision: distance to blades, wind, battery, flight area.
 
@@ -25,7 +30,10 @@ A separate safety layer checks every decision: distance to blades, wind, battery
 
 | Test, all in simulation | Result |
 |---|---|
-| Whole inspections on PX4 with photos of real damage, 2 flights | 19 of 28 damages found, 4 false reports |
+| Whole inspections on PX4 with photos of real damage, 5 flights | 51 of 70 damages found, 1 false report |
+| Obstacles that are not on the map, 100 random sites, idealised drone | 0 crashes, against 58 without avoidance |
+| The same on PX4 in gusty wind, 7 flights | all landed, no contact |
+| Position without GPS, 20 simulated walks of 20 m | 0.64% drift (13 cm), worst 1.3% |
 | Detector alone through the zoom camera, 3 layouts | 36 of 42 damages found, 4 false alarms on 57 healthy spots |
 | Battery planning: 12 turbines, too little battery for all, PX4 | all 3 serious defects found in 5 of 5 flights |
 | Gusty wind, 5 m/s average, close to the blades, PX4 | 14 of 14 flights landed, no contact |
@@ -34,9 +42,9 @@ A separate safety layer checks every decision: distance to blades, wind, battery
 Two more flights froze on a known fault of the test setup and are not counted. Raw data:
 [recorded_results/](recorded_results/). Method and failures: [RESEARCH.md](RESEARCH.md).
 
-**What it cannot do yet:** it has never flown on real hardware. The film shows the best of five
-test flights (10 of 14 found, no false report); the false reports of the others are mostly at the blade
-tips, which it mistakes for broken blades. The detector misses faint damage,
+**What it cannot do yet:** it has never flown on real hardware. The film is
+from before the latest fixes (10 of 14 found, no false report). About one damage in four is still missed,
+mostly faint ones,
 and on photos of whole healthy blades from another source it raised false alarms on 34 to 44%. The back of a
 blade behind the tower stays unseen, and the back is skipped when the wind blows towards it.
 
@@ -50,6 +58,7 @@ With the simulator installed ([section 3](#3-run-the-3d-simulation-ros-2-jazzy--
 | `fly_photos.bat` | the flight in the film; press **Inspect for me** |
 | `fly.bat` | a small site, and you can fly it yourself |
 | `fly_farm.bat` | 12 turbines, too little battery for all of them |
+| `fly_photos.bat --site obstacles_photos --seed 205` (in a terminal) | cranes that are not on its map |
 | `check_photos.bat` | drag your own blade photos onto it for a damage report |
 
 The film's flight also needs `bash simulation/setup/04_blade_detector_data.sh --network-only`

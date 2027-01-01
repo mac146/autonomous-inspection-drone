@@ -1,0 +1,256 @@
+[
+ {
+  "wind": 4.5,
+  "towards": "right",
+  "seed": 2000,
+  "blades": true,
+  "contact": null,
+  "landed": true,
+  "turbines_done": 4,
+  "turbines": 4,
+  "not_inspected": [],
+  "findings": 8,
+  "seconds": 402,
+  "held_up_s": 0,
+  "skipped_gap_m": [],
+  "obstacle_m": 3.84,
+  "turbine_m": 1.95,
+  "strongest_gust": 7.1,
+  "highest_load": 1.0,
+  "motors_off": true,
+  "position_error_max_m": 1.08,
+  "from_pad": 0.5,
+  "slowest_loop_s": 0.07,
+  "step_ms": [
+   1.0,
+   6.0,
+   15.8
+  ],
+  "save_failures": 0,
+  "warnings": []
+ },
+ {
+  "wind": 4.5,
+  "towards": "left",
+  "seed": 2001,
+  "blades": false,
+  "contact": null,
+  "landed": true,
+  "turbines_done": 3,
+  "turbines": 4,
+  "not_inspected": [
+   [
+    "T2",
+    "turbine",
+    "an unknown obstacle is in its place"
+   ]
+  ],
+  "findings": 1,
+  "seconds": 101,
+  "held_up_s": 0,
+  "skipped_gap_m": [
+   1.0
+  ],
+  "obstacle_m": 2.77,
+  "turbine_m": 1.89,
+  "strongest_gust": 6.7,
+  "highest_load": 1.61,
+  "motors_off": true,
+  "position_error_max_m": 1.22,
+  "from_pad": 0.8,
+  "slowest_loop_s": 0.07,
+  "step_ms": [
+   1.1,
+   9.7,
+   18.1
+  ],
+  "save_failures": 0,
+  "warnings": [
+   "T2: turbine not inspected, an unknown obstacle is in its place"
+  ]
+ },
+ {
+  "wind": 4.5,
+  "towards": "pad",
+  "seed": 2002,
+  "blades": false,
+  "contact": null,
+  "landed": true,
+  "turbines_done": 4,
+  "turbines": 4,
+  "not_inspected": [],
+  "findings": 2,
+  "seconds": 107,
+  "held_up_s": 0,
+  "skipped_gap_m": [],
+  "obstacle_m": 2.8,
+  "turbine_m": 2.48,
+  "strongest_gust": 7.0,
+  "highest_load": 1.61,
+  "motors_off": true,
+  "position_error_max_m": 0.96,
+  "from_pad": 0.5,
+  "slowest_loop_s": 0.07,
+  "step_ms": [
+   1.0,
+   6.6,
+   11.6
+  ],
+  "save_failures": 0,
+  "warnings": []
+ },
+ {
+  "wind": 4.5,
+  "towards": "right",
+  "seed": 2003,
+  "blades": false,
+  "contact": null,
+  "landed": true,
+  "turbines_done": 4,
+  "turbines": 4,
+  "not_inspected": [],
+  "findings": 2,
+  "seconds": 113,
+  "held_up_s": 0,
+  "skipped_gap_m": [],
+  "obstacle_m": 2.77,
+  "turbine_m": 2.03,
+  "strongest_gust": 5.9,
+  "highest_load": 0.78,
+  "motors_off": true,
+  "position_error_max_m": 0.99,
+  "from_pad": 0.2,
+  "slowest_loop_s": 0.07,
+  "step_ms": [
+   0.8,
+   5.9,
+   8.9
+  ],
+  "save_failures": 0,
+  "warnings": []
+ },
+ {
+  "wind": 4.5,
+  "towards": "left",
+  "seed": 2004,
+  "blades": false,
+  "contact": null,
+  "landed": true,
+  "turbines_done": 4,
+  "turbines": 4,
+  "not_inspected": [],
+  "findings": 2,
+  "seconds": 110,
+  "held_up_s": 0,
+  "skipped_gap_m": [],
+  "obstacle_m": 1.95,
+  "turbine_m": 1.7,
+  "strongest_gust": 6.6,
+  "highest_load": 0.78,
+  "motors_off": true,
+  "position_error_max_m": 1.02,
+  "from_pad": 0.4,
+  "slowest_loop_s": 0.07,
+  "step_ms": [
+   0.8,
+   6.3,
+   18.6
+  ],
+  "save_failures": 0,
+  "warnings": []
+ },
+ {
+  "wind": 4.5,
+  "towards": "pad",
+  "seed": 2005,
+  "blades": true,
+  "contact": null,
+  "landed": true,
+  "turbines_done": 0,
+  "turbines": 4,
+  "not_inspected": [
+   [
+    "T1",
+    "front of blade C",
+    "an unknown obstacle is in its place"
+   ],
+   [
+    "T1",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T2",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T3",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ],
+   [
+    "T4",
+    "back of the blades",
+    "the wind blows towards them from there"
+   ]
+  ],
+  "findings": 4,
+  "seconds": 282,
+  "held_up_s": 1,
+  "skipped_gap_m": [
+   1.2
+  ],
+  "obstacle_m": 1.51,
+  "turbine_m": 1.97,
+  "strongest_gust": 8.1,
+  "highest_load": 1.6,
+  "motors_off": true,
+  "position_error_max_m": 1.07,
+  "from_pad": 0.5,
+  "slowest_loop_s": 0.09,
+  "step_ms": [
+   0.9,
+   6.6,
+   41.1
+  ],
+  "save_failures": 0,
+  "warnings": [
+   "T1: front of blade C not inspected, an unknown obstacle is in its place",
+   "T1: back of the blades not inspected, the wind blows towards them from there",
+   "T2: back of the blades not inspected, the wind blows towards them from there",
+   "T3: back of the blades not inspected, the wind blows towards them from there",
+   "T4: back of the blades not inspected, the wind blows towards them from there"
+  ]
+ },
+ {
+  "wind": 4.5,
+  "towards": "right",
+  "seed": 2006,
+  "blades": false,
+  "contact": null,
+  "landed": true,
+  "turbines_done": 4,
+  "turbines": 4,
+  "not_inspected": [],
+  "findings": 2,
+  "seconds": 110,
+  "held_up_s": 0,
+  "skipped_gap_m": [],
+  "obstacle_m": 1.64,
+  "turbine_m": 2.08,
+  "strongest_gust": 6.7,
+  "highest_load": 1.6,
+  "motors_off": true,
+  "position_error_max_m": 0.78,
+  "from_pad": 0.5,
+  "slowest_loop_s": 0.07,
+  "step_ms": [
+   0.8,
+   5.4,
+   10.5
+  ],
+  "save_failures": 0,
+  "warnings": []
+ }
+]

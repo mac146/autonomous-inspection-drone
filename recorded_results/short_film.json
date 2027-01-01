@@ -1,0 +1,14 @@
+[
+ [
+  "58 → 0",
+  "crashes on 100 random sites with obstacles that are not on the map (idealised drone)"
+ ],
+ [
+  "51 of 70",
+  "real blade damages found in 5 whole flights, with 1 false report"
+ ],
+ [
+  "0.64%",
+  "typical error without GPS, on 20 simulated walks"
+ ]
+]

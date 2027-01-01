@@ -270,3 +270,47 @@ thermal camera. 60 random 1.5 km conveyors, 8 m camera distance:
 
 All faults and temperatures are simulated from assumptions listed in `conveyor/site.py`.
 
+## 9. After the demo film: fewer false reports, and no more freezes
+
+**Blade photos** (`photo_flights_after_fixes.json`). Damage must now be found twice, the second time with
+the background faded out, and the drone scans no faster than photos are judged. The battery plan
+counts what is already done at the current turbine, and the landing.
+
+| Layout | 0 | 7 | 11 | 12 | 13 | Together |
+|---|---|---|---|---|---|---|
+| Damages found, of 14 | 8 | 11 | 11 | 11 | 10 | 51 of 70 |
+| False reports | 1 | 0 | 0 | 0 | 0 | 1 |
+
+All five landed, with at least 19% battery left. The five flights of section 7 found 43 of 70 with 8
+false reports, but on partly other layouts. Layouts 12 and 13 were new; 0, 7 and 11 had been flown before.
+Layout 0 did worse than its earlier 10: single flights differ by a few damages.
+
+**PX4 freezes** (`px4_freeze_stress.json`). PX4 saves its settings every 2 s while they change, then compares
+the file with memory. If the simulated wind changed in between, it waits for simulated time that
+cannot advance until the save is done. PX4 now gets no settings file. Under constant wind changes the old
+way froze in 11 of 16 runs, the new one in 0 of 16. This was a fault of the test, not of the drone.
+
+## 10. Obstacles that are not on the map
+
+A LiDAR that looks all round and 45 degrees up and down feeds a 3D map of half-metre cells. A planner finds a way
+through it, and a last check on the newest scan never lets the drone fly faster than it can stop.
+
+| 100 random sites, 6 obstacles each, idealised drone (`obstacles_simple.json`) | Without | With |
+|---|---|---|
+| Flights that hit an obstacle | 58 | **0** |
+| Turbines finished, of 400 | 239 | 348 |
+| Closest to an obstacle | hit | 1.32 m |
+
+It does not finish all: an obstacle may stand exactly where the drone has to be. It then skips that part.
+
+**On PX4**, 4.5 m/s wind with gusts to 8 (`obstacles_px4.json`): 7 of 7 flights landed without contact, closest
+1.51 m. An earlier run of layouts 2000 and 2003 gave no result. That was before the freeze fix, which is
+the likely cause but is not proven. Both layouts have since been flown.
+
+Not seen: thin wires, things straight above or below, and anything moving was never tested.
+
+## 11. Position without GPS
+
+Method, numbers and limits are in [cpp/odometry/README.md](cpp/odometry/README.md). On 20 simulated walks the
+typical error at the end was 0.64% of the distance. The first three recordings of a real phone could not be used:
+it was turned too fast, and its two clocks were nine days apart. The clocks are handled now.
