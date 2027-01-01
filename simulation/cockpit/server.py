@@ -199,7 +199,7 @@ class Cockpit:
                       pos[2])
             self.zoom_aim, distance = aim(camera, target, yaw), math.dist(camera, target)
             if abs(self.zoom_aim[0]) > 0.6 or abs(self.zoom_aim[1]) > 0.6:
-                distance = None      # still turning, or not there yet
+                self.zoom_aim, distance = (0.0, 0.0), None   # still turning, or not there yet
         self.zoom_shots = (self.zoom_shots + [(time.monotonic(), self.zoom_aim, *self.pose,
                                                distance,
                                                (self.zoom_looks_at, self.zoom_blade)

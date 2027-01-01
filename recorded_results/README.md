@@ -15,6 +15,8 @@ New runs write to `results/`, which git ignores; copy a file here when a documen
 | `conveyor_8m.json`, `conveyor_6m.json` | Conveyor inspection methods with the measured thermal camera |
 | `conveyor_memory.json` | Conveyor: remembering earlier visits, over five flights |
 | `zoom_photos.json` | Real-damage detector on zoom pictures of the `photos` site |
+| `photo_flights.json` | Scores of the five whole flights on the `photos` site |
+| `flight_farm_pace.json` | 12-turbine farm after the pace fix |
 | `flight_blades_gusty.json` | 15 gusty blade flights with the wider margins |
 | `comparison_ai_vs_rules.json` | The earlier scenario comparison |
 

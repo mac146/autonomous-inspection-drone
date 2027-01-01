@@ -180,13 +180,29 @@ def card(background, title, lines, foot=""):
     return image
 
 
+def make_clip(folder, parts):
+    """A GIF for the README from parts of the finished film: start-end in seconds."""
+    spans = [tuple(map(float, p.split("-"))) for p in parts]
+    cut = "".join(f"[0:v]trim={a}:{b},setpts=PTS-STARTPTS[p{i}];" for i, (a, b) in enumerate(spans))
+    joined = "".join(f"[p{i}]" for i in range(len(spans)))
+    subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-y", "-i", str(folder / "demo.mp4"), "-filter_complex",
+         f"{cut}{joined}concat=n={len(spans)}:v=1,fps=10,scale=800:-1:flags=lanczos,split[a][b];"
+         "[a]palettegen=max_colors=128:stats_mode=diff[c];[b][c]paletteuse=dither=bayer:bayer_scale=4",
+         str(folder / "demo.gif")], check=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("flight", type=Path)
     ap.add_argument("--out", type=Path, default=Path("docs/media"))
+    ap.add_argument("--clip", nargs="+", help="also make demo.gif from these parts, like 6-9 13-16")
+    ap.add_argument("--clip-only", action="store_true", help="keep demo.mp4, only make the GIF")
     ap.add_argument("--still", type=float, help="only write one frame, at this second")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.clip_only:
+        return make_clip(args.out, args.clip)
     states = [json.loads(x) for x in (args.flight / "status.jsonl").read_text().splitlines()]
     chase, zoom = Film(args.flight / "chase.mp4"), Film(args.flight / "zoom.mp4")
     times = [s["t"] for s in states]
@@ -223,7 +239,7 @@ def main():
     result = json.loads((args.flight / "score.json").read_text())
     ffmpeg = subprocess.Popen(
         ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s",
-         f"{W}x{H}", "-r", str(OUT_FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "23",
+         f"{W}x{H}", "-r", str(OUT_FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "27",
          "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(args.out / "demo.mp4")],
         stdin=subprocess.PIPE)
 
@@ -252,18 +268,8 @@ def main():
         "github.com/mac146/autonomous-inspection-drone"), 7)
     ffmpeg.stdin.close()
     ffmpeg.wait()
-    # The README clip: takeoff, the first finding and the first close look, as a GIF.
-    at = [i for i, (t, _) in enumerate(plan) if any(0 <= t - f < 0.07 * SLOW for f in found_at)]
-    starts = [0.0] + [6 + max(0, i - 75) / OUT_FPS for i in at]
-    picks = [(6.5, 2.5)] + [(x, 3.5) for x in starts[1:] if x > 9][:12:3][:3]
-    parts = "".join(f"[0:v]trim={a:.2f}:{a + n:.2f},setpts=PTS-STARTPTS[p{i}];"
-                    for i, (a, n) in enumerate(picks))
-    joined = "".join(f"[p{i}]" for i in range(len(picks)))
-    subprocess.run(
-        ["ffmpeg", "-loglevel", "error", "-y", "-i", str(args.out / "demo.mp4"), "-filter_complex",
-         f"{parts}{joined}concat=n={len(picks)}:v=1,fps=10,scale=800:-1:flags=lanczos,split[a][b];"
-         "[a]palettegen=max_colors=128:stats_mode=diff[c];[b][c]paletteuse=dither=bayer:bayer_scale=4",
-         str(args.out / "demo.gif")], check=True)
+    if args.clip:
+        make_clip(args.out, args.clip)
     print("film:", round(13 + len(plan) / OUT_FPS), "s")
 
 

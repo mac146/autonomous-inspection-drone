@@ -198,14 +198,30 @@ picked for having enough blade around the damage, before the detector was run on
 (`perception/make_blade_patches.py`). A zoom camera on its own gimbal takes the pictures.
 
 **Detector alone**, pictures taken in Gazebo at inspection distance (3.9 m in front, 6.4 m
-behind), two layouts (`perception/evaluate_zoom_photos.py`):
+behind), three layouts (`perception/evaluate_zoom_photos.py`):
 
-@@BENCH@@
+| Side | Damages found | False alarms on healthy spots |
+|---|---|---|
+| Front | 19 of 22 | 2 of 30 |
+| Back | 17 of 20 | 2 of 27 |
 
 **Whole flights on PX4**, 4 m/s wind, no human input (`simulation/demo/record_flight.py`).
-"Before" is the first complete flight; the changes came from looking at what it missed.
+Each
+version came from looking at what the one before it missed, so layouts 0 and 7 were used for tuning.
+**Layout 11 was not.**
 
-@@FLIGHTS@@
+| Version | Layout | Damages found | False reports | Closest to a turbine |
+|---|---|---|---|---|
+| First complete flight | 0 | 7 of 14 | 1 | 2.59 m |
+| Stops for a first sighting (this is the film) | 0 | 10 of 14 | 0 | 2.62 m |
+| same | 7 | 7 of 14 | 3 | 2.58 m |
+| Scans up to the blade tips, rounder tips | 0 | 10 of 14 | 1 | 2.48 m |
+| same | **11** | 9 of 14 | 3 | 2.91 m |
+
+All five landed on the pad by themselves after 13 to 15 minutes, with at least 16% battery left. All
+four false reports of the last version are 5.6 to 6.1 m from the hub, at the tip, which the detector
+takes for a broken blade. That version also spends more battery on scanning, so it took only one close look
+in two flights; a close look is what rejects false alarms. Both are open problems.
 
 What the first flights taught:
 
@@ -217,7 +233,7 @@ What the first flights taught:
 - Detections beside the blade (a tree, the tower) are ignored.
 
 Limits: the photos lie flat on a clean, evenly lit blade, with no motion blur, glare or rain. Each
-layout has 14 damages, so one more or less is 7 points. 32 photos are used, some in both layouts.
+layout has 14 damages, so one more or less is 7 points. The same 32 photos are shared by all layouts.
 The back of a blade behind the tower cannot be seen from where the drone flies.
 
 **Blades in gusty wind** (5 m/s average, gusts to about 8; `flight_blades_gusty.json`): 14 valid

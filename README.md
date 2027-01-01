@@ -6,7 +6,7 @@ detector trained on photos of real turbine blades.
 
 [![Demo: the drone finds damage on a turbine blade](docs/media/demo.gif)](docs/media/demo.mp4)
 
-*Click for the full film (@@FILM@@). Simulated flight, no human input after takeoff. The damage is
+*Click for the full film (85 seconds). Simulated flight, no human input after takeoff. The damage is
 real: photos of cracked, burnt and peeling blades that the detector never saw in training.*
 
 ## What it does
@@ -25,7 +25,8 @@ A separate safety layer checks every decision: distance to blades, wind, battery
 
 | Test, all in simulation | Result |
 |---|---|
-@@ROWS@@
+| Whole inspections on PX4 with photos of real damage, 2 flights | 19 of 28 damages found, 4 false reports |
+| Detector alone through the zoom camera, 3 layouts | 36 of 42 damages found, 4 false alarms on 57 healthy spots |
 | Battery planning: 12 turbines, too little battery for all, PX4 | all 3 serious defects found in 5 of 5 flights |
 | Gusty wind, 5 m/s average, close to the blades, PX4 | 14 of 14 flights landed, no contact |
 | Choosing where to look, 200 random wind farms, idealised drone | 84% of serious defects, against 44% with fixed rules |
@@ -33,7 +34,9 @@ A separate safety layer checks every decision: distance to blades, wind, battery
 Two more flights froze on a known fault of the test setup and are not counted. Raw data:
 [recorded_results/](recorded_results/). Method and failures: [RESEARCH.md](RESEARCH.md).
 
-**What it cannot do yet:** it has never flown on real hardware. The detector misses faint damage,
+**What it cannot do yet:** it has never flown on real hardware. The film shows the best of five
+test flights (10 of 14 found, no false report); the false reports of the others are mostly at the blade
+tips, which it mistakes for broken blades. The detector misses faint damage,
 and on photos of whole healthy blades from another source it raised false alarms on 34 to 44%. The back of a
 blade behind the tower stays unseen, and the back is skipped when the wind blows towards it.
 

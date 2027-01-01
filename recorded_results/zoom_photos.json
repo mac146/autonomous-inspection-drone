@@ -1,0 +1,711 @@
+{
+ "summary": {
+  "front": {
+   "damage": 22,
+   "found": 19,
+   "healthy": 30,
+   "false_alarms": 2
+  },
+  "back": {
+   "damage": 20,
+   "found": 17,
+   "healthy": 27,
+   "false_alarms": 2
+  }
+ },
+ "views": [
+  {
+   "seed": 0,
+   "turbine": "T1",
+   "photo": "damage_149",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 0,
+   "turbine": "T1",
+   "photo": "damage_681",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 0,
+   "turbine": "T1",
+   "photo": "healthy_138",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T1",
+   "photo": "healthy_689",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T1",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T1",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T2",
+   "photo": "damage_462",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 0,
+   "turbine": "T2",
+   "photo": "healthy_723",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 0,
+   "turbine": "T2",
+   "photo": "healthy_268",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T2",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T2",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T3",
+   "photo": "damage_556",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 0,
+   "turbine": "T3",
+   "photo": "damage_698",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 0,
+   "turbine": "T3",
+   "photo": "healthy_725",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T3",
+   "photo": "healthy_149",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T3",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T3",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T4",
+   "photo": "damage_222",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T4",
+   "photo": "damage_109",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 0,
+   "turbine": "T4",
+   "photo": "damage_492",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T4",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T4",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T5",
+   "photo": "damage_565",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 0,
+   "turbine": "T5",
+   "photo": "damage_463",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 0,
+   "turbine": "T5",
+   "photo": "damage_612",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T5",
+   "photo": "damage_158",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 0,
+   "turbine": "T5",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T5",
+   "photo": "plain",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 0,
+   "turbine": "T6",
+   "photo": "damage_49",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 0,
+   "turbine": "T6",
+   "photo": "damage_268",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 0,
+   "turbine": "T6",
+   "photo": "healthy_827",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T6",
+   "photo": "healthy_247",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T6",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T6",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T1",
+   "photo": "damage_437",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T1",
+   "photo": "damage_492",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T1",
+   "photo": "damage_268",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T1",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T1",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T2",
+   "photo": "damage_689",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T2",
+   "photo": "damage_158",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T2",
+   "photo": "healthy_723",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T2",
+   "photo": "healthy_149",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T2",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T2",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T3",
+   "photo": "damage_688",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T3",
+   "photo": "damage_693",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T3",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T3",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T4",
+   "photo": "damage_698",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T4",
+   "photo": "damage_641",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T4",
+   "photo": "healthy_49",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T4",
+   "photo": "healthy_268",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T4",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T4",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T5",
+   "photo": "damage_463",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T5",
+   "photo": "healthy_689",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T5",
+   "photo": "healthy_247",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T5",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T5",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T6",
+   "photo": "damage_827",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T6",
+   "photo": "damage_565",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T6",
+   "photo": "damage_556",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T6",
+   "photo": "damage_109",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T6",
+   "photo": "healthy_827",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T6",
+   "photo": "healthy_109",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T1",
+   "photo": "healthy_138",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T1",
+   "photo": "healthy_109",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T1",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T1",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T2",
+   "photo": "damage_827",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 11,
+   "turbine": "T2",
+   "photo": "damage_463",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 11,
+   "turbine": "T2",
+   "photo": "damage_556",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 11,
+   "turbine": "T2",
+   "photo": "healthy_725",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T2",
+   "photo": "plain",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 11,
+   "turbine": "T2",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T3",
+   "photo": "damage_462",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 11,
+   "turbine": "T3",
+   "photo": "damage_49",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T3",
+   "photo": "damage_693",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 11,
+   "turbine": "T3",
+   "photo": "healthy_268",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T3",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T3",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T4",
+   "photo": "damage_688",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 11,
+   "turbine": "T4",
+   "photo": "damage_725",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 11,
+   "turbine": "T4",
+   "photo": "healthy_49",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T4",
+   "photo": "healthy_827",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T4",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T4",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T5",
+   "photo": "damage_565",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 11,
+   "turbine": "T5",
+   "photo": "damage_109",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 11,
+   "turbine": "T5",
+   "photo": "damage_492",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T5",
+   "photo": "damage_612",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 11,
+   "turbine": "T5",
+   "photo": "healthy_723",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T5",
+   "photo": "plain",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 11,
+   "turbine": "T6",
+   "photo": "damage_681",
+   "side": "back",
+   "alarm": true
+  },
+  {
+   "seed": 11,
+   "turbine": "T6",
+   "photo": "damage_158",
+   "side": "front",
+   "alarm": true
+  },
+  {
+   "seed": 11,
+   "turbine": "T6",
+   "photo": "healthy_149",
+   "side": "back",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T6",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false
+  },
+  {
+   "seed": 11,
+   "turbine": "T6",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false
+  }
+ ]
+}
