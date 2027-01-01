@@ -37,7 +37,7 @@ from decision_engine.rule_based import RuleBasedEngine
 from perception.camera_detector import detect_corrosion
 from simulation.cockpit.child import start_child
 from simulation.cockpit.control import Pilot
-from simulation.cockpit.layout import CAM_HFOV, PAD, default_site
+from simulation.cockpit.layout import CAM_HFOV, PAD, SITES
 from simulation.cockpit.world import build_world
 
 TICK_S = 0.05
@@ -73,7 +73,7 @@ class Feed:
 
 
 class Cockpit:
-    def __init__(self, engine):
+    def __init__(self, engine, site):
         self.px4 = None              # None: idealised drone moved directly by Gazebo
         self.arming = False
         self.lock = threading.Lock()
@@ -83,7 +83,7 @@ class Cockpit:
         self.feeds = {"nose": Feed(), "chase": Feed()}
         self.pose, self.pose_at = None, 0.0
         self.detections, self.frame_id = [], 0
-        self.pilot = Pilot(engine, default_site(), self._event)
+        self.pilot = Pilot(engine, site, self._event)
         self.node = Node()
         self.pub = self.node.advertise("/model/drone/cmd_vel", Twist)
         self.node.subscribe(Pose, "/model/drone/pose", self._on_pose)
@@ -225,7 +225,9 @@ class Cockpit:
                 "target": (auto.turbines[auto.i].id if auto and auto.i < len(auto.turbines)
                            else None),
                 "sees": [round(d.confidence, 2) for d in self.detections],
-                "turbines": [{"id": t.id, "x": t.x, "y": t.y} for t in p.turbines],
+                "turbines": [{"id": t.id, "x": t.x, "y": t.y, "priority": t.priority,
+                              "found": bool(auto) and any(f["target_id"] == t.id for f in auto.findings)}
+                             for t in p.turbines],
                 "events": list(self.events),
             }
 
@@ -356,13 +358,17 @@ def main():
     ap.add_argument("--wind", type=float, default=3.0, help="wind speed in m/s (PX4 only)")
     ap.add_argument("--wind-to", choices=["away", "turbines", "left", "right"], default="away",
                     help="where the wind blows; the autopilot refuses \"turbines\"")
+    ap.add_argument("--site", choices=SITES, default="small",
+                    help="small: 4 turbines, 2 minutes; farm: 12 turbines, about 15 minutes, "
+                         "with too little battery to look closely at everything")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
     # Not "localhost": Windows tries IPv6 first there, adding 2 s to each connection.
     url = f"http://127.0.0.1:{args.port}"
 
     ThreadingHTTPServer.daemon_threads = True
-    cockpit = Cockpit(ENGINES[args.engine]())
+    site = SITES[args.site]()
+    cockpit = Cockpit(ENGINES[args.engine](), site)
     try:
         web = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(cockpit, args.port))
     except OSError:
@@ -375,7 +381,7 @@ def main():
 
     print("Starting the simulator...", flush=True)
     px4 = None
-    gazebo = start_gazebo(build_world(default_site()))
+    gazebo = start_gazebo(build_world(site.turbines))
     try:
         px4 = start_px4(args.flight, args.wind, args.wind_to, args.port)
         cockpit.use_px4(px4)

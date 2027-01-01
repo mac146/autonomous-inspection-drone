@@ -102,6 +102,13 @@ How to read this:
 - **It has a cost.** It deliberately skips lower-priority defects, so it misses more overall.
 - **The fixed layout was misleading.** There, the older heuristic looked worse than the
   rules; on random layouts it is better. Prefer the random-layout numbers.
-- **Not yet tested:** Jev on this benchmark. It needs an API key:
-  `AI_PROVIDER=typesafe python run_flight_comparison.py`.
+- **Jev ties with the planner, on a small test.** On 10 random layouts (each engine flew the same
+  ones) Jev caught 0.796 of high-priority defects, as did `budget_planner`; the older heuristic
+  caught 0.741 and the rules 0.426. On the fixed layout Jev caught 0.867 and the planner 1.0. Ten
+  layouts cannot separate close engines: Jev's lead over the rules is somewhere between 0.13 and
+  0.63. This run did not record failed model calls. Its total time rules out more than a few, and
+  later runs report them. Repeat with `AI_PROVIDER=typesafe python run_flight_comparison.py`
+  (about 180 paid calls).
+- **So far a hosted model has not earned its cost here:** the planner matches it, and runs on the
+  drone for free without a network.
 - Detection noise is assumed (15% missed, 10% false alarms), not measured.

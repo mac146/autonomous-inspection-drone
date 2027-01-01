@@ -32,7 +32,7 @@ HOSTED_LAYOUTS = 10           # each layout costs ~12 calls to a hosted model
 
 KEYS = ["high_priority_caught_rate", "correct_investigations", "false_investigations",
         "missed_anomalies", "stranded", "completed",
-        "energy_wh", "distance_m", "wh_per_useful_inspection"]
+        "energy_wh", "distance_m", "wh_per_useful_inspection", "safe_fallback_rate"]
 
 LABELS = {
     "high_priority_caught_rate": "HIGH-priority turbines caught (rate)",
@@ -44,6 +44,7 @@ LABELS = {
     "energy_wh":                 "Energy used (Wh)",
     "distance_m":                "Distance flown (m)",
     "wh_per_useful_inspection":  "Energy per useful inspection (Wh)",
+    "safe_fallback_rate":        "Answers replaced by safety (frac)",
 }
 
 

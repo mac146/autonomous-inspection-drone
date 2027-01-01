@@ -5,6 +5,7 @@ on the west faces, so the drone inspects facing +x. Units are metres.
 """
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass, field
 
 TOWER_RADIUS = 0.8
@@ -38,6 +39,15 @@ class Turbine:
     marks: list = field(default_factory=list)
 
 
+@dataclass
+class Site:
+    """Turbines in the order they are inspected, the flight area and the length of a close look."""
+    turbines: list
+    fence_x: tuple = (-15.0, 45.0)
+    fence_y: tuple = (-45.0, 45.0)
+    close_look_s: float = 2.5
+
+
 def default_site() -> list:
     """Four turbines: two real defects, and harmless markings that could fool a camera."""
     marks = [
@@ -48,3 +58,41 @@ def default_site() -> list:
     ]
     return [Turbine(f"T{i + 1}", 18.0, (1.5 - i) * SPACING, pr, mk)
             for i, (pr, mk) in enumerate(marks)]
+
+
+FARM_ROWS, FARM_COLS, FARM_SPACING = 3, 4, 45.0
+# (priority, defect) in flying order, as in missions/wind_farm.py: minor defects come first
+# and the serious ones last, so a drone that looks closely at everything runs out early.
+FARM_LAYOUT = [
+    ("low", "rust"), ("normal", None), ("low", "faint_rust"), ("normal", None),
+    ("normal", None), ("normal", None), ("normal", "rust"), ("normal", None),
+    ("high", "rust"), ("normal", None), ("high", "faint_rust"), ("high", "rust"),
+]
+
+
+def farm_site(seed=None) -> Site:
+    """Twelve turbines on one battery. A close look takes 150 s, so at most about four fit.
+
+    With a seed, priorities and defects are random, as in random_wind_farm_mission.
+    """
+    rng = random.Random(f"farm-{seed}")
+    layout = FARM_LAYOUT
+    if seed is not None:
+        layout = []
+        for _ in range(FARM_ROWS * FARM_COLS):
+            priority = rng.choices(["high", "normal", "low"], weights=[3, 5, 4])[0]
+            defect = rng.random() < (0.7 if priority == "high" else 0.35)
+            layout.append((priority, rng.choice(["rust", "faint_rust"]) if defect else None))
+    turbines = []
+    for i, (priority, defect) in enumerate(layout):
+        col, k = divmod(i, FARM_ROWS)
+        row = k if col % 2 == 0 else FARM_ROWS - 1 - k          # up one column, down the next
+        mark = (Mark(defect, round(rng.uniform(5.0, 12.0), 1), 0.9) if defect
+                else Mark(rng.choice(["label", "mud", "red_band"]), 7.0, 0.7))
+        turbines.append(Turbine(f"T{i + 1}", 18.0 + col * FARM_SPACING,
+                                (1 - row) * FARM_SPACING, priority, [mark]))
+    return Site(turbines, (-15.0, 18.0 + (FARM_COLS - 1) * FARM_SPACING + 20.0),
+                (-65.0, 65.0), close_look_s=150.0)
+
+
+SITES = {"small": lambda: Site(default_site()), "farm": farm_site}

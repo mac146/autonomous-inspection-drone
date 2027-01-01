@@ -83,7 +83,7 @@ honestly (the PRD's stance).
 | 2. Energy model | done (`dynamics/energy.py`) |
 | 3. Wind-farm mission | done, plus random layouts (`missions/wind_farm.py`) |
 | 4. Realistic perception | **done for photos** (section 6); the simulator still uses the simple rust detector |
-| 5. Realistic benchmark | done for the local engines; Jev not run yet |
+| 5. Realistic benchmark | done; Jev ties with the budget planner on 10 layouts (see COMPARISON.md) |
 
 The camera detector (`perception/camera_detector.py`) found 56 of 56 defects with no false
 alarms in 127 clean views, on simulated images it was not tuned on. That shows the images

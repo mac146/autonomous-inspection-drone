@@ -43,6 +43,7 @@
   dl { margin:0; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   dt { color:var(--dim); } dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
   #map { width:100%; background:#0c1116; border-radius:8px; }
+  .key { font-size:12.5px; color:var(--dim); }
   h2 { font-size:15px; margin:0 0 6px; }
   #log { list-style:none; margin:0; padding:0; display:grid; gap:7px; font-size:13.5px; color:var(--dim); }
   #log .finding { color:var(--text); } #log .finding b { color:var(--go); } #log .warning { color:var(--bad); }
@@ -76,6 +77,7 @@
   <div><span>Battery <span id="batt"></span></span><div class="bar"><i id="bar"></i></div></div>
   <dl><dt>Height</dt><dd id="alt"></dd><dt>Speed</dt><dd id="spd"></dd><dt>Wind</dt><dd id="wind"></dd><dt>Position error</dt><dd id="err"></dd><dt>Camera sees</dt><dd id="sees"></dd></dl>
   <canvas id="map" width="280" height="190" role="img" aria-label="Map of drone and turbines"></canvas>
+  <div class="key">White: turbine. Orange: being inspected. Red: defect found. “!”: high priority.</div>
   <div><h2>What happened</h2><ul id="log"></ul></div>
 </aside>
 <script>
@@ -163,12 +165,14 @@ function draw(s) {
       return li;
     }));
   }
-  // Map: the drone starts at the bottom, turbines are ahead (up).
-  const c = $("map").getContext("2d"), px = (x, y) => [140 - y * 3.1, 145 - x * 3.1];
+  // Map: the drone starts at the bottom, turbines are ahead (up). Scaled to fit the site.
+  const wide = Math.max(1, ...s.turbines.map(t => Math.abs(t.y))), far = Math.max(1, ...s.turbines.map(t => t.x));
+  const k = Math.min(3.1, 115 / wide, 130 / far);
+  const c = $("map").getContext("2d"), px = (x, y) => [140 - y * k, 160 - x * k];
   c.clearRect(0, 0, 280, 190); c.font = "12px Segoe UI, sans-serif"; c.textAlign = "center";
   c.fillStyle = "#9fb0bf"; let [a, b] = px(0, 0); c.fillRect(a - 5, b - 5, 10, 10); c.fillText("Pad", a, b + 20);
-  for (const t of s.turbines) { [a, b] = px(t.x, t.y); c.fillStyle = t.id === s.target ? "#ffb224" : "#eef3f7";
-    c.beginPath(); c.arc(a, b, 5, 0, 7); c.fill(); c.fillText(t.id, a, b - 10); }
+  for (const t of s.turbines) { [a, b] = px(t.x, t.y); c.fillStyle = t.id === s.target ? "#ffb224" : t.found ? "#ff6b5e" : "#eef3f7";
+    c.beginPath(); c.arc(a, b, 5, 0, 7); c.fill(); c.fillText(t.id + (t.priority === "high" ? "!" : ""), a, b - 10); }
   [a, b] = px(s.pos[0], s.pos[1]); c.save(); c.translate(a, b); c.rotate(-s.yaw); c.fillStyle = "#ff6b5e";
   c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 7); c.lineTo(-6, 7); c.fill(); c.restore();
 }

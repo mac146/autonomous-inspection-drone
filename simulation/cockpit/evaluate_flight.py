@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from decision_engine.budget_planner import BudgetPlannerEngine
 from simulation.cockpit import control as c
-from simulation.cockpit.layout import CAM_FORWARD, PAD, TOWER_RADIUS, default_site
+from simulation.cockpit.layout import CAM_FORWARD, PAD, TOWER_RADIUS, SITES
 from simulation.cockpit.px4_link import Px4Link
 
 GUSTINESS = 0.2                  # gust spread as a share of the mean wind
@@ -63,17 +63,20 @@ def wind_at(plan, t, state, rng):
     return along * c - across * s, along * s + across * c
 
 
-def mission(instance, plan, limit_s=240.0):
-    site, events, rng = default_site(), [], random.Random(plan["seed"])
+def mission(instance, plan):
+    limit_s = 1200.0 if plan.get("site") == "farm" else 240.0
+    where = SITES[plan.get("site", "small")]()
+    site, events, rng = where.turbines, [], random.Random(plan["seed"])
     link = Px4Link(instance)
     result = dict(plan, landed=False)
     try:
         if not link.wait_ready() or not link.arm():
             return {**result, "error": "PX4 not ready"}
-        pilot = c.Pilot(BudgetPlannerEngine(), site, lambda k, t: events.append((k, t)))
+        pilot = c.Pilot(BudgetPlannerEngine(), where, lambda k, t: events.append((k, t)))
         pilot.watch_wind = plan.get("protected", True)
         pilot.command("auto", time.monotonic())
         auto, start = pilot.auto, time.monotonic()
+        lowest = 100.0
         last, frame, errors, gap, gusts, next_gust, top = start, 0, [], 1e9, [0.0, 0.0], 0.0, 0.0
         wind_errors, wind, slowest = [], (0.0, 0.0), 0.0
         while time.monotonic() - start < limit_s:
@@ -94,6 +97,8 @@ def mission(instance, plan, limit_s=240.0):
                               look(site, (tx, ty, tz + PAD[2])), frame)[3]
             slowest, last = max(slowest, now - last), now
             link.set_velocity(*pilot.vel, turn)
+            if pilot.mode != "LANDED":       # landing recharges
+                lowest = min(lowest, pilot.battery)
             errors.append(math.dist((x, y, z), (tx, ty, tz)))
             gap = min(gap, *(math.hypot(tx - t.x, ty - t.y) - TOWER_RADIUS for t in site))
             if pilot.mode == "LANDED":
@@ -105,6 +110,7 @@ def mission(instance, plan, limit_s=240.0):
                 break
         tx, ty, _ = link.truth[0]
         result.update(
+            battery_at_end_pct=round(lowest, 1),
             seconds=round(time.monotonic() - start), strongest_gust=round(top, 1),
             found=[f["target_id"] for f in auto.findings], closest_to_tower_m=round(gap, 2),
             hit_tower=gap < DRONE_RADIUS_M, landing_miss_m=round(math.hypot(tx, ty), 2),
@@ -149,8 +155,11 @@ def main():
                     help="only these average winds, without squalls")
     ap.add_argument("--repeats", type=int, default=1, help="with --winds")
     ap.add_argument("--first-seed", type=int, default=100, help="with --winds")
+    ap.add_argument("--site", choices=SITES, default="small",
+                    help="farm: 12 turbines, about 15 minutes per flight")
     args = ap.parse_args()
     todo = steady_plans(args.winds, args.repeats, args.first_seed) if args.winds else plans()
+    todo = [dict(plan, site=args.site) for plan in todo]
     free = queue.Queue()
     for slot in args.slots:
         free.put(slot)

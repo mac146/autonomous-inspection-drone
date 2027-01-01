@@ -8,8 +8,9 @@ import random
 
 from decision_engine.budget_planner import BudgetPlannerEngine
 from decision_engine.interface import DecisionEngine
+from decision_engine.rule_based import RuleBasedEngine
 from simulation.cockpit import control as c
-from simulation.cockpit.layout import CAM_FORWARD, PAD, TOWER_RADIUS, default_site
+from simulation.cockpit.layout import CAM_FORWARD, PAD, TOWER_RADIUS, Site, default_site, farm_site
 
 DT = 0.05
 
@@ -23,10 +24,11 @@ class FakeDetection:
 
 
 class World:
-    def __init__(self, engine=None, pos=PAD):
-        self.site = default_site()
+    def __init__(self, engine=None, pos=PAD, site=None):
+        where = site or Site(default_site())
+        self.site = where.turbines
         self.events = []
-        self.pilot = c.Pilot(engine or BudgetPlannerEngine(), self.site,
+        self.pilot = c.Pilot(engine or BudgetPlannerEngine(), where,
                              lambda kind, text: self.events.append((kind, text)))
         self.pos, self.yaw, self.t = list(pos), 0.0, 0.0
         self.frame = 0
@@ -235,3 +237,36 @@ def test_goes_home_when_wind_turns_towards_the_turbines():
     for _ in range(100):
         w.tick()
     assert w.pilot.mode == "HOME"
+
+
+def fly_farm(engine, seed=None):
+    w = World(engine, site=farm_site(seed))
+    w.pilot.command("auto", 0)
+    auto, lowest = w.pilot.auto, 100.0
+    while w.t < 1500 and w.pilot.mode != "LANDED":
+        w.tick()
+        if w.pilot.mode != "LANDED":      # landing recharges
+            lowest = min(lowest, w.pilot.battery)
+    return w, [f["target_id"] for f in auto.findings], lowest
+
+
+def test_farm_battery_cannot_cover_every_defect_so_the_planner_saves_it_for_the_serious_ones():
+    w, found, lowest = fly_farm(BudgetPlannerEngine())
+    assert w.pilot.mode == "LANDED" and lowest > 5
+    assert {"T9", "T11", "T12"} <= set(found)
+    assert len(found) < sum(m.is_defect for t in w.site for m in t.marks)
+    assert w.min_gap > -0.3
+
+
+def test_farm_flight_looking_at_everything_still_gets_home():
+    w, found, lowest = fly_farm(RuleBasedEngine())
+    assert w.pilot.mode == "LANDED" and lowest > 5
+    assert math.hypot(w.pos[0], w.pos[1]) < 2
+
+
+def test_battery_reserve_is_enough_from_the_far_corner_against_the_wind():
+    site = farm_site()
+    far = max(math.hypot(t.x, t.y) for t in site.turbines)
+    slowest = c.MAX_AIRSPEED - c.MAX_WIND
+    needed = far / slowest * c.HOVER_WH_S + far * c.CRUISE_WH_M
+    assert needed < 0.15 * c.BATTERY_WH

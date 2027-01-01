@@ -44,6 +44,7 @@ SAME_DEFECT_M = 1.5
 
 # 18 Wh pack and hover/cruise draw, from dynamics.energy.FlightEnergyModel.calibrate().
 BATTERY_WH, HOVER_WH_S, CRUISE_WH_M = 18.0, 0.016568, 0.0003
+PLAN_SPEED = 3.5                  # slower than MAX_SPEED, to allow for wind and braking
 
 
 def clamp(v, lo, hi):
@@ -54,7 +55,7 @@ def keepout_radius(z: float) -> float:
     return ROTOR_KEEPOUT if z > ROTOR_Z else TOWER_KEEPOUT
 
 
-def limit_velocity(pos, vel, turbines):
+def limit_velocity(pos, vel, turbines, fence_x=FENCE_X, fence_y=FENCE_Y):
     """Return (safe world velocity, warning or None)."""
     x, y, z = pos
     vx, vy, vz = vel
@@ -86,8 +87,8 @@ def limit_velocity(pos, vel, turbines):
         if abs(safe - v) > 0.3:
             warning = label
         return safe
-    vx = fence(x, vx, *FENCE_X, "Edge of flight area")
-    vy = fence(y, vy, *FENCE_Y, "Edge of flight area")
+    vx = fence(x, vx, *fence_x, "Edge of flight area")
+    vy = fence(y, vy, *fence_y, "Edge of flight area")
     top = clamp(vz, 1.5 * (FLOOR_Z - z), 1.5 * (CEILING_Z - z))
     if vz > 0 and vz - top > 0.3:
         warning = "Maximum height"
@@ -122,8 +123,9 @@ def route_around(pos, target, turbines):
 class Autopilot:
     """Flies the turbine line, looks for defects with the camera, asks the engine."""
 
-    def __init__(self, engine, turbines, on_event):
+    def __init__(self, engine, turbines, on_event, close_look_s=DWELL_S):
         self.engine, self.turbines, self.on_event = engine, turbines, on_event
+        self.close_look_s = close_look_s
         self.safety = SafetyPolicy()
         self.i = 0
         self.phase = "CLIMB"         # CLIMB | APPROACH | SCAN | RELOOK | DWELL | HOME
@@ -151,15 +153,31 @@ class Autopilot:
                 best = (height, d.confidence)
         return best
 
+    def _energy_plan(self, pos, battery):
+        """What the engine needs to budget energy: known in flight, no ground truth."""
+        ahead = self.turbines[self.i + 1:]
+        stops = [(pos[0], pos[1])] + [(t.x - TOWER_RADIUS - STANDOFF, t.y) for t in ahead] + [PAD[:2]]
+        metres = sum(math.dist(a, b) for a, b in zip(stops, stops[1:]))
+        scan_s = (SCAN_TOP - SCAN_BOTTOM) / SCAN_SPEED
+        seconds = metres / PLAN_SPEED + scan_s * (len(ahead) + 1)
+        move_s = 2 * (STANDOFF - CLOSE_UP) / SCAN_SPEED         # in for the close look, and out
+        return {"remaining_wh": battery / 100.0 * BATTERY_WH, "pack_wh": BATTERY_WH,
+                "investigate_wh": (self.close_look_s + move_s) * HOVER_WH_S,
+                "route_wh": seconds * HOVER_WH_S + metres * CRUISE_WH_M,
+                "high_priority_ahead": sum(t.priority == "high" for t in ahead)}
+
     def _decide(self, pos, battery):
         t = self.turbines[self.i]
         height, conf = self.focus
         dist = max(0.0, t.x - TOWER_RADIUS - pos[0])
         obs = Observation("wind_turbine", True, "corrosion", conf, dist,
                           (t.x, t.y, height), t.id, t.priority)
+        # Repeat sightings never get here, so findings on this tower are other defects.
+        history = [f for f in self.findings if f["target_id"] != t.id]
         state = EnvironmentState(
             tuple(pos), pos[2], 0.0, battery, dist, self.i / len(self.turbines),
-            True, conf, list(self.findings), "INSPECTING", t.id)
+            True, conf, history, "INSPECTING", t.id,
+            mission_context=self._energy_plan(pos, battery))
         try:
             proposed = self.engine.decide(state, obs)
         except Exception:            # a failed model call becomes a safe fallback
@@ -243,7 +261,7 @@ class Autopilot:
             else:
                 self.focus = again
                 self._apply(self._decide(pos, battery), relooked=True)
-        elif self.phase == "DWELL" and self.timer >= DWELL_S:
+        elif self.phase == "DWELL" and self.timer >= self.close_look_s:
             again = self._candidate(pos, detections)
             conf = max(self.focus[1], again[1]) if again else self.focus[1]
             if again:            # steady and close: a better height than the first sighting
@@ -260,8 +278,8 @@ class Autopilot:
 class Pilot:
     """Owns the flight mode. Any manual input takes over from the autopilot at once."""
 
-    def __init__(self, engine, turbines, on_event=lambda kind, text: None):
-        self.engine, self.turbines, self.on_event = engine, turbines, on_event
+    def __init__(self, engine, site, on_event=lambda kind, text: None):
+        self.engine, self.site, self.turbines, self.on_event = engine, site, site.turbines, on_event
         self.mode = "LANDED"         # LANDED | MANUAL | TAKEOFF | AUTO | HOME | LANDING
         self.wind = 0.0              # reported before takeoff
         self.wind_to_towers = 0.0    # the part of it blowing towards the turbines (+x)
@@ -316,7 +334,8 @@ class Pilot:
         elif name == "auto" and self.wind_to_towers > MAX_WIND_TO_TOWERS:
             self.on_event("warning", "Not inspecting: the wind blows towards the turbines")
         elif name == "auto" and self.mode != "AUTO" and self.battery > self._critical():
-            self.auto = Autopilot(self.engine, self.turbines, self.on_event)
+            self.auto = Autopilot(self.engine, self.turbines, self.on_event,
+                                  self.site.close_look_s)
             self.mode = "AUTO"
             self.on_event("info", "Autopilot started")
         elif name == "home" and self.mode != "LANDED":
@@ -344,8 +363,8 @@ class Pilot:
         """Advance one tick. Returns body-frame (vx, vy, vz, yaw rate)."""
         want, turn = (0.0, 0.0, 0.0), 0.0
 
-        outside = max(FENCE_X[0] - pos[0], pos[0] - FENCE_X[1],
-                      FENCE_Y[0] - pos[1], pos[1] - FENCE_Y[1])
+        (x0, x1), (y0, y1) = self.site.fence_x, self.site.fence_y
+        outside = max(x0 - pos[0], pos[0] - x1, y0 - pos[1], pos[1] - y1)
         if self.mode not in ("LANDED", "LANDING") and outside > BLOWN_AWAY_M:
             self.on_event("warning", "Pushed out of the flight area: landing now")
             self.mode, self.auto = "LANDING", None
@@ -409,7 +428,8 @@ class Pilot:
         # Smooth the pilot's request, then apply limits last so they always hold.
         step = MAX_ACCEL * dt
         smooth = tuple(v + clamp(w - v, -step, step) for v, w in zip(self.vel, want))
-        safe, self.warning = limit_velocity(pos, smooth, self.turbines)
+        safe, self.warning = limit_velocity(
+            pos, smooth, self.turbines, self.site.fence_x, self.site.fence_y)
         if self.mode == "LANDED":
             safe, turn, self.warning = (0.0, 0.0, 0.0), 0.0, None
         else:
