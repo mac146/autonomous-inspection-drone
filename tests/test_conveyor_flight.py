@@ -193,3 +193,26 @@ def test_goes_home_without_closer_looks_when_the_battery_is_low():
     assert pilot.spare == pilot.budget
     pilot.energy_wh = 0.15 * 18 + 0.8
     assert pilot.spare < 10
+
+
+def test_something_like_a_belt_start_halfway_along_does_not_move_the_rollers(monkeypatch):
+    """Seen in flight: the rollers jumped tens of metres and it waited at the fence for them."""
+    pilot, conveyor = ConveyorPilot((START_X, BELT_Y)), make_conveyor(3, LENGTH_M)
+    pilot.phase, pilot.anchored = "OUT", True
+    monkeypatch.setattr(thermal, "belt_start", lambda profile, x: 60.0)
+    _, y, z = pilot.station(0, 0)
+    for k in range(10):
+        pilot._trail.append((k * 0.1, (60.0, y, z), 0, "OUT", 0.0))
+        pilot.picture(picture(pilot, conveyor, (60.0, y, z)), k * 0.1)
+    assert abs(pilot.place.shift(0.0)) < 0.3
+
+
+@pytest.mark.parametrize("wrong", [-40.0, 40.0])
+def test_a_pass_ends_at_the_end_of_the_belt_wherever_it_thinks_the_rollers_are(wrong):
+    pilot = ConveyorPilot((START_X, BELT_Y))
+    pos, t = list(PAD), 0.0
+    while not pilot.done and t < 400:
+        pilot.place.state = np.array([wrong, 0.0])
+        pos = [p + v * 0.05 for p, v in zip(pos, pilot.step(0.05, t, tuple(pos), 0.0))]
+        t += 0.05
+    assert pilot.done

@@ -31,6 +31,7 @@ MOUNT_OUT, MOUNT_DOWN = 0.35, 0.30       # the camera hangs below the drone, on 
 SURVEY_SPEED, LOOK_SPEED = 4.0, 3.5
 APPROACH = 0.7                           # m/s per metre still to go; more overshoots in wind
 RUN_UP_M = 2.0                           # flown beyond both ends
+START_GATE_M = 2.5       # map (0.5) and position estimate (about 1) are never further off together
 AHEAD_M, BEHIND_M = 2.6, 0.8             # a roller is read while this far ahead or behind
 DWELL_PICTURES, DWELL_TIMEOUT_S = 10, 5.0
 RESERVE = 0.15
@@ -103,7 +104,8 @@ class ConveyorPilot:
     # --- where things are, as far as the drone knows -------------------------------
 
     def roller(self, i):
-        return self.x0 + i * SPACING_M + self.place.shift(0.0)
+        # Limited, so that it never waits for, or flies to, a roller beyond the end of the belt.
+        return self.x0 + i * SPACING_M + clamp(self.place.shift(0.0), -START_GATE_M, START_GATE_M)
 
     def station(self, x, side, near=False):
         """Where the drone must be for its camera to see the roller ends at x."""
@@ -130,6 +132,8 @@ class ConveyorPilot:
         (cx, _, _), _, _, distance = self.camera(pos)
         profile, x = thermal.warmest(kelvin, distance), thermal.places(cx, distance, side)
         edge = thermal.belt_start(profile, x) if phase != "LOOK" else None
+        if edge is not None and abs(edge - (self.x0 - BELT_BEFORE)) > START_GATE_M:
+            edge = None                           # a gap in the warmth halfway along, not the start
         if edge is not None:
             self.place.seen(edge - (self.x0 - BELT_BEFORE), speed, unique=True)
             self.anchored = True
