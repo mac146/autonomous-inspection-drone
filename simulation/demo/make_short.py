@@ -1,9 +1,10 @@
 """Cut two recorded flights into a short film: long takes, in order, with few words.
 
     python3 simulation/demo/make_short.py --turbines ~/demo/crane --belt ~/sim/conveyor_film \
-        --out docs/media/short.mp4
+        --report report.png --out docs/media/short.mp4
 
-Turbines: record_flight.py --site obstacles_photos --seed 205. Belt: conveyor/fly.py --scored 2 --film. Which seconds to show is chosen by hand,
+Turbines: record_flight.py --site obstacles_photos --seed 205. Belt: conveyor/fly.py --scored 2 --film.
+Report: a picture of the turbine flight's report.html, 3200 wide (a browser at twice the size). Which seconds to show is chosen by hand,
 in TAKES. The clock on screen is the flight's own, so a cut can be seen as a jump in time.
 """
 from __future__ import annotations
@@ -32,27 +33,29 @@ HEAT = ("thermal.mp4", (992, 644, 560, 210), slice(250, 610), "what it sees: hea
 
 # flight, first second, last second, its own camera, [(from second, words)]
 TAKES = [
-    ("turbines", 4.0, 23.0, None, [(4.0, "Take-off. Nobody is flying it."),
-                        (9.5, "These cranes are not on its map. It flies around them.")]),
-    ("turbines", 57.0, 73.0, ZOOM, [(57.0, "It scans the blades with its zoom camera."), (67.8, "Damage found.")]),
-    ("turbines", 137.4, 151.0, None, [(137.4, "On to the next turbine, between the cranes.")]),
-    ("turbines", 224.0, 235.5, None, [(224.0, "Over the top of this one.")]),
-    ("turbines", 506.0, 524.0, ZOOM, [(506.0, "It checks the backs of the blades too."),
-                          (517.4, "Damage, and battery to spare: a closer look.")]),
-    ("turbines", 784.0, 797.0, None, [(790.4, "Battery is getting low. It decides to go home.")]),
+    ("turbines", 225.0, 233.0, None, [(225.0, "This crane is not on the drone's map.")]),
+    ("turbines", 6.0, 20.5, None, [(6.0, "Nobody is flying it."),
+                                   (10.0, "It sees the cranes and flies around them.")]),
+    ("turbines", 58.5, 72.0, ZOOM, [(58.5, "It scans the blades with its zoom camera."),
+                                    (67.8, "Damage found.")]),
+    ("turbines", 137.4, 149.0, None, [(137.4, "On to the next turbine, between the cranes.")]),
+    ("turbines", 509.0, 524.5, ZOOM, [(509.0, "It checks the backs of the blades too."),
+                                      (517.4, "Damage, and battery to spare: a closer look.")]),
+    ("turbines", 788.0, 797.0, None, [(790.4, "Battery is getting low. It decides to go home.")]),
     # Ends at touchdown: after it, the simulator's picture shows the drone sinking into the pad.
-    ("turbines", 820.0, 835.8, None, [(828.0, "Home again, and landing by itself.")]),
-    ("belt", 24.0, 43.0, HEAT, [(24.0, "Next job: a conveyor belt with 60 rollers."),
-                               (33.0, "A roller that runs hot is about to fail.")]),
-    ("belt", 111.0, 124.0, HEAT, [(111.8, "Not sure about this one, so it goes closer.")]),
-    ("belt", 196.0, 206.0, None, [(199.2, "It reports two failing rollers. Both are right.")]),
+    ("turbines", 824.0, 835.8, None, [(828.0, "Home again, and landing by itself.")]),
+    ("report", 0.0, 11.0, None, [(0.0, "It writes the inspection report too.")]),
+    ("belt", 27.0, 41.0, HEAT, [(27.0, "Next job: a conveyor belt with 60 rollers."),
+                                (34.5, "A failing roller runs hot.")]),
+    ("belt", 111.4, 123.0, HEAT, [(111.8, "Unsure about one: it goes closer.")]),
+    ("belt", 198.5, 207.0, None, [(199.2, "It reports two failing rollers. Both are right.")]),
 ]
 
 
-def shade():
+def shade(strength=0.6):
     """Darkens the bottom a little so that words can be read over any picture."""
     up = np.clip((np.arange(H) - H * 0.72) / (H * 0.28), 0, 1)
-    return (1 - 0.6 * up)[:, None, None].astype(np.float32)
+    return (1 - strength * up)[:, None, None].astype(np.float32)
 
 
 def words(draw, xy, text, fnt, strength=1.0, anchor="ls"):
@@ -66,15 +69,36 @@ def rounded(size, radius=18):
     return mask
 
 
+def scroll(path, seconds):
+    """The report moving past, from its second finding on: the one the film shows being examined."""
+    page, wide, top, far = np.asarray(Image.open(path).convert("RGB")), 1960, 1350, 2150
+    dark, left = shade(0.93), (page.shape[1] - wide) // 2
+    for k in range(int(seconds * FPS)):
+        a = min(1.0, max(0.0, (k / FPS - 0.9) / (seconds - 1.6)))
+        y = top + far * a * a * (3 - 2 * a)                # starts and stops softly
+        move = np.float32([[wide / W, 0, left], [0, wide / W, y]])
+        view = cv2.warpAffine(page, move, (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
+        yield (view * dark).astype(np.uint8)
+
+
 def takes(folders):
     """One list per take, of pictures and what to write on them."""
     dark, current = shade(), None
     for flight, first, last, inset, said in TAKES:
+        if flight == "report":
+            seconds = (last - first) / SPEED
+            yield [(p, dict(caption=said[0][1], inset=None, line="the report of this flight, as written",
+                            strength=min(1.0, k / FPS / 0.4, max(0.0, (seconds - (k + FADE) / FPS) / 0.3))))
+                   for k, p in enumerate(scroll(folders["report"], seconds))]
+            continue
         if flight != current:
             current, folder = flight, folders[flight]
             states = [json.loads(x) for x in (folder / "status.jsonl").read_text().splitlines()]
             times = [s["t"] for s in states]
+            chase, shown = Film(folder / "chase.mp4"), 0.0
+        if first < shown:                                  # a Film only plays forwards: start it again
             chase = Film(folder / "chase.mp4")
+        shown = last
         own = Film(folder / inset[0]) if inset else None
         out = []
         for k in range(int((last - first) / SPEED * FPS)):
@@ -107,7 +131,7 @@ def write(picture, caption, strength, inset, line):
     return np.asarray(image)
 
 
-def film(folders, end_s=4.5):
+def film(folders, end_s=4.0):
     tail = []
     for shot in takes(folders):
         for k in range(FADE if tail else 0):
@@ -135,6 +159,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--turbines", type=Path, required=True)
     ap.add_argument("--belt", type=Path, required=True)
+    ap.add_argument("--report", type=Path, required=True, help="picture of the turbine flight's report page")
     ap.add_argument("--out", type=Path, default=ROOT / "docs/media/short.mp4")
     args = ap.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -143,7 +168,8 @@ def main():
          f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "21",
          "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(args.out)], stdin=subprocess.PIPE)
     n = 0
-    for n, image in enumerate(film({"turbines": args.turbines.expanduser(), "belt": args.belt.expanduser()}), 1):
+    for n, image in enumerate(film({"turbines": args.turbines.expanduser(), "belt": args.belt.expanduser(),
+                                     "report": args.report}), 1):
         pipe.stdin.write(image.tobytes())
     pipe.stdin.close()
     if pipe.wait():
