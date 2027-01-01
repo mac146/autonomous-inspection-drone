@@ -82,6 +82,13 @@ def sense(auto, turbines, pos, yaw, rng, believed_pos=None, believed_yaw=None):
         auto.blade_angle_seen((turbines[auto.i].rotor_deg + rng.gauss(0, 2)) % 120)
 
 
+def scan_around(site, pos, yaw, rng):
+    """One scan of the all-round LiDAR, unknown obstacles included. `rng`: numpy Generator."""
+    from simulation.cockpit.site_obstacles import scan_solids, turbine_solids
+    return scan_solids([s for t in site.turbines for s in turbine_solids(t)]
+                       + [s for o in site.obstacles for s in o.solids], pos, yaw, rng)
+
+
 def gap_to_turbine(t, pos):
     """Metres from the drone's centre to the nearest part of the real turbine."""
     x, y, z = pos

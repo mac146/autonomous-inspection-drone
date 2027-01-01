@@ -5,6 +5,7 @@ import math
 import random
 
 from simulation.cockpit.layout import (
+    AROUND_HZ, AROUND_LAYERS, AROUND_MAX_M, AROUND_MIN_M, AROUND_RAYS, AROUND_UP,
     BLADE_CHORD, BLADE_LENGTH, BLADE_THICK, CAM_FORWARD, CAM_H, CAM_HFOV, CAM_W, HUB_HEIGHT,
     HUB_Z, LIDAR_FOV, LIDAR_RAYS, PAD, ROTOR_X, TOWER_RADIUS)
 
@@ -113,6 +114,31 @@ def _lidar():
             "</lidar></sensor>")
 
 
+def _lidar_around():
+    """Sees what is not on the map. Nothing nearer than its minimum, so not the drone itself."""
+    last = math.pi - 2 * math.pi / AROUND_RAYS
+    return (f'<sensor name="around" type="gpu_lidar"><update_rate>{AROUND_HZ}</update_rate>'
+            "<topic>/cockpit/around</topic><always_on>1</always_on><lidar><scan>"
+            f"<horizontal><samples>{AROUND_RAYS}</samples><min_angle>{-math.pi}</min_angle>"
+            f"<max_angle>{last}</max_angle></horizontal>"
+            f"<vertical><samples>{AROUND_LAYERS}</samples><min_angle>{-AROUND_UP}</min_angle>"
+            f"<max_angle>{AROUND_UP}</max_angle></vertical></scan>"
+            f"<range><min>{AROUND_MIN_M}</min><max>{AROUND_MAX_M}</max></range>"
+            "<noise><type>gaussian</type><mean>0</mean><stddev>0.03</stddev></noise>"
+            "</lidar></sensor>")
+
+
+def _obstacle(name, obstacle):
+    colour = {"crane": (0.9, 0.65, 0.05), "mast": (0.75, 0.2, 0.15), "tree": (0.16, 0.34, 0.12),
+              "lift": (0.9, 0.4, 0.05)}[obstacle.kind]
+    parts = "".join(_visual(f"part{k}", {
+        "box": lambda s: _box(*s), "cylinder": lambda s: _cyl(*s),
+        "sphere": lambda s: f"<sphere><radius>{s[0]:.3f}</radius></sphere>"}[shape](size), colour,
+        "{:.3f} {:.3f} {:.3f}".format(*centre) + f" {roll:.4f} 0 {yaw:.4f}")
+        for k, (shape, centre, size, yaw, roll) in enumerate(obstacle.solids))
+    return (f'<model name="{name}"><static>true</static><link name="link">{parts}</link></model>')
+
+
 def _gimbal(sensors):
     """Camera and LiDAR kept level, like a real gimbal: moved with the drone, not tilted."""
     return (f'<model name="gimbal"><static>false</static><pose>{PAD[0]} {PAD[1]} {PAD[2]} 0 0 0'
@@ -139,7 +165,7 @@ def _drone(chase, gimbal):
         parts += [_visual(f"leg{k}", _box(0.03, 0.03, 0.2), dark, f"0 {0.2 * side} -0.16 {0.35 * side} 0 0"),
                   _visual(f"skid{k}", _box(0.5, 0.03, 0.03), dark, f"0 {0.235 * side} -0.25 0 0 0")]
     sensors = _camera("nose_camera", "/cockpit/nose", f"{CAM_FORWARD} 0 0 0 0 0",
-                      CAM_W, CAM_H, CAM_HFOV, 10) + _lidar()
+                      CAM_W, CAM_H, CAM_HFOV, 10) + _lidar() + _lidar_around()
     stand = _gimbal(sensors) if gimbal else ""
     if gimbal:
         sensors = ""
@@ -160,7 +186,7 @@ def _drone(chase, gimbal):
 
 
 def build_world(turbines, chase: bool = True, seed: int = 1, gimbal: bool = False,
-                photos: bool = False) -> str:
+                photos: bool = False, obstacles=()) -> str:
     """gimbal: the camera is a separate model that the caller keeps level (PX4 flight).
     photos: realistic scenery, real damage photos on the blades and a zoom camera."""
     rng = random.Random(seed)
@@ -181,6 +207,7 @@ def build_world(turbines, chase: bool = True, seed: int = 1, gimbal: bool = Fals
         models = ("".join(map(scenery.turbine, turbines)) + scenery.trees(turbines)
                   + scenery.zoom_camera() + scenery.SKYLIGHT
                   + (scenery.chase_camera() if chase else ""))
+    models += "".join(_obstacle(f"obstacle{k}", o) for k, o in enumerate(obstacles))
     return f"""<?xml version="1.0"?>
 <sdf version="1.9"><world name="cockpit">
 <physics name="p" type="ignored"><max_step_size>0.004</max_step_size>

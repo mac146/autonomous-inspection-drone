@@ -23,6 +23,9 @@ PAD = (0.0, 0.0, 0.35)
 CAM_FORWARD = 0.6            # nose camera offset from the drone centre
 CAM_W, CAM_H, CAM_HFOV = 640, 480, 1.2
 LIDAR_FOV, LIDAR_RAYS = 2.0, 161
+# The LiDAR for obstacles that are not on the map: all round, and 45 degrees up and down.
+AROUND_RAYS, AROUND_LAYERS, AROUND_UP = 480, 25, 0.7854
+AROUND_MIN_M, AROUND_MAX_M, AROUND_HZ = 1.0, 40.0, 5    # its own rotor tips are at 0.83 m
 
 
 @dataclass
@@ -61,6 +64,7 @@ class Site:
     blades: bool = False             # inspect the blades too, front and back
     map_error_m: float = 0.0         # the drone's map is this far off, up to, in x and in y
     zoom: bool = False               # real damage photos on the blades, judged by zoom camera
+    obstacles: list = field(default_factory=list)   # not on the drone's map, see site_obstacles
 
     def surveyed(self) -> list:
         """The turbines as the drone's map has them: wrong by a little, blade angle unknown."""
@@ -164,5 +168,13 @@ def photo_site(seed=None) -> Site:
                 map_error_m=1.5, zoom=True)
 
 
+def _with_obstacles(blades):
+    def site(seed=None):
+        from simulation.cockpit.site_obstacles import obstacle_site    # it imports this file
+        return obstacle_site(seed, blades)
+    return site
+
+
 SITES = {"small": lambda: Site(default_site()), "farm": farm_site, "blades": blade_site,
-         "photos": photo_site}
+         "photos": photo_site, "obstacles": _with_obstacles(False),
+         "obstacles_blades": _with_obstacles(True)}
