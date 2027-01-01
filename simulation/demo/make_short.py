@@ -31,13 +31,16 @@ CAPTION, SMALL, TITLE = font(40, True), font(23), font(54, True)
 ZOOM = ("zoom.mp4", (1262, 562, 300, 300), slice(None), "what it sees")
 HEAT = ("thermal.mp4", (992, 644, 560, 210), slice(250, 610), "what it sees: heat")
 
+BIG = (940, 168, 612, 612)                   # where the zoom camera grows to when damage is found
+SLOW = {67.8}                                # finds from which the film goes on at normal speed
+# The second caption of a take with ZOOM starts when the damage is found.
 # flight, first second, last second, its own camera, [(from second, words)]
 TAKES = [
     ("turbines", 225.0, 233.0, None, [(225.0, "This crane is not on the drone's map.")]),
-    ("turbines", 6.0, 20.5, None, [(6.0, "Nobody is flying it."),
+    ("turbines", 6.0, 20.5, None, [(6.0, "No pilot. It finds the damage by itself."),
                                    (10.0, "It sees the cranes and flies around them.")]),
-    ("turbines", 58.5, 72.0, ZOOM, [(58.5, "It scans the blades with its zoom camera."),
-                                    (67.8, "Damage found.")]),
+    ("turbines", 58.5, 71.4, ZOOM, [(58.5, "It scans the blades with its zoom camera."),
+                                    (67.8, "Damage found: blade B, 3.1 m from the hub.")]),
     ("turbines", 137.4, 149.0, None, [(137.4, "On to the next turbine, between the cranes.")]),
     ("turbines", 509.0, 524.5, ZOOM, [(509.0, "It checks the backs of the blades too."),
                                       (517.4, "Damage, and battery to spare: a closer look.")]),
@@ -101,21 +104,33 @@ def takes(folders):
         shown = last
         own = Film(folder / inset[0]) if inset else None
         out = []
-        for k in range(int((last - first) / SPEED * FPS)):
-            t = first + k * SPEED / FPS
+        found = said[1][0] if inset is ZOOM else None
+        moments, t = [], first
+        while t < last - 1e-6:
+            moments.append((t, 1.0 if found in SLOW and t >= found else SPEED))
+            t += moments[-1][1] / FPS
+        begun = {}                                         # frame at which each caption came up
+        for k, (t, speed) in enumerate(moments):
             s = states[max(0, int(np.searchsorted(times, t + 1e-6)) - 1)]
             image = Image.fromarray((chase.get(t) * dark).astype(np.uint8))
             if inset:
-                _, (x, y, wide, high), rows, _ = inset
+                _, place, rows, label = inset
+                if found and t >= found:
+                    a = min(1.0, (k - begun.setdefault("grow", k)) / FPS / 0.45)
+                    a = a * a * (3 - 2 * a)
+                    place = tuple(round(p + (q - p) * a) for p, q in zip(place, BIG))
+                x, y, wide, high = place
                 small = cv2.resize(own.get(t)[rows], (wide, high), interpolation=cv2.INTER_AREA)
                 image.paste(Image.fromarray(small), (x, y), rounded((wide, high)))
             now = [c for c in said if c[0] <= t + 1e-6]
-            left = (last - t) / SPEED - FADE / FPS        # seconds before the next take fades in
-            strength = min(1.0, (t - now[-1][0]) / SPEED / 0.4, max(0.0, left / 0.3)) if now else 0.0
+            left = (len(moments) - k - FADE) / FPS         # seconds before the next take fades in
+            since = (k - begun.setdefault(now[-1], k)) / FPS if now else 0.0
+            strength = min(1.0, since / 0.4, max(0.0, left / 0.3))
             out.append((np.asarray(image), dict(
-                caption=now[-1][1] if now else "", strength=strength, inset=inset,
+                caption=now[-1][1] if now else "", strength=strength,
+                inset=(place, label) if inset else None,
                 line=f"{int(t) // 60:02d}:{int(t) % 60:02d}   battery {s['battery']:.0f}%"
-                     f"   simulation, {SPEED:g}x speed")))
+                     f"   simulation, {speed:g}x speed")))
         yield out
 
 
@@ -124,7 +139,7 @@ def write(picture, caption, strength, inset, line):
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
     if inset:
-        words(draw, (inset[1][0] + 4, inset[1][1] - 14), inset[3], SMALL, 0.9)
+        words(draw, (inset[0][0] + 4, inset[0][1] - 14), inset[1], SMALL, 0.9)
     words(draw, (48, H - 76), caption, CAPTION, strength)
     words(draw, (48, H - 36), line, SMALL, 0.85)
     image.paste(layer, (0, 0), layer)
