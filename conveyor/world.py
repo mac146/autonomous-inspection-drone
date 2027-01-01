@@ -116,8 +116,8 @@ def _conveyor(heat, glare):
     add("belt", _box(long, 0.50, 0.02), RUBBER, f"{half} 0 1.14 0 0 0", BELT_K, 0.9)
     add("belt_back", _box(long, 1.0, 0.02), RUBBER, f"{half} 0 0.72 0 0 0", BELT_K, 0.9)
     for side, s in ((0, -1), (1, 1)):
-        add(f"belt_edge{side}", _box(long, 0.44, 0.02), RUBBER,
-            f"{half} {s * 0.44:.3f} {1.14 + 0.22 * math.sin(WING) + 0.02:.3f} {s * WING} 0 0", BELT_K, 0.9)
+        add(f"belt_edge{side}", _box(long, 0.50, 0.02), RUBBER,
+            f"{half} {s * 0.46:.3f} {1.14 + 0.25 * math.sin(WING) + 0.02:.3f} {s * WING} 0 0", BELT_K, 0.9)
         add(f"stringer{side}", _box(long, 0.06, 0.16), STEEL, f"{half} {s * 0.62} 0.84 0 0 0")
     for k in range(int(LENGTH_M / 1.1)):             # ore on the belt
         size = rng.uniform(0.75, 1.0)

@@ -28,7 +28,8 @@ import cv2
 import numpy as np
 
 from conveyor.layout import BELT_Y, KEEP_OUT, LENGTH_M, START_X, boxes, nearest
-from conveyor.pilot import ConveyorPilot
+from conveyor.pilot import PASS, ConveyorPilot
+from conveyor.policies import passes, relative
 from conveyor.render import BELT_K, RESOLUTION, through_the_lens
 from conveyor.site import World, make_conveyor
 from simulation.cockpit.layout import PAD
@@ -42,9 +43,7 @@ SITES = {"usual": World(fault_rate=0.08),
          "warm": World(fault_rate=0.08, healthy_mean=7.0, healthy_sd=3.0)}
 # Chosen before flying; 901 to 909 were used for development.
 SCORED = [(1, "usual"), (2, "warm"), (3, "usual"), (4, "warm"), (5, "usual"), (6, "warm")]
-# A reading this far above the median roller is reported by the simple methods. Tuned with
-# conveyor/benchmark.py's tuning seeds and the camera as flown, see tune_simple().
-ONE_PASS_HOT, TWO_PASS_HOT = 9.0, 6.0
+SIMPLE_HOT = {"one_pass": 4.5, "two_passes": 3.5}        # from tune_simple()
 
 
 def quaternion(yaw, pitch):
@@ -67,13 +66,25 @@ def false_colour(kelvin, rollers, pilot, distance):
     return view
 
 
-def simple_reports(readings, rollers):
-    """What plain single and double passes would report from the same fly-past readings."""
-    table = np.full((rollers, 2), np.nan)
-    for (i, side), value in readings.items():
-        table[i, side] = value
-    above = table - np.nanmedian(table, axis=0)
-    return {"one_pass": above[:, 0] > ONE_PASS_HOT, "two_passes": above.min(1) > TWO_PASS_HOT}
+def simple_reports(table, hot=SIMPLE_HOT):
+    """What plain inspections would report from (rollers, 2) fly-past readings: everything hot from
+    the near side, or everything hot from both sides. They too judge against the median roller."""
+    above = np.nan_to_num(relative(table, PASS)[0], nan=-99.0)
+    return {"one_pass": above[:, 0] > hot["one_pass"],
+            "two_passes": above.min(1) > hot["two_passes"]}
+
+
+def tune_simple():
+    """The best thresholds for both, on other conveyors from the very sites that are flown."""
+    score = {"one_pass": {}, "two_passes": {}}
+    tables = [(c, passes(c, PASS)) for site in SITES.values()
+              for c in (make_conveyor(s, 1500.0, site) for s in range(10_000, 10_020))]
+    for hot in np.arange(2, 16, 0.5):
+        for c, table in tables:
+            for name, r in simple_reports(table, dict.fromkeys(score, hot)).items():
+                score[name][float(hot)] = (score[name].get(float(hot), 0.0) + (r & c.fault).sum()
+                                           - 0.5 * (r & ~c.fault).sum())
+    return {name: max(v, key=v.get) for name, v in score.items()}
 
 
 def count(reported, truth):
@@ -102,7 +113,7 @@ class Flight:
         self.noise = np.random.default_rng([seed, 5])
         self.raw = self.chase_jpeg = self.thermal_jpeg = None
         self.fresh, self.running = threading.Event(), True
-        self.true_speed, self.follow = 0.0, None
+        self.true_speed, self.follow, self.pictures = 0.0, None, 0
         self.link = Px4Link(slot, wind=(0.0, 0.0))
         self.gazebo = None
         try:
@@ -153,6 +164,7 @@ class Flight:
             if not self.fresh.wait(1.0):
                 continue
             self.fresh.clear()
+            self.pictures += 1
             m, taken = self.raw
             kelvin = np.frombuffer(m.data, np.uint16).reshape(m.height, m.width) * RESOLUTION
             distance = self.pilot.camera(self.pilot.pos)[3] if self.pilot.pos else 8.0
@@ -248,7 +260,8 @@ class Flight:
         if not link.arm():
             return {**result, "error": "PX4 did not arm"}
         start = last = time.monotonic()
-        closest, errors, gusts, next_gust, warnings = math.inf, [], [0.0, 0.0], 0.0, set()
+        closest, errors, loads = math.inf, [], []
+        gusts, next_gust, warnings = [0.0, 0.0], 0.0, set()
         solid, land_at = boxes(), 0.0
         while time.monotonic() - start < limit_s:
             time.sleep(TICK_S)
@@ -256,6 +269,7 @@ class Flight:
             if now - start >= next_gust:
                 next_gust += GUST_STEP_S
                 link.set_wind(*wind_at(plan, now - start, gusts, self.rng))
+                loads.append(os.getloadavg()[0])
             (x, y, z), yaw = link.estimate
             (tx, ty, tz), _ = link.truth
             closest = min(closest, nearest((tx, ty, tz + PAD[2]), solid)[0])      # only for scoring
@@ -281,6 +295,9 @@ class Flight:
                 warnings.add(pilot.warning)
             link.set_velocity(*command)
         result["seconds"] = round(time.monotonic() - start)
+        # A crowded computer makes pictures late and rare, which says nothing about the drone.
+        result["computer_load"] = round(max(loads), 1)
+        result["pictures_per_s"] = round(self.pictures / (time.monotonic() - start), 1)
         if recorder:
             time.sleep(2.0)
             self.running = False
@@ -294,8 +311,11 @@ class Flight:
         x, y, _ = self.link.truth[0]
         rows = [[i, side, round(float(c.heat[i] + c.glare[i, side]), 1), round(v, 2)]
                 for (i, side), v in sorted(p.readings.items())]
+        table = np.full((len(c), 2), np.nan)
+        for (i, side), value in p.readings.items():
+            table[i, side] = value
         return {"failing": int(c.fault.sum()), "rollers": len(c), **count(reported, c.fault),
-                **{n: count(r, c.fault) for n, r in simple_reports(p.readings, len(c)).items()},
+                **{n: count(r, c.fault) for n, r in simple_reports(table).items()},
                 "closest_m": round(closest, 2), "clear_of_hull_m": round(closest - DRONE_RADIUS_M, 2),
                 "keep_out_m": KEEP_OUT, "landing_miss_m": round(math.hypot(x, y), 2),
                 "position_error_max_m": round(max(errors), 2), "battery_left_pct":
@@ -314,24 +334,29 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--site", choices=SITES, default="usual")
-    ap.add_argument("--scored", action="store_true", help="the flights chosen beforehand")
+    ap.add_argument("--scored", type=int, nargs="*", metavar="SEED",
+                    help="the flights chosen beforehand, or these seeds of them")
     ap.add_argument("--wind", type=float, default=3.0, help="average, m/s; gusts on top")
     ap.add_argument("--slot", type=int, default=4, help="PX4 slot")
     ap.add_argument("--film", type=Path, help="also record a film's material in this folder")
     ap.add_argument("--out", type=Path, default=Path("results/conveyor_flights.json"))
     args = ap.parse_args()
-    results = []
-    for seed, site in SCORED if args.scored else [(args.seed, args.site)]:
+    chosen = [(args.seed, args.site)]
+    if args.scored is not None:
+        chosen = [v for v in SCORED if not args.scored or v[0] in args.scored]
+    results = json.loads(args.out.read_text()) if args.out.exists() else []
+    for seed, site in chosen:
         flight = Flight(seed, site, args.slot, args.wind, args.film)
         try:
-            results.append(flight.run())
+            result = flight.run()
         finally:
             flight.close()
-        print(json.dumps({k: v for k, v in results[-1].items() if k != "readings"}), flush=True)
+        print(json.dumps({k: v for k, v in result.items() if k != "readings"}), flush=True)
+        results = [r for r in results if r["seed"] != seed] + [result]
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(results, indent=1))
+        args.out.write_text(json.dumps(results))
         if args.film:
-            (args.film / "score.json").write_text(json.dumps(results[-1], indent=1))
+            (args.film / "score.json").write_text(json.dumps(result, indent=1))
 
 
 if __name__ == "__main__":

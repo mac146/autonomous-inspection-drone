@@ -10,7 +10,7 @@ import pytest
 
 from conveyor import thermal
 from conveyor.layout import (
-    BEARING_Y, BELT_Y, KEEP_OUT, LENGTH_M, ROLLERS, START_X, boxes, nearest, roller_x)
+    BEARING_Y, BEARING_Z, BELT_Y, KEEP_OUT, LENGTH_M, ROLLERS, START_X, boxes, nearest, roller_x)
 from conveyor.pilot import ConveyorPilot, Place, limit_velocity
 from conveyor.render import HEIGHT, WIDTH
 from conveyor.site import World, make_conveyor
@@ -24,7 +24,7 @@ def picture(pilot, conveyor, true_pos, shift=(0.0, 0.0)):
     """What the thermal camera sees from true_pos: one warm disc per roller end."""
     (cx, cy, cz), _, down, distance = pilot.camera(true_pos)
     s = -1 if pilot.side == 0 else 1
-    distance = math.hypot(s * (cy - BELT_Y) - BEARING_Y, cz - 1.25)
+    distance = math.hypot(s * (cy - BELT_Y) - BEARING_Y, cz - BEARING_Z)
     image = np.full((HEIGHT, WIDTH), BACKGROUND)
     rows, columns = np.mgrid[:HEIGHT, :WIDTH]
     for i in range(len(conveyor)):

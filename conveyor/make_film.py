@@ -103,8 +103,9 @@ def frame_at(chase, thermal, s, speed):
     return image
 
 
-def result_card(background, score, rollers_wind):
+def result_card(background, score, foot):
     one, both = score["one_pass"], score["two_passes"]
+
     def alarms(k):
         return f"{k} false alarm" + ("" if k == 1 else "s")
     return card(background, "Result of this flight", [
@@ -114,7 +115,7 @@ def result_card(background, score, rollers_wind):
          f"Both sides, no closer looks: {both['found']} of {score['failing']}, {alarms(both['false_alarms'])}"),
         (f"{score['clear_of_hull_m']:.1f} m", "closest it came to the conveyor"),
         (f"{score['seconds'] / 60:.0f} min", f"in the air in {score['wind']:.0f} m/s wind, no human input")],
-        rollers_wind)
+        foot)
 
 
 def encoder(path):
@@ -144,7 +145,6 @@ def main():
     score = json.loads((args.flight / "score.json").read_text())
     chase, thermal = Film(args.flight / "chase.mp4"), Film(args.flight / "thermal.mp4")
     times, plan = np.array([s["t"] for s in states]), schedule(states)
-    first = [(t, v) for t, v in plan if t >= 0]
     title = card(chase.get(3.0), "A drone that looks where it is unsure", [
         ("", "Worn rollers in a conveyor run hot. But sunlight on a shiny roller also looks hot,"),
         ("", "and how warm a healthy roller runs differs from site to site."),
@@ -156,14 +156,13 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     pipe = encoder(args.out / "conveyor.mp4") if wanted is None else None
     if pipe:
-        pipe.stdin.write(np.asarray(title).tobytes() * 1)
-        for _ in range(5 * OUT_FPS - 1):
+        for _ in range(5 * OUT_FPS):
             pipe.stdin.write(np.asarray(title).tobytes())
     else:
         title.save(args.out / "still_title.jpg")
     image, looks = title, []
-    for k, (t, speed) in enumerate(first):
-        if wanted is not None and k not in wanted and k != len(first) - 1:
+    for k, (t, speed) in enumerate(plan):
+        if wanted is not None and k not in wanted and k != len(plan) - 1:
             continue
         s = states[max(0, int(np.searchsorted(times, t + 1e-6)) - 1)]
         image = frame_at(chase.get(t), thermal.get(t), s, speed)
@@ -176,12 +175,12 @@ def main():
     end = result_card(np.asarray(image), score, foot)
     if pipe is None:
         end.save(args.out / "still_end.jpg")
-        return print("film would last", 11 + len(first) // OUT_FPS, "s")
+        return print("film would last", 11 + len(plan) // OUT_FPS, "s")
     for _ in range(6 * OUT_FPS):
         pipe.stdin.write(np.asarray(end).tobytes())
     pipe.stdin.close()
     pipe.wait()
-    length = 11 + len(first) / OUT_FPS
+    length = 11 + len(plan) / OUT_FPS
     spans = [(6, 9)] + ([(looks[0] - 1, looks[0] + 7)] if looks else []) + [(length - 4, length - 1)]
     make_gif(args.out / "conveyor.mp4", spans, args.out / "conveyor.gif")
     print("film:", round(length), "s")

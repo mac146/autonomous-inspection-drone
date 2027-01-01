@@ -12,7 +12,7 @@ from conveyor.site import SPACING_M
 START_X, BELT_Y = 8.0, 11.0          # first roller frame, middle of the belt
 LENGTH_M = 90.0
 ROLLERS = int(LENGTH_M / SPACING_M)
-BEARING_Y, BEARING_Z = 0.69, 1.25    # the roller end a thermal camera sees, from the belt's middle
+BEARING_Y, BEARING_Z = 0.69, 1.20    # the roller end a thermal camera sees, from the belt's middle
 KEEP_OUT = 1.5                       # from any part to the middle of the drone, 0.5 m in radius
 
 

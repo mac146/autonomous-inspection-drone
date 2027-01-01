@@ -47,15 +47,19 @@ def passes(conveyor, fly_past=PASS):
     return np.array([[conveyor.read(i, s, fly_past) for s in (0, 1)] for i in range(n)])
 
 
-def compare(conveyor, fly_past):
-    """Free readings and a function for closer ones, as the simple policies judge them: degrees
-    above the median roller, scaled by how much the rollers differ on this site."""
-    seen = passes(conveyor, fly_past)
-    middle = float(np.median(seen))
+def relative(seen, fly_past):
+    """Readings as the simple policies judge them: degrees above the median roller, scaled by how
+    much the rollers differ on this site. Returns (readings, median, scale)."""
+    middle = float(np.nanmedian(seen))
     usual = np.hypot(fly_past.noise, fly_past.blur * World().healthy_sd)
-    wide = float(1.48 * np.median(np.abs(seen - middle)) / usual)
-    return (seen - middle) / wide, lambda i, side: (
-        conveyor.read(i, side, CLOSE) - middle / fly_past.blur) / wide
+    wide = float(1.48 * np.nanmedian(np.abs(seen - middle)) / usual)
+    return (seen - middle) / wide, middle, wide
+
+
+def compare(conveyor, fly_past):
+    """Free readings and a function for closer ones, both as in `relative`."""
+    seen, middle, wide = relative(passes(conveyor, fly_past), fly_past)
+    return seen, lambda i, side: (conveyor.read(i, side, CLOSE) - middle / fly_past.blur) / wide
 
 
 def fixed(conveyor, budget, hot=6.0, fly_past=PASS, **_):
