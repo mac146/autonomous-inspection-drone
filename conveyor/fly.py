@@ -41,9 +41,9 @@ DRONE_RADIUS_M = 0.5
 # The real site. Twice as many faults as the drone assumes, to have enough of them to count.
 SITES = {"usual": World(fault_rate=0.08),
          "warm": World(fault_rate=0.08, healthy_mean=7.0, healthy_sd=3.0)}
-# Chosen before flying; 901 to 909 were used for development.
+# Chosen before flying, and seed 2 as the one to film; 901 to 909 were used for development.
 SCORED = [(1, "usual"), (2, "warm"), (3, "usual"), (4, "warm"), (5, "usual"), (6, "warm")]
-SIMPLE_HOT = {"one_pass": 4.5, "two_passes": 3.5}        # from tune_simple()
+SIMPLE_HOT = {"one_pass": 4.5, "two_passes": 4.0}        # from tune_simple()
 
 
 def quaternion(yaw, pitch):
@@ -206,7 +206,7 @@ class Flight:
 
     def _outside_view(self, x, y, z):
         """Level camera behind the drone and a little further out than it, looking past it."""
-        back = self.pilot.phase in ("BACK", "LOOK", "RETURN", "HOME")
+        back = self.pilot.phase in ("BACK", "LOOK", "RETURN", "HOME", "LAND")
         wanted = [x, y, z, -1.0 if back else 1.0, -1.0 if self.pilot.side == 0 else 1.0]
         self.follow = self.follow or wanted
         self.follow = [f + (w - f) * k for f, w, k in zip(self.follow, wanted, (.12, .12, .12, .04, .05))]

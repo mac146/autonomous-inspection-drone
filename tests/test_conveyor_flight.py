@@ -48,8 +48,11 @@ def fly(seed=5, map_error=(0.4, -0.3), site=World(fault_rate=0.1), late=0.0, sec
                           on_event=lambda kind, text: events.append(text))
     image_rng = np.random.default_rng(seed)
     pos, vel, t, closest, path = list(PAD), [0.0] * 3, 0.0, math.inf, []
+    yaw, turning_while_reading = 0.0, 0
     while not pilot.done and t < seconds:
-        command = pilot.step(0.05, t, (pos[0] + drift, *pos[1:]), 0.0)
+        command = pilot.step(0.05, t, (pos[0] + drift, *pos[1:]), yaw)
+        yaw += command[3] * 0.05
+        turning_while_reading += abs(command[3]) > 0.1 and pilot.phase in ("OUT", "BACK", "LOOK")
         path.append(tuple(pos))
         if len(path) % 4 == 0:                   # the picture shows where it was `late` ago
             shown = path[max(0, len(path) - 1 - round(late / 0.05))]
@@ -58,6 +61,7 @@ def fly(seed=5, map_error=(0.4, -0.3), site=World(fault_rate=0.1), late=0.0, sec
         vel = [v + (c - v) * 0.15 for v, c in zip(vel, command)]
         pos = [p + (v + rng.gauss(0, 0.3)) * 0.05 for p, v in zip(pos, vel)]
         closest, t = min(closest, nearest(pos, boxes())[0]), t + 0.05
+    pilot.turning_while_reading = turning_while_reading
     return pilot, conveyor, closest, pos, events
 
 
@@ -91,6 +95,11 @@ def test_returns_only_to_doubtful_rollers_and_within_its_time(flown):
     for k in pilot.looks:
         true = conveyor.heat[k["roller"]] + conveyor.glare[k["roller"], k["side"]]
         assert k["reading"] == pytest.approx(true, abs=3.0)
+
+
+def test_never_turns_while_it_reads_rollers(flown):
+    """The heading estimate lags in a turn, which swings the camera along the belt."""
+    assert flown[0].turning_while_reading == 0
 
 
 def test_late_pictures_do_not_shift_it_to_the_next_roller():

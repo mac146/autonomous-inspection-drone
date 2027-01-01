@@ -19,11 +19,12 @@ from simulation.cockpit.control import (
     BATTERY_WH, CRUISE_WH_M, HOVER_WH_S, MAX_ACCEL, MAX_CLIMB, MAX_SPEED, MAX_YAW, clamp)
 from simulation.cockpit.layout import PAD
 
-# Measured on development flights with fly.py --calibrate, not on the flights that are scored.
-PASS = Look("fly past", 0.94, 1.2, 0.0)
-CLOSE = Look("closer, same side", 1.0, 0.8, 14.0)
-ACROSS = Look("closer, other side", 1.0, 0.8, 30.0, other_side=True)
-OFFSET = {"pass": 0.7, "close": 0.8}
+# Measured on development flights (seeds 902 and 903), not on those that are scored: readings
+# against true temperatures, and seconds per look including the way there and back.
+PASS = Look("fly past", 0.95, 1.4, 0.0)
+CLOSE = Look("closer, same side", 1.0, 1.1, 12.0)
+ACROSS = Look("closer, other side", 1.0, 1.1, 30.0, other_side=True)
+OFFSET = {"pass": 0.75, "close": 1.0}
 
 FAR_M, NEAR_M, DOWN = 8.0, 2.5, 0.45     # camera to roller, and how steeply it looks down
 MOUNT_OUT, MOUNT_DOWN = 0.35, 0.30       # the camera hangs below the drone, on the belt's side
@@ -303,6 +304,7 @@ class ConveyorPilot:
         k = min(1.0, MAX_ACCEL * dt / max(math.hypot(*change), 1e-9))
         smooth = tuple(v + c * k for v, c in zip(self.vel, change))
         self.vel, self.warning = limit_velocity(self.pos, smooth, self.solid)
-        heading = math.pi if self.phase in ("BACK", "LOOK", "RETURN", "HOME") else 0.0
+        # Turned round while crossing, so that the camera is steady when it starts reading again.
+        heading = 0.0 if self.phase in ("CLIMB", "START", "OUT") else math.pi
         turn = clamp(math.remainder(heading - yaw, 2 * math.pi), -MAX_YAW, MAX_YAW)
         return (*self.vel, turn)
