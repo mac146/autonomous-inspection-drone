@@ -304,8 +304,8 @@ through it, and a last check on the newest scan never lets the drone fly faster 
 It does not finish all: an obstacle may stand exactly where the drone has to be. It then skips that part.
 
 **On PX4**, 4.5 m/s wind with gusts to 8 (`obstacles_px4.json`): 7 of 7 flights landed without contact, closest
-1.51 m. An earlier run of layouts 2000 and 2003 gave no result. That was before the freeze fix, which is
-the likely cause but is not proven. Both layouts have since been flown.
+1.51 m. An earlier run of layouts 2000 to 2002 gave no result. That was before the freeze fix, which is
+the likely cause but is not proven. All three layouts have since been flown.
 
 Not seen: thin wires, things straight above or below, and anything moving was never tested.
 

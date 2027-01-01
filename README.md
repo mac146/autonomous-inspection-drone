@@ -43,8 +43,8 @@ Two more flights froze on a known fault of the test setup and are not counted. R
 [recorded_results/](recorded_results/). Method and failures: [RESEARCH.md](RESEARCH.md).
 
 **What it cannot do yet:** it has never flown on real hardware. The film is
-from before the latest fixes (10 of 14 found, no false report). About one damage in four is still missed,
-mostly faint ones,
+from before the latest fixes (10 of 14 found, no false report). About one damage in four is still missed.
+The detector misses faint damage,
 and on photos of whole healthy blades from another source it raised false alarms on 34 to 44%. The back of a
 blade behind the tower stays unseen, and the back is skipped when the wind blows towards it.
 
