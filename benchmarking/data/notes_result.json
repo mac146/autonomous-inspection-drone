@@ -1,0 +1,126 @@
+{
+ "split": "test",
+ "notes": 170,
+ "jev_calls": {
+  "used_in_total": 225,
+  "cap": 300,
+  "failed_attempts_in_total": 0,
+  "unanswered_notes": 0,
+  "median_s": 0.314,
+  "slowest_s": 1.339
+ },
+ "reading": {
+  "keywords": {
+   "correct": 0.794,
+   "urgent_caught": 0.662,
+   "calm_flagged": 0.118,
+   "correct_by_kind": {
+    "calm_cosmetic": "19/20",
+    "calm_elsewhere": "16/20",
+    "calm_negated": "18/20",
+    "calm_repaired": "16/20",
+    "calm_routine": "21/22",
+    "urgent_hedged": "10/17",
+    "urgent_indirect": "9/17",
+    "urgent_mixed": "10/17",
+    "urgent_plain": "16/17"
+   }
+  },
+  "jev": {
+   "correct": 1,
+   "urgent_caught": 1,
+   "calm_flagged": 0,
+   "correct_by_kind": {
+    "calm_cosmetic": "20/20",
+    "calm_elsewhere": "20/20",
+    "calm_negated": "20/20",
+    "calm_repaired": "20/20",
+    "calm_routine": "22/22",
+    "urgent_hedged": "17/17",
+    "urgent_indirect": "17/17",
+    "urgent_mixed": "17/17",
+    "urgent_plain": "17/17"
+   }
+  },
+  "jev_minus_keywords_95": [
+   0.147,
+   0.265
+  ]
+ },
+ "flights": {
+  "farms": 12000,
+  "main_label_assumed_right": 0.8,
+  "serious_defects_caught": {
+   "label_0.6": 0.607,
+   "label_0.7": 0.675,
+   "label_0.8": 0.736,
+   "label_0.9": 0.789,
+   "label_1.0": 0.834,
+   "keywords": 0.717,
+   "jev": 0.834,
+   "oracle": 0.834
+  },
+  "all_defects_caught_per_flight": {
+   "label_0.6": 2.85,
+   "label_0.7": 2.92,
+   "label_0.8": 3.0,
+   "label_0.9": 3.1,
+   "label_1.0": 3.2,
+   "keywords": 3.1,
+   "jev": 3.2,
+   "oracle": 3.2
+  },
+  "jev_minus": {
+   "keywords": [
+    0.117,
+    [
+     0.062,
+     0.179
+    ]
+   ],
+   "label_0.6": [
+    0.226,
+    [
+     0.157,
+     0.299
+    ]
+   ],
+   "label_0.7": [
+    0.159,
+    [
+     0.098,
+     0.217
+    ]
+   ],
+   "label_0.8": [
+    0.097,
+    [
+     0.042,
+     0.151
+    ]
+   ],
+   "label_0.9": [
+    0.045,
+    [
+     0.015,
+     0.089
+    ]
+   ],
+   "label_1.0": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   "oracle": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  "main_result": "jev_minus keywords; label baseline is label_0.8"
+ }
+}
