@@ -10,7 +10,7 @@ import pytest
 
 from conveyor import thermal
 from conveyor.layout import (
-    BEARING_Y, BEARING_Z, BELT_Y, KEEP_OUT, LENGTH_M, ROLLERS, START_X, boxes, nearest, roller_x)
+    BEARING_Y, BEARING_Z, BELT_BEFORE, BELT_Y, KEEP_OUT, LENGTH_M, ROLLERS, START_X, boxes, nearest, roller_x)
 from conveyor.pilot import ConveyorPilot, Place, limit_velocity
 from conveyor.render import HEIGHT, WIDTH
 from conveyor.site import World, make_conveyor
@@ -20,13 +20,17 @@ from simulation.cockpit.layout import PAD
 BACKGROUND = 296.0
 
 
-def picture(pilot, conveyor, true_pos, shift=(0.0, 0.0)):
+def picture(pilot, conveyor, true_pos):
     """What the thermal camera sees from true_pos: one warm disc per roller end."""
     (cx, cy, cz), _, down, distance = pilot.camera(true_pos)
     s = -1 if pilot.side == 0 else 1
     distance = math.hypot(s * (cy - BELT_Y) - BEARING_Y, cz - BEARING_Z)
     image = np.full((HEIGHT, WIDTH), BACKGROUND)
     rows, columns = np.mgrid[:HEIGHT, :WIDTH]
+    along_belt = cx + thermal.along(pilot.side) * (columns - WIDTH / 2) * distance / thermal.FOCAL
+    belt = (along_belt > START_X - BELT_BEFORE) & (np.abs(rows - HEIGHT / 2 + 0.2 / distance * thermal.FOCAL)
+                                                   < 0.15 / distance * thermal.FOCAL)
+    image[belt] = BACKGROUND + 2                 # the belt's edge, just above the rollers
     for i in range(len(conveyor)):
         column = WIDTH / 2 + thermal.along(pilot.side) * (roller_x(i) - cx) / distance * thermal.FOCAL
         if -50 < column < WIDTH + 50:
@@ -35,19 +39,22 @@ def picture(pilot, conveyor, true_pos, shift=(0.0, 0.0)):
     return image
 
 
-def fly(seed=5, map_error=(0.4, -0.3), site=World(fault_rate=0.1), late=0.0, seconds=600):
+def fly(seed=5, map_error=(0.4, -0.3), site=World(fault_rate=0.1), late=0.0, seconds=600,
+        drift=0.0):
     """A whole mission with a simple drone that follows its orders a little late, in gusts."""
     conveyor, rng = make_conveyor(seed, LENGTH_M, site), random.Random(seed)
     events = []
     pilot = ConveyorPilot((START_X + map_error[0], BELT_Y + map_error[1]),
                           on_event=lambda kind, text: events.append(text))
+    image_rng = np.random.default_rng(seed)
     pos, vel, t, closest, path = list(PAD), [0.0] * 3, 0.0, math.inf, []
     while not pilot.done and t < seconds:
-        command = pilot.step(0.05, t, tuple(pos), 0.0)
+        command = pilot.step(0.05, t, (pos[0] + drift, *pos[1:]), 0.0)
         path.append(tuple(pos))
         if len(path) % 4 == 0:                   # the picture shows where it was `late` ago
             shown = path[max(0, len(path) - 1 - round(late / 0.05))]
-            pilot.picture(picture(pilot, conveyor, shown), t)
+            pilot.picture(picture(pilot, conveyor, shown)
+                          + image_rng.normal(0, 0.05, (HEIGHT, WIDTH)), t)
         vel = [v + (c - v) * 0.15 for v, c in zip(vel, command)]
         pos = [p + (v + rng.gauss(0, 0.3)) * 0.05 for p, v in zip(pos, vel)]
         closest, t = min(closest, nearest(pos, boxes())[0]), t + 0.05
@@ -93,12 +100,21 @@ def test_late_pictures_do_not_shift_it_to_the_next_roller():
     assert np.std(errors) < 1.0
 
 
+@pytest.mark.parametrize("map_error, drift", [(-0.45, 0.7), (0.45, -0.7)])
+def test_is_not_one_roller_off_when_map_and_position_are_both_wrong(map_error, drift):
+    """Together they are off by more than half the distance between two rollers."""
+    pilot, conveyor, *_ = fly(seed=7, map_error=(map_error, 0.1), drift=drift, late=0.15)
+    errors = [value - conveyor.heat[i] - conveyor.glare[i, side]
+              for (i, side), value in pilot.readings.items()]
+    assert len(errors) == 2 * ROLLERS and np.std(errors) < 1.0
+
+
 def test_place_tells_a_wrong_map_from_late_pictures():
     place, rng = Place(), np.random.default_rng(1)
-    for speed in [0.0] * 15 + [4.0] * 100 + [-4.0] * 100:
-        off = 0.5 - 0.1 * speed + rng.normal(0, 0.05)
-        place.seen(math.remainder(off, 1.5), speed)
-    assert place.state == pytest.approx((0.5, -0.1), abs=0.03)
+    for k, speed in enumerate([0.0] * 15 + [2.0] * 5 + [4.0] * 100 + [-4.0] * 100):
+        off = 0.9 - 0.1 * speed + rng.normal(0, 0.05)
+        place.seen(off if k < 15 else math.remainder(off, 1.5), speed, unique=k < 15)
+    assert place.state == pytest.approx((0.9, -0.1), abs=0.03)
 
 
 def test_slip_is_read_from_the_spacing_of_the_rollers_even_with_one_very_hot():

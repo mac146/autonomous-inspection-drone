@@ -50,6 +50,23 @@ def slip(profile, x, first_x):
     return float(np.angle(turn) / (2 * math.pi) * SPACING_M), float(abs(turn))
 
 
+def belt_start(profile, x):
+    """Where the belt begins, or None if its beginning is not in view.
+
+    The rollers all look alike, so their spacing cannot tell one from the next; this can. Beyond
+    the end there is only ground, and everything on the belt is at least a little warmer.
+    """
+    order = np.argsort(x)
+    profile, x = profile[order], x[order]
+    warm = profile > np.percentile(profile, 5) + 1.0
+    step, run = x[1] - x[0], 0.5                      # metres of ground, then of belt, to be sure
+    n = max(2, int(run / step))
+    for k in range(n, len(x) - n):
+        if not warm[k - n:k].any() and warm[k:k + n].mean() > 0.9:
+            return float(x[k])
+    return None
+
+
 def read(profile, x, roller_x):
     """Temperature at the roller expected at roller_x, or None if it is not fully in view."""
     if not x.min() <= roller_x - REACH_M or not roller_x + REACH_M <= x.max():

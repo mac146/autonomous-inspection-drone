@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import cv2
 import numpy as np
 
-from conveyor.layout import BEARING_Y, BEARING_Z, BELT_Y, LENGTH_M, START_X
+from conveyor.layout import BEARING_Y, BEARING_Z, BELT_BEFORE, BELT_Y, LENGTH_M, START_X
 from conveyor.render import AMBIENT_K, BELT_K, HEIGHT, HFOV, RESOLUTION, WIDTH
 from conveyor.site import SPACING_M
 from simulation.cockpit import scenery
@@ -108,7 +108,7 @@ def _roller_frame(i, heat, glare):
 
 
 def _conveyor(heat, glare):
-    long, half = LENGTH_M + 2.0, (LENGTH_M - SPACING_M) / 2
+    long, half = LENGTH_M + 0.3 + BELT_BEFORE, (LENGTH_M + 0.3 - BELT_BEFORE) / 2
     parts, rng = [_roller_frame(i, h, g) for i, (h, g) in enumerate(zip(heat, glare))], random.Random(2)
 
     def add(name, shape, colour, pose, kelvin=BELT_K - 2, rough=0.6):
@@ -125,7 +125,7 @@ def _conveyor(heat, glare):
             "</ellipsoid>", ORE, f"{k * 1.1:.2f} {rng.uniform(-.04, .04):.2f} 1.18 0 0 {rng.uniform(-.1, .1):.2f}",
             BELT_K - 1, 1.0)
     end = LENGTH_M
-    add("tail_drum", _rod(0.25, 1.0), GALVANISED, "-1.1 0 0.92 1.5708 0 0")
+    add("tail_drum", _rod(0.25, 1.0), GALVANISED, f"{0.15 - BELT_BEFORE} 0 0.92 1.5708 0 0")
     add("head_drum", _rod(0.25, 1.0), GALVANISED, f"{end - 0.5} 0 0.92 1.5708 0 0")
     add("chute", _box(1.3, 1.3, 1.5), STEEL, f"{end + 0.75} 0 1.45 0 0 0")
     add("chute_top", _box(1.45, 1.45, 0.08), GALVANISED, f"{end + 0.75} 0 2.22 0 0 0")

@@ -12,7 +12,7 @@ import numpy as np
 
 from conveyor import thermal
 from conveyor.belief import Beliefs
-from conveyor.layout import BEARING_Y, BEARING_Z, KEEP_OUT, ROLLERS, boxes, nearest
+from conveyor.layout import BEARING_Y, BEARING_Z, BELT_BEFORE, KEEP_OUT, ROLLERS, boxes, nearest
 from conveyor.policies import REPORT_AT, _by_worth, energy_price
 from conveyor.site import SPACING_M, Look
 from simulation.cockpit.control import (
@@ -60,20 +60,24 @@ def limit_velocity(pos, vel, solid):
 class Place:
     """How far the rollers lie from where the map and the position estimate put them, in metres
     along the belt, and how late pictures are. A late picture shifts the rollers by speed x delay,
-    so the delay shows in the difference between hovering and flying either way."""
+    so the delay shows in the difference between hovering and flying either way.
+
+    Rollers repeat every 1.5 m, so they only refine a place that is already known to half of that.
+    The start of the belt, seen before the first pass, gives that."""
 
     def __init__(self):
-        self.state, self.sure = np.zeros(2), np.diag([0.5 ** 2, 0.15 ** 2])   # metres, seconds
+        self.state, self.sure = np.zeros(2), np.diag([1.0 ** 2, 0.15 ** 2])   # metres, seconds
 
     def shift(self, speed):
         return float(self.state @ (1.0, speed))
 
-    def seen(self, off, speed, error=0.1):
-        """Kalman update. Rollers repeat every 1.5 m, so the nearest match is taken."""
+    def seen(self, off, speed, error=0.1, unique=False):
+        """Kalman update. unique: off is absolute, not just that of the nearest roller."""
         h = np.array([1.0, speed])
         self.sure = self.sure + np.diag([0.01 ** 2, 0.002 ** 2])     # the position estimate drifts
         gain = self.sure @ h / (h @ self.sure @ h + error ** 2)
-        self.state = self.state + gain * math.remainder(off - self.shift(speed), SPACING_M)
+        miss = off - self.shift(speed)
+        self.state = self.state + gain * (miss if unique else math.remainder(miss, SPACING_M))
         self.sure = self.sure - np.outer(gain, h @ self.sure)
 
 
@@ -89,7 +93,7 @@ class ConveyorPilot:
         self.reported = None                      # filled in once the survey is complete
         self.energy_wh, self.used = BATTERY_WH, 0.0
         self.phase, self.side, self.focus = "CLIMB", 0, None
-        self.done = self._timing = False
+        self.done = self._timing = self.anchored = False
         self.place = Place()
         self.vel, self.warning, self.pos = (0.0, 0.0, 0.0), None, None
         self._seen, self._dwell, self._trail = defaultdict(list), None, deque(maxlen=40)
@@ -124,11 +128,16 @@ class ConveyorPilot:
             return []                             # taken before it turned to something else
         (cx, _, _), _, _, distance = self.camera(pos)
         profile, x = thermal.warmest(kelvin, distance), thermal.places(cx, distance, side)
+        if phase == "START":
+            edge = thermal.belt_start(profile, x)
+            if edge is not None:
+                self.place.seen(edge - (self.x0 - BELT_BEFORE), speed, unique=True)
+                self.anchored = True
         # Hovering close by, only the roller being looked at is surely in view.
         part = (slice(None) if phase != "LOOK" else
                 np.abs(x - self.roller(self.focus)) <= SPACING_M / 2)
         off, clear = thermal.slip(profile[part], x[part], self.x0)
-        if clear > 0.15:
+        if clear > 0.15 and self.anchored:
             self.place.seen(off, speed, 0.1 if phase != "LOOK" else 0.3)
         late, seen = self.place.shift(speed) - self.place.shift(0.0), []
         for i in range(ROLLERS):
@@ -190,6 +199,9 @@ class ConveyorPilot:
         self.phase, end = "START", self.energy_wh - 2.0 * HOVER_WH_S
         while self.energy_wh > end:               # compare the map with the rollers, hovering
             yield [0.8 * (t - p) for t, p in zip(self.station(self.x0, 0), self.pos)]
+        if not self.anchored:
+            self.on_event("warning", "Did not see where the belt begins: trusting the map")
+            self.anchored = True
         yield from self._go(self.station(self.x0 - RUN_UP_M, 0), still=True)
         self.phase = "OUT"
         self.on_event("info", "First pass: reading every roller from the near side")
@@ -274,11 +286,16 @@ class ConveyorPilot:
             self.looks[-1]["seconds"] = round(self.used - start, 1)
             self.focus, self.phase, self._timing = None, "BACK", False
 
+    def _speed(self, now):
+        """Along the belt, over the last quarter second as estimated; orders are not yet motion."""
+        old = next((p for p in reversed(self._trail) if now - p[0] >= 0.25), None)
+        return (self.pos[0] - old[1][0]) / (now - old[0]) if old else 0.0
+
     def step(self, dt, now, pos, yaw):
         """Next (vx, vy, vz, turn rate) in the world frame, from the estimated position."""
         moved = math.dist(pos, self.pos) if self.pos else 0.0
         self.pos = tuple(pos)
-        self._trail.append((now, self.pos, self.side, self.phase, self.vel[0]))
+        self._trail.append((now, self.pos, self.side, self.phase, self._speed(now)))
         self.energy_wh -= HOVER_WH_S * dt + CRUISE_WH_M * moved
         self.used += dt if self._timing else 0.0
         wanted = next(self._script)
