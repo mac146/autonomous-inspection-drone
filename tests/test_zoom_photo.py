@@ -169,6 +169,28 @@ class FirstSighting(unittest.TestCase):
         self.assertLess(n, 300)
 
 
+class BatteryPlan(unittest.TestCase):
+    def test_what_is_left_shrinks_as_the_blades_get_done(self):
+        """It used to grow: a flight on schedule looked slower and slower until each turbine's
+        end, and the drone refused close looks with 90% battery."""
+        t = [Turbine(f"T{n}", 18.0, 25.0 * n, "high", [], 0.0) for n in range(4)]
+        auto = Autopilot(BudgetPlannerEngine(), t, lambda k, x: None, 5.0, blades=True, zoom=True)
+        auto.phase, stops = "BLADES", auto._plan_blades()
+        pos, left = auto._blade_point(t[0], stops[0]), []
+        for done in range(12):
+            auto.stops = stops[done:]
+            auto.moving_s = 1.1 * (auto._leg_s() + auto._scan_s() - auto._scan_left_s())
+            left.append(auto._energy_plan(pos, 90.0)["route_wh"])
+        self.assertEqual(left, sorted(left, reverse=True))
+        self.assertAlmostEqual(auto.pace, 1.1)
+
+    def test_a_slow_detector_makes_the_plan_longer(self):
+        t = Turbine("T1", 18.0, 0.0, "high", [], 0.0)
+        auto = Autopilot(BudgetPlannerEngine(), [t], lambda k, x: None, blades=True, zoom=True)
+        fast, auto.photo_s = auto._scan_s(), 2.0
+        self.assertGreater(auto._scan_s(), fast + 30)
+
+
 class CloseLook(unittest.TestCase):
     def test_skipped_sightings_are_still_reported(self):
         auto, events = close_look(lambda n: True)
