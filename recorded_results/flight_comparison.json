@@ -1,0 +1,133 @@
+{
+  "seeds": [
+    1,
+    7,
+    13,
+    21,
+    29
+  ],
+  "detection_noise": {
+    "false_neg": 0.15,
+    "false_pos": 0.1
+  },
+  "energy_model": {
+    "cruise_wh_per_m": 0.002501,
+    "hover_wh_per_s": 0.016568,
+    "maneuver_wh": 0.026542,
+    "battery_wh": 18.0,
+    "cruise_speed_mps": 7.614213
+  },
+  "start_battery_pct": 100.0,
+  "engines": {
+    "rule_based": {
+      "high_priority_caught_rate": 0.933,
+      "correct_investigations": 4,
+      "false_investigations": 0.2,
+      "missed_anomalies": 0.2,
+      "stranded": 0.0,
+      "completed": 0.8,
+      "energy_wh": 14.732,
+      "distance_m": 796.2,
+      "wh_per_useful_inspection": 3.721
+    },
+    "ai_heuristic": {
+      "high_priority_caught_rate": 0.533,
+      "correct_investigations": 4.4,
+      "false_investigations": 0.6,
+      "missed_anomalies": 0.8,
+      "stranded": 0.0,
+      "completed": 0.2,
+      "energy_wh": 16.173,
+      "distance_m": 744.2,
+      "wh_per_useful_inspection": 3.826
+    },
+    "budget_planner": {
+      "high_priority_caught_rate": 1.0,
+      "correct_investigations": 4,
+      "false_investigations": 0,
+      "missed_anomalies": 2,
+      "stranded": 0.0,
+      "completed": 1.0,
+      "energy_wh": 13.532,
+      "distance_m": 744.2,
+      "wh_per_useful_inspection": 3.383
+    },
+    "jev[jev-latest]": {
+      "high_priority_caught_rate": 0.867,
+      "correct_investigations": 3.6,
+      "false_investigations": 0.8,
+      "missed_anomalies": 2,
+      "stranded": 0.0,
+      "completed": 0.6,
+      "energy_wh": 14.389,
+      "distance_m": 748.2,
+      "wh_per_useful_inspection": 4.112
+    }
+  },
+  "random_layouts": {
+    "n": 10,
+    "engines": {
+      "rule_based": {
+        "high_priority_caught_rate": 0.426,
+        "correct_investigations": 2.4,
+        "false_investigations": 0,
+        "missed_anomalies": 0.8,
+        "stranded": 0.0,
+        "completed": 0.9,
+        "energy_wh": 10.746,
+        "distance_m": 800.2,
+        "wh_per_useful_inspection": 5.183
+      },
+      "ai_heuristic": {
+        "high_priority_caught_rate": 0.741,
+        "correct_investigations": 3.5,
+        "false_investigations": 0.6,
+        "missed_anomalies": 1.3,
+        "stranded": 0.0,
+        "completed": 0.7,
+        "energy_wh": 14.284,
+        "distance_m": 744.2,
+        "wh_per_useful_inspection": 4.256
+      },
+      "budget_planner": {
+        "high_priority_caught_rate": 0.796,
+        "correct_investigations": 2.7,
+        "false_investigations": 0.6,
+        "missed_anomalies": 2.1,
+        "stranded": 0.0,
+        "completed": 1.0,
+        "energy_wh": 12.268,
+        "distance_m": 744.2,
+        "wh_per_useful_inspection": 4.747
+      },
+      "jev[jev-latest]": {
+        "high_priority_caught_rate": 0.796,
+        "correct_investigations": 2.6,
+        "false_investigations": 0.6,
+        "missed_anomalies": 2.2,
+        "stranded": 0.0,
+        "completed": 1.0,
+        "energy_wh": 11.464,
+        "distance_m": 744.2,
+        "wh_per_useful_inspection": 4.885
+      }
+    },
+    "high_priority_diff_vs_rules_95ci": {
+      "ai_heuristic": [
+        0.315,
+        0.074,
+        0.593
+      ],
+      "budget_planner": [
+        0.37,
+        0.13,
+        0.63
+      ],
+      "jev[jev-latest]": [
+        0.37,
+        0.13,
+        0.63
+      ]
+    }
+  }
+}

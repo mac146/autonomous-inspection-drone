@@ -1,0 +1,102 @@
+{
+  "seeds": [
+    1,
+    7,
+    13,
+    21,
+    29
+  ],
+  "energy_model": {
+    "cruise_wh_per_m": 0.002501,
+    "hover_wh_per_s": 0.016568,
+    "maneuver_wh": 0.026542,
+    "battery_wh": 18.0,
+    "cruise_speed_mps": 7.614213
+  },
+  "start_battery_pct": 100.0,
+  "engines": {
+    "rule_based": {
+      "high_priority_caught_rate": 0.933,
+      "correct_investigations": 4,
+      "false_investigations": 0.2,
+      "missed_anomalies": 0.2,
+      "stranded": 0.0,
+      "completed": 0.8,
+      "energy_wh": 14.732,
+      "distance_m": 796.2,
+      "wh_per_useful_inspection": 3.721
+    },
+    "ai_heuristic": {
+      "high_priority_caught_rate": 0.533,
+      "correct_investigations": 4.4,
+      "false_investigations": 0.6,
+      "missed_anomalies": 0.8,
+      "stranded": 0.0,
+      "completed": 0.2,
+      "energy_wh": 16.173,
+      "distance_m": 744.2,
+      "wh_per_useful_inspection": 3.826
+    },
+    "budget_planner": {
+      "high_priority_caught_rate": 1.0,
+      "correct_investigations": 4,
+      "false_investigations": 0,
+      "missed_anomalies": 2,
+      "stranded": 0.0,
+      "completed": 1.0,
+      "energy_wh": 13.532,
+      "distance_m": 744.2,
+      "wh_per_useful_inspection": 3.383
+    }
+  },
+  "random_layouts": {
+    "n": 200,
+    "engines": {
+      "rule_based": {
+        "high_priority_caught_rate": 0.48,
+        "correct_investigations": 2.45,
+        "false_investigations": 0.14,
+        "missed_anomalies": 0.825,
+        "stranded": 0.0,
+        "completed": 0.91,
+        "energy_wh": 11.116,
+        "distance_m": 789.138,
+        "wh_per_useful_inspection": 5.068
+      },
+      "ai_heuristic": {
+        "high_priority_caught_rate": 0.756,
+        "correct_investigations": 3.805,
+        "false_investigations": 0.475,
+        "missed_anomalies": 1.145,
+        "stranded": 0.0,
+        "completed": 0.54,
+        "energy_wh": 14.626,
+        "distance_m": 741.517,
+        "wh_per_useful_inspection": 4.103
+      },
+      "budget_planner": {
+        "high_priority_caught_rate": 0.841,
+        "correct_investigations": 3.13,
+        "false_investigations": 0.33,
+        "missed_anomalies": 2.05,
+        "stranded": 0.0,
+        "completed": 1.0,
+        "energy_wh": 12.587,
+        "distance_m": 744.2,
+        "wh_per_useful_inspection": 4.25
+      }
+    },
+    "high_priority_diff_vs_rules_95ci": {
+      "ai_heuristic": [
+        0.276,
+        0.223,
+        0.332
+      ],
+      "budget_planner": [
+        0.361,
+        0.311,
+        0.411
+      ]
+    }
+  }
+}

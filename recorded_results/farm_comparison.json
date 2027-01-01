@@ -1,0 +1,48 @@
+{
+ "args": {
+  "farms": 200,
+  "miss": 0.15,
+  "false_alarm": 0.1,
+  "workers": 6
+ },
+ "summary": {
+  "rule_based": {
+   "high_priority_found": 0.441,
+   "all_defects_found": 0.478,
+   "wasted_looks_per_flight": 0.09,
+   "visited_every_turbine": 0.9,
+   "ran_dry": 0,
+   "not_landed": 0,
+   "lowest_battery_pct": 11.3,
+   "minutes": 10.5
+  },
+  "ai_heuristic": {
+   "high_priority_found": 0.713,
+   "all_defects_found": 0.705,
+   "wasted_looks_per_flight": 0.33,
+   "visited_every_turbine": 0.39,
+   "ran_dry": 0,
+   "not_landed": 0,
+   "lowest_battery_pct": 11.3,
+   "minutes": 14.3,
+   "high_priority_lead_over_rules_95": [
+    0.217,
+    0.327
+   ]
+  },
+  "budget_planner": {
+   "high_priority_found": 0.841,
+   "all_defects_found": 0.62,
+   "wasted_looks_per_flight": 0.27,
+   "visited_every_turbine": 1.0,
+   "ran_dry": 0,
+   "not_landed": 0,
+   "lowest_battery_pct": 21.2,
+   "minutes": 12.7,
+   "high_priority_lead_over_rules_95": [
+    0.358,
+    0.443
+   ]
+  }
+ }
+}

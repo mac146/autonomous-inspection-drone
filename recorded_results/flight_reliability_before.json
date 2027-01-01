@@ -1,0 +1,431 @@
+[
+ {
+  "wind": 4,
+  "towards": "turbines",
+  "seed": 0,
+  "landed": false,
+  "seconds": 240,
+  "strongest_gust": 6.6,
+  "found": [
+   "T2"
+  ],
+  "closest_to_tower_m": 1.93,
+  "hit_tower": false,
+  "landing_miss_m": 15.79,
+  "position_error_max_m": 0.73,
+  "warnings": []
+ },
+ {
+  "wind": 4,
+  "towards": "left",
+  "seed": 1,
+  "landed": false,
+  "seconds": 240,
+  "strongest_gust": 6.1,
+  "found": [],
+  "closest_to_tower_m": 4.47,
+  "hit_tower": false,
+  "landing_miss_m": 30.99,
+  "position_error_max_m": 0.27,
+  "warnings": []
+ },
+ {
+  "wind": 4,
+  "towards": "pad",
+  "seed": 2,
+  "landed": false,
+  "seconds": 69,
+  "strongest_gust": 6.0,
+  "found": [],
+  "closest_to_tower_m": 3.44,
+  "hit_tower": false,
+  "landing_miss_m": 1.33,
+  "position_error_max_m": 0.75,
+  "warnings": [
+   "Wind is getting too strong: returning"
+  ]
+ },
+ {
+  "wind": 4,
+  "towards": "right",
+  "seed": 3,
+  "landed": true,
+  "seconds": 43,
+  "strongest_gust": 5.9,
+  "found": [],
+  "closest_to_tower_m": 5.31,
+  "hit_tower": false,
+  "landing_miss_m": 0.74,
+  "position_error_max_m": 0.59,
+  "warnings": [
+   "Wind is getting too strong: returning"
+  ]
+ },
+ {
+  "wind": 6,
+  "towards": "turbines",
+  "seed": 4,
+  "landed": true,
+  "seconds": 30,
+  "strongest_gust": 8.9,
+  "found": [],
+  "closest_to_tower_m": 5.75,
+  "hit_tower": false,
+  "landing_miss_m": 2.98,
+  "position_error_max_m": 0.36,
+  "warnings": [
+   "Wind is getting too strong: returning",
+   "Wind is overpowering the drone: landing now",
+   "Landed away from the pad"
+  ]
+ },
+ {
+  "wind": 6,
+  "towards": "left",
+  "seed": 5,
+  "landed": true,
+  "seconds": 37,
+  "strongest_gust": 8.8,
+  "found": [],
+  "closest_to_tower_m": 4.17,
+  "hit_tower": false,
+  "landing_miss_m": 30.23,
+  "position_error_max_m": 0.43,
+  "warnings": [
+   "Wind is getting too strong: returning",
+   "Wind is overpowering the drone: landing now",
+   "Landed away from the pad"
+  ]
+ },
+ {
+  "wind": 6,
+  "towards": "pad",
+  "seed": 6,
+  "landed": true,
+  "seconds": 48,
+  "strongest_gust": 8.7,
+  "found": [],
+  "closest_to_tower_m": 18.01,
+  "hit_tower": false,
+  "landing_miss_m": 0.35,
+  "position_error_max_m": 0.49,
+  "warnings": [
+   "Wind is getting too strong: returning"
+  ]
+ },
+ {
+  "wind": 6,
+  "towards": "right",
+  "seed": 7,
+  "landed": true,
+  "seconds": 47,
+  "strongest_gust": 8.5,
+  "found": [],
+  "closest_to_tower_m": 13.39,
+  "hit_tower": false,
+  "landing_miss_m": 1.07,
+  "position_error_max_m": 0.79,
+  "warnings": [
+   "Wind is getting too strong: returning"
+  ]
+ },
+ {
+  "wind": 8,
+  "towards": "turbines",
+  "seed": 8,
+  "landed": true,
+  "seconds": 23,
+  "strongest_gust": 10.2,
+  "found": [],
+  "closest_to_tower_m": 2.67,
+  "hit_tower": false,
+  "landing_miss_m": 30.29,
+  "position_error_max_m": 0.3,
+  "warnings": [
+   "Wind is getting too strong: returning",
+   "Wind is overpowering the drone: landing now",
+   "Landed away from the pad"
+  ]
+ },
+ {
+  "wind": 8,
+  "towards": "left",
+  "seed": 9,
+  "landed": true,
+  "seconds": 44,
+  "strongest_gust": 12.1,
+  "found": [],
+  "closest_to_tower_m": 4.52,
+  "hit_tower": false,
+  "landing_miss_m": 35.45,
+  "position_error_max_m": 0.54,
+  "warnings": [
+   "Wind is getting too strong: returning",
+   "Wind is overpowering the drone: landing now",
+   "Landed away from the pad"
+  ]
+ },
+ {
+  "wind": 8,
+  "towards": "pad",
+  "seed": 10,
+  "landed": true,
+  "seconds": 19,
+  "strongest_gust": 10.3,
+  "found": [],
+  "closest_to_tower_m": 19.34,
+  "hit_tower": false,
+  "landing_miss_m": 13.3,
+  "position_error_max_m": 0.21,
+  "warnings": [
+   "Wind is getting too strong: returning",
+   "Wind is overpowering the drone: landing now",
+   "Landed away from the pad"
+  ]
+ },
+ {
+  "wind": 8,
+  "towards": "right",
+  "seed": 11,
+  "landed": true,
+  "seconds": 21,
+  "strongest_gust": 12.0,
+  "found": [],
+  "closest_to_tower_m": 15.36,
+  "hit_tower": false,
+  "landing_miss_m": 14.23,
+  "position_error_max_m": 0.32,
+  "warnings": [
+   "Wind is getting too strong: returning",
+   "Wind is overpowering the drone: landing now",
+   "Landed away from the pad"
+  ]
+ },
+ {
+  "wind": 5,
+  "squall": 12,
+  "protected": false,
+  "towards": "turbines",
+  "seed": 12,
+  "squall_at": 35,
+  "landed": true,
+  "seconds": 74,
+  "strongest_gust": 16.6,
+  "found": [],
+  "closest_to_tower_m": -0.16,
+  "hit_tower": true,
+  "landing_miss_m": 88.76,
+  "position_error_max_m": 0.69,
+  "warnings": [
+   "Pushed out of the flight area: landing now",
+   "Landed away from the pad"
+  ]
+ },
+ {
+  "wind": 5,
+  "squall": 12,
+  "protected": false,
+  "towards": "left",
+  "seed": 13,
+  "squall_at": 55,
+  "landed": true,
+  "seconds": 89,
+  "strongest_gust": 18.0,
+  "found": [
+   "T2"
+  ],
+  "closest_to_tower_m": 1.94,
+  "hit_tower": false,
+  "landing_miss_m": 69.07,
+  "position_error_max_m": 0.79,
+  "warnings": [
+   "Pushed out of the flight area: landing now",
+   "Landed away from the pad"
+  ]
+ },
+ {
+  "wind": 5,
+  "squall": 12,
+  "protected": false,
+  "towards": "pad",
+  "seed": 14,
+  "squall_at": 75,
+  "landed": true,
+  "seconds": 105,
+  "strongest_gust": 17.0,
+  "found": [
+   "T2"
+  ],
+  "closest_to_tower_m": 2.19,
+  "hit_tower": false,
+  "landing_miss_m": 78.9,
+  "position_error_max_m": 1.11,
+  "warnings": [
+   "Pushed out of the flight area: landing now",
+   "Landed away from the pad"
+  ]
+ },
+ {
+  "wind": 5,
+  "squall": 12,
+  "protected": false,
+  "towards": "right",
+  "seed": 15,
+  "squall_at": 95,
+  "landed": false,
+  "seconds": 240,
+  "strongest_gust": 18.9,
+  "found": [],
+  "closest_to_tower_m": 5.05,
+  "hit_tower": false,
+  "landing_miss_m": 30.95,
+  "position_error_max_m": 0.38,
+  "warnings": []
+ },
+ {
+  "wind": 5,
+  "squall": 12,
+  "towards": "turbines",
+  "seed": 16,
+  "squall_at": 35,
+  "landed": false,
+  "seconds": 240,
+  "strongest_gust": 20.3,
+  "found": [],
+  "closest_to_tower_m": 0.45,
+  "hit_tower": true,
+  "landing_miss_m": 19.01,
+  "position_error_max_m": 0.4,
+  "warnings": [
+   "Wind is getting too strong: returning",
+   "Wind is overpowering the drone: landing now"
+  ]
+ },
+ {
+  "wind": 5,
+  "squall": 12,
+  "towards": "left",
+  "seed": 17,
+  "squall_at": 55,
+  "landed": false,
+  "seconds": 240,
+  "strongest_gust": 16.7,
+  "found": [],
+  "closest_to_tower_m": 4.42,
+  "hit_tower": false,
+  "landing_miss_m": 9.94,
+  "position_error_max_m": 0.38,
+  "warnings": [
+   "Wind is getting too strong: returning",
+   "Wind is overpowering the drone: landing now"
+  ]
+ },
+ {
+  "wind": 5,
+  "squall": 12,
+  "towards": "pad",
+  "seed": 18,
+  "squall_at": 75,
+  "landed": false,
+  "seconds": 240,
+  "strongest_gust": 22.1,
+  "found": [],
+  "closest_to_tower_m": 19.37,
+  "hit_tower": false,
+  "landing_miss_m": 6.64,
+  "position_error_max_m": 0.2,
+  "warnings": []
+ },
+ {
+  "wind": 5,
+  "squall": 12,
+  "towards": "right",
+  "seed": 19,
+  "squall_at": 95,
+  "landed": false,
+  "seconds": 240,
+  "strongest_gust": 17.1,
+  "found": [],
+  "closest_to_tower_m": 10.92,
+  "hit_tower": false,
+  "landing_miss_m": 1.08,
+  "position_error_max_m": 0.4,
+  "warnings": [
+   "Wind is getting too strong: returning"
+  ]
+ },
+ {
+  "wind": 5,
+  "squall": 9,
+  "towards": "turbines",
+  "seed": 20,
+  "squall_at": 35,
+  "landed": true,
+  "seconds": 53,
+  "strongest_gust": 12.8,
+  "found": [],
+  "closest_to_tower_m": 3.91,
+  "hit_tower": false,
+  "landing_miss_m": 16.32,
+  "position_error_max_m": 0.43,
+  "warnings": [
+   "Wind is getting too strong: returning",
+   "Wind is overpowering the drone: landing now",
+   "Landed away from the pad"
+  ]
+ },
+ {
+  "wind": 5,
+  "squall": 9,
+  "towards": "left",
+  "seed": 21,
+  "squall_at": 55,
+  "landed": true,
+  "seconds": 41,
+  "strongest_gust": 7.5,
+  "found": [],
+  "closest_to_tower_m": 3.57,
+  "hit_tower": false,
+  "landing_miss_m": 8.26,
+  "position_error_max_m": 0.4,
+  "warnings": [
+   "Wind is getting too strong: returning",
+   "Wind is overpowering the drone: landing now",
+   "Landed away from the pad"
+  ]
+ },
+ {
+  "wind": 5,
+  "squall": 9,
+  "towards": "pad",
+  "seed": 22,
+  "squall_at": 75,
+  "landed": false,
+  "seconds": 240,
+  "strongest_gust": 14.5,
+  "found": [],
+  "closest_to_tower_m": 19.29,
+  "hit_tower": false,
+  "landing_miss_m": 6.55,
+  "position_error_max_m": 0.19,
+  "warnings": []
+ },
+ {
+  "wind": 5,
+  "squall": 9,
+  "towards": "right",
+  "seed": 23,
+  "squall_at": 95,
+  "landed": true,
+  "seconds": 34,
+  "strongest_gust": 6.2,
+  "found": [],
+  "closest_to_tower_m": 10.17,
+  "hit_tower": false,
+  "landing_miss_m": 0.52,
+  "position_error_max_m": 0.42,
+  "warnings": [
+   "Wind is getting too strong: returning"
+  ]
+ }
+]

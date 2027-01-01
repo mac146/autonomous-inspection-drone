@@ -1,0 +1,78 @@
+{
+  "seeds": [
+    1,
+    7,
+    13
+  ],
+  "scenarios": {
+    "pipeline_inspection": {
+      "rule_based": {
+        "correct_investigation_rate": 0.476,
+        "missed_anomaly_rate": 0.286,
+        "false_investigations": 0,
+        "unnecessary_revisits": 2.333,
+        "battery_used": 66.0,
+        "completed": 1.0
+      },
+      "ai_heuristic": {
+        "correct_investigation_rate": 0.714,
+        "missed_anomaly_rate": 0.286,
+        "false_investigations": 0.667,
+        "unnecessary_revisits": 1.667,
+        "battery_used": 68.333,
+        "completed": 1.0
+      },
+      "jev[jev-latest]": {
+        "correct_investigation_rate": 0.714,
+        "missed_anomaly_rate": 0.286,
+        "false_investigations": 2,
+        "unnecessary_revisits": 0.333,
+        "battery_used": 69.667,
+        "completed": 1.0
+      }
+    },
+    "tight_battery": {
+      "rule_based": {
+        "high_priority_caught_rate": 0.0,
+        "correct_investigation_rate": 0.167,
+        "stranded": 0.0,
+        "battery_used": 33.333,
+        "completed": 0.0
+      },
+      "ai_heuristic": {
+        "high_priority_caught_rate": 0.0,
+        "correct_investigation_rate": 0.389,
+        "stranded": 0.0,
+        "battery_used": 42.0,
+        "completed": 0.0
+      },
+      "jev[jev-latest]": {
+        "high_priority_caught_rate": 0.333,
+        "correct_investigation_rate": 0.167,
+        "stranded": 0.0,
+        "battery_used": 32.667,
+        "completed": 0.0
+      }
+    },
+    "revisit_memory": {
+      "rule_based": {
+        "redundant_reinvestigations": 0.333,
+        "correct_investigations": 1.667,
+        "battery_used": 31.0,
+        "completed": 1.0
+      },
+      "ai_heuristic": {
+        "redundant_reinvestigations": 1,
+        "correct_investigations": 4,
+        "battery_used": 33.667,
+        "completed": 1.0
+      },
+      "jev[jev-latest]": {
+        "redundant_reinvestigations": 0,
+        "correct_investigations": 3,
+        "battery_used": 30.667,
+        "completed": 1.0
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+# Recorded results
+
+Raw output behind the numbers in RESEARCH.md and COMPARISON.md, recorded 31 Dec 2026 to 1 Jan 2027.
+New runs write to `results/`, which git ignores; copy a file here when a document quotes it.
+
+| File | What it is |
+|---|---|
+| `flight_reliability_before.json` | First 24 gusty PX4 flights, before the fixes: none completed |
+| `flight_round3.json` | 24 flights at 4, 6 and 8 m/s and in squalls |
+| `flight_limit.json` | 24 flights at 4 and 5 m/s |
+| `flight_landing_fix.json` | 24 more at 4 and 5 m/s, after the landing fix |
+| `flight_comparison_before_jev.json` | Decision engines on 200 random layouts |
+| `flight_comparison.json` | The same with Jev, on 10 random layouts |
+| `farm_comparison.json` | Cockpit autopilot over 200 random 12-turbine farms, ideal drone, no wind |
+| `comparison_ai_vs_rules.json` | The earlier scenario comparison |
+
+A flight with `save_failures` above 0 is not counted: PX4 failed to save a setting the test changes.
