@@ -19,7 +19,7 @@
   <video id="v" playsinline muted></video>
   <button id="go">Turn on camera</button>
   <p id="state" role="status">Chrome will ask to use the camera.</p>
-  <p>Hold the phone upright, camera facing forward. Stay still for 3 seconds, walk slowly round a loop, and stop exactly where you began. Do not walk near roads or stairs while filming.</p>
+  <p>Hold the phone upright at chest height, camera facing forward like taking a photo of the room. Stay still for 5 seconds, walk slowly round a loop, stop exactly where you began, and stay still for 5 seconds. Do not walk near roads or stairs while filming.</p>
 </main>
 <canvas id="c" hidden></canvas>
 <script>
@@ -33,9 +33,13 @@ async function post(path, body, headers = {}) {
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "The laptop did not accept the data");
   return r.json();
 }
-// Chrome's Sensor API: plain x, y, z axes of the phone (x right, y up, z out of the screen), and
-// the same clock as the picture times below. The older devicemotion event is ambiguous about axes.
-let turn = null;
+// Chrome's Sensor API: plain x, y, z axes of the phone (x right, y up, z out of the screen). The
+// older devicemotion event is ambiguous about axes. On some phones (seen on a Redmi Note 8) the
+// sensors' clock is days away from the pictures' clock, so the difference is measured before each
+// recording and then kept: the quickest delivery seen is the closest to the truth.
+let turn = null, gap = Infinity, skew = 0, flat = 0, fast = 0;
+const clockSkew = () => Number.isFinite(gap) && Math.abs(gap) > 1000 ? gap : 0;
+const ease = (old, now) => old + 0.05 * (now - old);
 function startSensors() {
   if (!("Gyroscope" in window) || !("Accelerometer" in window)) throw new Error("This browser cannot read the motion sensors. Use Chrome.");
   const gyro = new Gyroscope({ frequency: 60 }), accel = new Accelerometer({ frequency: 60 });
@@ -43,8 +47,12 @@ function startSensors() {
   gyro.onerror = accel.onerror = fail;
   gyro.onreading = () => { turn = [gyro.x, gyro.y, gyro.z]; };
   accel.onreading = () => {
-    if (!recording || !turn) return;
-    motion.push([accel.timestamp / 1000, accel.x, accel.y, accel.z, ...turn]); samples++;
+    gap = Math.min(gap, performance.now() - accel.timestamp);
+    if (!turn) return;
+    flat = ease(flat, Math.abs(accel.z) > 7 ? 1 : 0);
+    fast = ease(fast, Math.hypot(...turn) > 0.9 ? 1 : 0);
+    if (!recording) return;
+    motion.push([(accel.timestamp + skew) / 1000, accel.x, accel.y, accel.z, ...turn]); samples++;
   };
   gyro.start(); accel.start();
 }
@@ -63,11 +71,13 @@ function onFrame(now, meta) {
   canvas.toBlob(blob => post("/frame", blob, { "X-Seconds": String(seconds) })
     .then(() => { frames++; }, () => { lost++; }).finally(() => { busy--; }), "image/jpeg", 0.85);
 }
+const advice = () => flat > 0.5 ? "Tilt the phone up: the camera sees only the floor or ceiling. "
+  : fast > 0.5 ? "Too fast: turn more slowly, the pictures blur. " : "";
 setInterval(() => {
-  if (!recording) return;
+  if (!recording) { if (video.srcObject && flat > 0.5) say(advice(), true); else if (video.srcObject && $("state").className) say("Ready."); return; }
   const quiet = samples === 0 && performance.now() - started > 2000;
   say(quiet ? "No motion sensor data. In Chrome: Site settings, Motion sensors, Allow."
-            : `Recording: ${frames} pictures, ${samples} motion readings` + (lost ? `, ${lost} lost` : ""), quiet || lost > 5);
+            : `${advice()}Recording: ${frames} pictures, ${samples} motion readings` + (lost ? `, ${lost} lost` : ""), quiet || lost > 5 || advice() !== "");
 }, 300);
 $("go").onclick = async () => {
   $("go").disabled = true;
@@ -78,7 +88,7 @@ $("go").onclick = async () => {
       await video.play(); startSensors(); video.requestVideoFrameCallback(onFrame);
       $("go").textContent = "Start recording"; say("Ready.");
     } else if (!recording) {
-      await post("/start"); frames = samples = lost = 0; motion = []; started = performance.now(); recording = true;
+      await post("/start"); skew = clockSkew(); frames = samples = lost = 0; motion = []; started = performance.now(); recording = true;
       lock = await navigator.wakeLock?.request("screen").catch(() => null);
       $("go").textContent = "Stop and save"; $("go").className = "on";
     } else {

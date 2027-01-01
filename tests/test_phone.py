@@ -1,13 +1,17 @@
 """The phone recorder, driven over real HTTP as the phone's page does."""
 import csv
 import json
+import shutil
+import subprocess
 import threading
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 
+from phone import server
 from phone.server import make_handler
 
 JPEG = b"\xff\xd8" + b"x" * 50
@@ -56,3 +60,33 @@ def test_refuses_bad_data_and_other_websites(phone):
     assert phone("/motion", b"[1, 2]")[0] == 400
     assert phone("/motion", b"[]", **{"X-Phone": "0"})[0] == 403
     assert phone("/motion", b"[]", Host="evil.example")[0] == 403
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
+@pytest.mark.parametrize("ahead_ms", [0, 831_626_440])
+def test_page_puts_both_sensors_on_one_clock_and_warns(ahead_ms):
+    """On a real Redmi Note 8 the motion sensors' clock was nine days ahead of the camera's."""
+    here = Path(__file__).parent
+    done = subprocess.run(["node", str(here / "phone_page.js"), str(here.parent / "phone/index.html"),
+                           str(ahead_ms)], capture_output=True, text=True, timeout=60, check=True)
+    page = json.loads(done.stdout)
+    assert page["motion"] == pytest.approx(page["frames"], abs=0.1)
+    assert page["fine"].startswith("Recording")
+    assert page["flat"].startswith("Tilt the phone up")
+    assert page["fast"].startswith("Too fast")
+
+
+@pytest.mark.parametrize("serials, problem", [(("a", "a"), None), (("a", "b"), "More than one")])
+def test_one_phone_listed_twice_is_one_phone(monkeypatch, serials, problem):
+    names = dict(zip(("10.0.0.5:4000", "adb-x._adb-tls-connect._tcp"), serials))
+
+    def run(command, **_):
+        if command[1] == "devices":
+            out = "List of devices attached\n" + "".join(f"{n}\tdevice\n" for n in names)
+        else:
+            out = names[command[2]] if "getprop" in command else ""
+        return subprocess.CompletedProcess(command, 0, out, "")
+    monkeypatch.setattr(server.shutil, "which", lambda _: "adb")
+    monkeypatch.setattr(server.subprocess, "run", run)
+    answer = server.connect_phone(8780)
+    assert answer is None if problem is None else answer.startswith(problem)
