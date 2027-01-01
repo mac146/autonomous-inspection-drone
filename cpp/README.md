@@ -13,7 +13,8 @@ The cockpit still flies the Python versions. This is a measured, proven-equal po
     python3 -m pytest tests/test_cpp_control.py
     python3 cpp/bench.py
 
-Without the build, the tests skip themselves.
+Without the build, the tests skip themselves. GitHub builds it on every push and sets `FAIL_IF_SKIPPED=1`,
+which makes a missing build a failure.
 
 ## Was it worth it?
 
