@@ -235,7 +235,13 @@ class Px4Link:
         return False
 
     def land(self):
-        self.command(mav.MAV_CMD_NAV_LAND)
+        """Call about once a second until `armed` is False.
+
+        PX4 normally stops the motors itself after touchdown. In gusts it can hesitate,
+        so once it reports being on the ground we ask; PX4 refuses this in the air.
+        """
+        self.command(mav.MAV_CMD_COMPONENT_ARM_DISARM if self.on_ground
+                     else mav.MAV_CMD_NAV_LAND)
 
     def close(self):
         self._running = False

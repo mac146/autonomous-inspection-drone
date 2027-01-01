@@ -54,8 +54,9 @@ Close the terminal window to stop everything.
 autopilot, about 6 MB. The cockpit then flies on PX4 automatically: noisy GPS, motor and
 arming checks, tilt, inertia and wind. Without it you get an idealised drone.
 
-    fly.bat --wind 6            wind in m/s (default 3; it refuses to take off above 10)
-    fly.bat --flight simple     the idealised drone
+    fly.bat --wind 5                         wind in m/s (default 3; no takeoff above 5)
+    fly.bat --wind-to turbines               the autopilot refuses: a squall could push it into a tower
+    fly.bat --flight simple                  the idealised drone
 
 **Inspect for me** checks each turbine with the nose camera. `--engine rules`,
 `--engine heuristic` or `--engine budget` (default) picks who makes the decisions.

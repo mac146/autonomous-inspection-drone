@@ -215,3 +215,23 @@ def test_autopilot_climbs_before_moving_sideways():
     while w.pos[2] < 2:
         w.tick()
     assert math.hypot(w.pos[0], w.pos[1]) < 0.1
+
+
+def test_does_not_inspect_when_wind_blows_towards_the_turbines():
+    w = World()
+    w.pilot.wind_to_towers = 3.0
+    w.pilot.command("auto", 0)
+    assert w.pilot.mode == "LANDED" and "towards" in w.events[-1][1]
+    w.pilot.command("takeoff", 0)             # flying by hand is still allowed
+    assert w.pilot.mode == "TAKEOFF"
+
+
+def test_goes_home_when_wind_turns_towards_the_turbines():
+    w = World()
+    w.pilot.command("auto", w.t)
+    for _ in range(200):
+        w.tick()
+    w.pilot.wind_now = (5, 0)
+    for _ in range(100):
+        w.tick()
+    assert w.pilot.mode == "HOME"

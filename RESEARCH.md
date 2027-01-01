@@ -108,23 +108,44 @@ on a different site (average precision 0.995 falling to 0.223 in
 ## 5. Flying on PX4
 
 The cockpit autopilot flies PX4 v1.18 with its built-in physics (SIH); Gazebo draws the
-picture. Flight code sees only PX4's own position estimate. The scores below use the true
-position (one run per wind speed, `simulation/cockpit/evaluate_flight.py`):
+picture. Flight code sees only PX4's own position estimate; scores use the true position.
+Wind is an average plus random gusts (20% spread). Full missions, run with
+`simulation/cockpit/evaluate_flight.py`:
 
-| wind | both defects found | landed on pad | closest to a tower | landing miss | mean / max position error |
+| average wind | strongest gust | valid flights | found both defects | back on the pad | closest to a tower |
 |---|---|---|---|---|---|
-| 0 m/s | yes | yes | 2.18 m | 0.23 m | 0.43 / 0.92 m |
-| 4 m/s | yes | yes | 1.89 m | 0.34 m | 0.46 / 1.09 m |
-| 8 m/s | yes | yes | 1.71 m | 0.20 m | 0.29 / 0.70 m |
-| 12 m/s | no | no | 0.90 m | blown 263 m away | 0.31 / 0.88 m |
+| 4 m/s | 6.9 m/s | 15 | 15 | 15 | 1.35 m |
+| 5 m/s | 8.7 m/s | 11 | 11 | 11 | 1.89 m |
+| 6 m/s | 9.1 m/s | 4 | 0: turned back | 4, within 2 m | 2.85 m |
+| 8 m/s | 12.5 m/s | 4 | 0: turned back | 0: landed 8 to 33 m away | 2.19 m |
 
-The 12 m/s failure led to two protections: no takeoff above 10 m/s, and an immediate
-landing once the drone is pushed 2 m outside its area. In a repeat at 12 m/s with the
-takeoff check bypassed, it landed 59 m away but passed 0.29 m from a tower. **Sudden
-strong wind in flight is therefore still unsafe**; only the takeoff check prevents it.
+Two more flights (one each at 4 and 5 m/s) froze and are not counted. In both, PX4 failed to
+save its settings, which the test changes twice a second to create gusts. No other flight had
+that failure or froze. In one 4 m/s flight the motors were still running 15 s after landing;
+the landing command is now repeated.
 
-Limits: constant wind with no gusts, a generic small quadrotor, one run per condition, and
-defects "seen" geometrically in these runs rather than by the camera.
+**Sudden squalls** (5 m/s rising to 9 or 12 m/s in 3 s, one flight per direction):
+
+| wind blows | 12 m/s, no protection | 12 m/s, protected | 9 m/s, protected |
+|---|---|---|---|
+| towards the turbines | **hit a tower** | **hit a tower** | missed by 0.64 m |
+| other three directions | no hit, landed 78 to 103 m away | no hit, landed 29 to 40 m away | no hit, landed 8 to 29 m away |
+
+What this led to:
+
+- **The autopilot does not inspect when the wind blows towards the turbines**, and goes home if
+  it turns that way. About 9.5 m/s overpowers this drone; after that it goes where the wind
+  goes, and no reaction is quick enough 5 m from a tower.
+- **No takeoff above 5 m/s average wind.** It heads home at 7.5 m/s and lands at 9.5 m/s.
+- The drone works out the wind from its own lean and motion, about 1 m/s off on average. This
+  needs a drag value measured for each real drone (`DRAG` in `px4_link.py`).
+- It slows down when flying into wind, and climbs before moving sideways.
+
+An earlier version of this section reported success at 8 m/s. That was in perfectly steady
+wind and did not hold up: with gusts, none of the first 24 missions was completed.
+
+Limits: a generic small simulated quadrotor; a squall that arrives from a new direction is not
+tested; defects are "seen" geometrically in these runs rather than by the camera.
 
 ## 6. Damage detection on real photos
 

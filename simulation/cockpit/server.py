@@ -102,6 +102,7 @@ class Cockpit:
     def use_px4(self, link):
         self.px4 = link
         self.pilot.wind = link.wind_speed if link else 0.0
+        self.pilot.wind_to_towers = link.wind[0] if link else 0.0
         self.pose = None             # from now on only PX4 says where the drone is
 
     def _on_pose(self, m):
@@ -323,7 +324,7 @@ def stop_gazebo(proc):
             pass
 
 
-def start_px4(choice, wind, port):
+def start_px4(choice, wind, wind_to, port):
     """Start PX4, or return None to use the simple drone."""
     if choice == "simple":
         return None
@@ -337,8 +338,9 @@ def start_px4(choice, wind, port):
             sys.exit(f"{missing}. Run simulation/setup/03_install_px4.sh first.")
         print(f"Using the simple drone ({missing}; see simulation/setup/03_install_px4.sh).")
         return None
+    dx, dy = {"away": (-0.8, 0.6), "turbines": (1, 0), "left": (0, 1), "right": (0, -1)}[wind_to]
     # Each cockpit port gets its own PX4 slot, so two can run side by side.
-    link = Px4Link(instance=(port - 8765) % 10, wind=(-0.8 * wind, 0.6 * wind))     # a diagonal headwind
+    link = Px4Link(instance=(port - 8765) % 10, wind=(wind * dx, wind * dy))
     if not link.wait_ready():
         link.close()
         sys.exit(f"PX4 did not start. Details: {link.log.name}")
@@ -352,6 +354,8 @@ def main():
     ap.add_argument("--flight", choices=["auto", "px4", "simple"], default="auto",
                     help="px4: real autopilot software; simple: idealised drone")
     ap.add_argument("--wind", type=float, default=3.0, help="wind speed in m/s (PX4 only)")
+    ap.add_argument("--wind-to", choices=["away", "turbines", "left", "right"], default="away",
+                    help="where the wind blows; the autopilot refuses \"turbines\"")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
     # Not "localhost": Windows tries IPv6 first there, adding 2 s to each connection.
@@ -373,7 +377,7 @@ def main():
     px4 = None
     gazebo = start_gazebo(build_world(default_site()))
     try:
-        px4 = start_px4(args.flight, args.wind, args.port)
+        px4 = start_px4(args.flight, args.wind, args.wind_to, args.port)
         cockpit.use_px4(px4)
         threading.Thread(target=web.serve_forever, daemon=True).start()
         threading.Thread(target=cockpit.control_loop, daemon=True).start()

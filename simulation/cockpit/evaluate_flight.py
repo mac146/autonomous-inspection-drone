@@ -8,6 +8,7 @@ by side in real time; the full set of 24 takes about 8 minutes.
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import math
 import queue
@@ -96,10 +97,10 @@ def mission(instance, plan, limit_s=240.0):
             errors.append(math.dist((x, y, z), (tx, ty, tz)))
             gap = min(gap, *(math.hypot(tx - t.x, ty - t.y) - TOWER_RADIUS for t in site))
             if pilot.mode == "LANDED":
-                link.land()
-                end = time.monotonic() + 15
+                end = time.monotonic() + 20
                 while link.armed and time.monotonic() < end:
-                    time.sleep(0.1)
+                    link.land()
+                    time.sleep(1.0)
                 result["landed"] = not link.armed
                 break
         tx, ty, _ = link.truth[0]
@@ -115,6 +116,13 @@ def mission(instance, plan, limit_s=240.0):
         return result
     finally:
         link.close()
+
+
+def steady_plans(winds, repeats, first_seed):
+    """Gusty but squall-free missions: each wind, `repeats` times in each direction
+    the autopilot accepts (never towards the turbines)."""
+    return [dict(wind=w, towards=d, seed=first_seed + i) for i, (w, d, _) in enumerate(
+        itertools.product(winds, [d for d in DIRECTIONS if d != "turbines"], range(repeats)))]
 
 
 def plans():
@@ -137,7 +145,12 @@ def main():
     ap.add_argument("--slots", type=int, nargs="+", default=[1, 2, 3, 4, 5, 6, 8, 9],
                     help="PX4 slots; one mission runs in each at a time")
     ap.add_argument("--out", default="results/flight_reliability.json")
+    ap.add_argument("--winds", type=float, nargs="+",
+                    help="only these average winds, without squalls")
+    ap.add_argument("--repeats", type=int, default=1, help="with --winds")
+    ap.add_argument("--first-seed", type=int, default=100, help="with --winds")
     args = ap.parse_args()
+    todo = steady_plans(args.winds, args.repeats, args.first_seed) if args.winds else plans()
     free = queue.Queue()
     for slot in args.slots:
         free.put(slot)
@@ -152,7 +165,7 @@ def main():
             free.put(slot)
     results = []
     with ThreadPoolExecutor(len(args.slots)) as pool:
-        for r in pool.map(fly, plans()):
+        for r in pool.map(fly, todo):
             print(json.dumps(r), flush=True)
             results.append(r)
     Path(args.out).parent.mkdir(exist_ok=True)

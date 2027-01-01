@@ -32,8 +32,11 @@ DWELL_S, RELOOK_S = 2.5, 1.0
 CONFIRM_FRAMES = 3
 REACHED_M = 0.8                   # gusts make a tighter tolerance unreachable
 # Measured on PX4: this drone cannot fly faster than about 9.5 m/s through the air.
-MAX_WIND = 6.0                    # m/s, average at takeoff
+MAX_WIND = 5.0                    # m/s, average at takeoff
 WIND_GO_HOME, WIND_LAND = 7.5, 9.5
+# Once a squall overpowers the drone it goes where the wind goes, and no reaction is quick
+# enough 5 m from a tower. So only inspect when the wind does not blow towards the towers.
+MAX_WIND_TO_TOWERS, TO_TOWERS_GO_HOME = 1.5, 3.5
 MAX_AIRSPEED = 7.5                # the rest is margin for gusts
 WIND_SMOOTH_S = 1.5
 BLOWN_AWAY_M = 2.0                # this far outside the fence: land at once
@@ -261,10 +264,11 @@ class Pilot:
         self.engine, self.turbines, self.on_event = engine, turbines, on_event
         self.mode = "LANDED"         # LANDED | MANUAL | TAKEOFF | AUTO | HOME | LANDING
         self.wind = 0.0              # reported before takeoff
+        self.wind_to_towers = 0.0    # the part of it blowing towards the turbines (+x)
         self.wind_now = (0.0, 0.0)   # the drone's own estimate in flight (x, y)
         self.on_ground = False       # touchdown sensed by the flight controller
         self.watch_wind = True
-        self._wind_avg = 0.0
+        self._wind_avg = self._to_towers_avg = 0.0
         self.input = (0.0, 0.0, 0.0, 0.0)
         self.input_at = -1e9
         self.energy_wh = BATTERY_WH
@@ -309,6 +313,8 @@ class Pilot:
                 self.mode, self.auto = "MANUAL", None
         elif name == "takeoff" and self.mode == "LANDED":
             self.mode = "TAKEOFF"
+        elif name == "auto" and self.wind_to_towers > MAX_WIND_TO_TOWERS:
+            self.on_event("warning", "Not inspecting: the wind blows towards the turbines")
         elif name == "auto" and self.mode != "AUTO" and self.battery > self._critical():
             self.auto = Autopilot(self.engine, self.turbines, self.on_event)
             self.mode = "AUTO"
@@ -346,12 +352,17 @@ class Pilot:
 
         self._wind_avg += ((math.hypot(*self.wind_now) - self._wind_avg)
                            * min(1.0, dt / WIND_SMOOTH_S))
+        self._to_towers_avg += ((self.wind_now[0] - self._to_towers_avg)
+                                * min(1.0, dt / WIND_SMOOTH_S))
         if self.watch_wind and self.mode not in ("LANDED", "LANDING"):
             if self._wind_avg > WIND_LAND:
                 self.on_event("warning", "Wind is overpowering the drone: landing now")
                 self.mode, self.auto = "LANDING", None
             elif self._wind_avg > WIND_GO_HOME and self.mode in ("AUTO", "TAKEOFF"):
                 self.on_event("warning", "Wind is getting too strong: returning")
+                self.mode, self.auto = "HOME", None
+            elif self._to_towers_avg > TO_TOWERS_GO_HOME and self.mode == "AUTO":
+                self.on_event("warning", "Wind now blows towards the turbines: returning")
                 self.mode, self.auto = "HOME", None
 
         if self.mode not in ("LANDED", "HOME", "LANDING") and self.battery <= self._critical():
