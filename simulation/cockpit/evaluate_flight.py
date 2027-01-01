@@ -116,7 +116,7 @@ def mission(instance, plan):
             position_error_max_m=round(max(errors), 2),
             wind_estimate_error=round(sum(wind_errors) / max(1, len(wind_errors)), 2),
             ended=pilot.mode, armed=link.armed, offboard=link.offboard,
-            save_failures=Path(link.log.name).read_text(errors="replace").count("export"),
+            save_failures=Path(link.log.name).read_text(errors="replace").count("parameter export to"),
             slowest_loop_s=round(slowest, 2), warnings=[text for kind, text in events if kind == "warning"])
         return result
     finally:
