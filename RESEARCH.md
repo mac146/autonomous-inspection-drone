@@ -204,6 +204,29 @@ damaged square above an unmarked one 66% to 70% of the time, where guessing give
 unmarked. The good scores in simulated flights use photos from the training source, and do not
 show that it would work on a real turbine.
 
+**A detector for another turbine** (`perception/train_many_turbines.py`, on GitHub's computers). Three
+changes were tried: 3,695 more photos (WTBs2025), 430 frames of healthy full-size blades
+([Risø videos](https://data.mendeley.com/datasets/6nzbdvjn87), CC BY 4.0), and a stronger frozen network,
+DINOv2-small, in place of MobileNetV2. Averages of three runs on the same 48 Nordtank photos, which were
+never trained on, at alarm level 0.9. "Ranking" is how often a damaged square scores above an unmarked one:
+
+| network | trained on | found | alarms on unmarked squares | ranking | alarms on 120 healthy frames |
+|---|---|---|---|---|---|
+| MobileNetV2 | old photos | 20% | 21% | 68% | 2 to 10 |
+| MobileNetV2 | old and new | 17% | 11% | 79% | 7 to 11 |
+| MobileNetV2 | old, new, healthy | 15% | 12% | 78% | 1 to 4 |
+| DINOv2 | old photos | 55% | 16% | 83% | 11 to 15 |
+| DINOv2 | old and new | **76%** | 13% | **92%** | 7 to 12 |
+| DINOv2 | old, new, healthy | 68% | 11% | 90% | 0 |
+
+- **The network mattered most.** More photos helped both networks. Healthy frames removed the alarms on other
+  frames of the same turbine, but hardly changed those on Nordtank, and cost some finds.
+- **The saved one** (`perception/careful_detector.py`) finds 84 of 113 with an alarm on 278 of 1,998
+  unmarked squares (14%). The level 0.9 was picked after seeing these results, so expect somewhat worse
+  elsewhere. At 0.95, the level the training photos chose, it is 65 of 113 and 166 (8%).
+- On held-out WTBs2025 photos it finds only 22% of the defects by the overlap rule above.
+- It needs about a second per square, too slow for the drone, so it checks photos after landing.
+
 With the measured miss rate (27%), `budget_planner` still catches about 0.32 more of the
 high-priority defects than the rules at any false-alarm rate tried (5%, 20%, 40%):
 
@@ -395,3 +418,33 @@ Not seen: thin wires, things straight above or below, and anything moving was ne
 Method, numbers and limits are in [cpp/odometry/README.md](cpp/odometry/README.md). On 20 simulated walks the
 typical error at the end was 0.64% of the distance. The first three recordings of a real phone could not be used:
 it was turned too fast, and its two clocks were nine days apart. The clocks are handled now.
+
+## 12. Battery changes, notes, damage type and growth
+
+- **Battery change.** When the battery runs low with work left, the drone flies home, gets a fresh one and
+  continues where it stopped. The simulator makes the swap, 30 seconds on the pad.
+- **Notes before takeoff** (`--notes`). Plain keyword rules find the urgent ones and those turbines go first;
+  a hosted model can read them instead (`--note-reader jev`, paid).
+- **Type of damage** (`perception/train_damage_types.py`): five types, or none when it is unsure. On held-out
+  photos it named 90% and was right on 92% of those. In two flights it named 22 of 24, 20 of them correctly.
+- **Size and growth.** Size is estimated from the picture and the distance. Damage counts as grown only when it
+  measures at least 1.5 times as long as last time. The sizes have not been checked against the true ones yet.
+- **Faster looks.** A look took 324 ms on the laptop, most of it in one slow multiplication. Moving that
+  into the network brought it to 80 ms with ONNX Runtime, 122 ms without.
+
+Six flights on PX4 (`recorded_results/photo_flights_battery_change.json`), 14 damages each:
+
+| Code | Layout | Found | False reports | Obstacles that were not there | Battery changed |
+|---|---|---|---|---|---|
+| f0ab36d | 41 | 13 | 0 | 1 | no |
+| f0ab36d | 42 | 11 | 1 | 4 | yes |
+| 13102c1 | 42 | 13 | 0 | 2 | yes |
+| 13102c1 | 43 | 14 | 1 | 1 | yes |
+| a7ed0c8 | 42 | 12 | 1 | 0 | yes |
+| a7ed0c8 | 44 | 13 | 0 | 0 | yes |
+
+Layout 42 flew with a smaller battery (11 minutes instead of 18).
+
+The obstacles that were not there had three causes, each now covered by a test that failed before its repair:
+flying slowly for a photo was taken for being blocked; the ground was taken for an obstacle when the
+height was 1.5 m off; and Gazebo's LiDAR returns false points at the seam where its picture wraps around.

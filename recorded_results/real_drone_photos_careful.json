@@ -1,0 +1,62 @@
+{
+ "photos": 48,
+ "detector_input": 640,
+ "results": [
+  {
+   "square_px": 640,
+   "threshold": 0.5,
+   "marks": 113,
+   "found": 111,
+   "unmarked_squares": 1998,
+   "alarms_there": 917,
+   "by_kind": {
+    "edge crack": "13 of 13",
+    "edge erosion": "75 of 77",
+    "lightning receptor damage": "6 of 6",
+    "surface peeling": "17 of 17"
+   }
+  },
+  {
+   "square_px": 640,
+   "threshold": 0.7,
+   "marks": 113,
+   "found": 108,
+   "unmarked_squares": 1998,
+   "alarms_there": 567,
+   "by_kind": {
+    "edge crack": "12 of 13",
+    "edge erosion": "74 of 77",
+    "lightning receptor damage": "6 of 6",
+    "surface peeling": "16 of 17"
+   }
+  },
+  {
+   "square_px": 640,
+   "threshold": 0.9,
+   "marks": 113,
+   "found": 84,
+   "unmarked_squares": 1998,
+   "alarms_there": 278,
+   "by_kind": {
+    "edge crack": "9 of 13",
+    "edge erosion": "60 of 77",
+    "lightning receptor damage": "5 of 6",
+    "surface peeling": "10 of 17"
+   }
+  },
+  {
+   "square_px": 640,
+   "threshold": 0.95,
+   "marks": 113,
+   "found": 65,
+   "unmarked_squares": 1998,
+   "alarms_there": 166,
+   "by_kind": {
+    "edge crack": "7 of 13",
+    "edge erosion": "48 of 77",
+    "lightning receptor damage": "4 of 6",
+    "surface peeling": "6 of 17"
+   }
+  }
+ ]
+}

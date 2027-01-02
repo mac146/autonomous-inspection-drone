@@ -93,10 +93,11 @@ def make_handler(root, port):
         def do_POST(self):
             size = int(self.headers.get("Content-Length") or 0)
             # The custom header keeps other websites open on the phone from writing here.
-            if not self._ours() or self.headers.get("X-Phone") != "1" or size > MAX_BODY:
+            # Read before refusing: Windows can cut the connection, answer and all, if data is left.
+            body = self.rfile.read(size) if 0 <= size <= MAX_BODY else None
+            if body is None or not self._ours() or self.headers.get("X-Phone") != "1":
                 self.close_connection = True
                 return self._send(403)
-            body = self.rfile.read(size)
             try:
                 with guard:
                     if self.path == "/start":

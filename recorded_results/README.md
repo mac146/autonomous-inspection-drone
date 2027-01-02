@@ -1,6 +1,6 @@
 # Recorded results
 
-Raw output behind the numbers in RESEARCH.md and COMPARISON.md, recorded 31 Dec 2026 to 1 Jan 2027.
+Raw output behind the numbers in RESEARCH.md and COMPARISON.md, recorded 31 Dec 2026 to 2 Jan 2027.
 New runs write to `results/`, which git ignores; copy a file here when a document quotes it.
 
 | File | What it is |
@@ -20,6 +20,9 @@ New runs write to `results/`, which git ignores; copy a file here when a documen
 | `conveyor_memory.json` | Conveyor: remembering earlier visits, over five flights |
 | `zoom_photos.json` | Real-damage detector on zoom pictures of the `photos` site |
 | `real_drone_photos.json` | The damage detector on 48 photos a real drone took of another turbine |
+| `real_drone_photos_careful.json` | The careful photo checker on the same 48 photos |
+| `many_turbines_mobilenet.json`, `many_turbines_dinov2.json` | Training on more turbines and healthy blades, with the small and the stronger network |
+| `photo_flights_battery_change.json` | Six photo flights with battery changes; the last two are the newest code |
 | `photo_flights.json` | Scores of the five whole flights on the `photos` site |
 | `photo_flights_after_fixes.json` | Five more, after damage had to be found twice |
 | `photo_flight_with_obstacles.json` | The same kind of flight among cranes that are not on the map |

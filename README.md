@@ -19,7 +19,11 @@ damage is real: photos of cracked, burnt and peeling blades that the detector ne
    turbines still ahead. What it has no battery to examine is still reported, and marked so.
 5. **Steers around what is not on its map** (cranes, masts, trees), seen with an all-round LiDAR. What
    it cannot reach it skips, and says so.
-6. **Flies home and writes a report** with photos, positions and what it could not check.
+6. **Changes its battery and carries on** when one battery is not enough for the whole site.
+7. **Flies home and writes a report** with photos, positions and what it could not check. Each damage
+   gets a likely type and a rough size, and is compared with the last flight: new, seen before or grown.
+
+Before takeoff it can read maintenance notes (`--notes`) and go first to the turbines they call urgent.
 
 On a **conveyor belt** it reads the heat of every roller, goes back to the ones it is unsure of, closer or from
 the other side, and names those that are failing.
@@ -31,15 +35,18 @@ A separate safety layer checks every decision: distance to blades, wind, battery
 
 ## How well it works
 
-| Test, all in simulation | Result |
+| Test, in simulation unless it says otherwise | Result |
 |---|---|
-| Whole inspections on PX4 with photos of real damage, 7 flights | 93 of 98 damages found, 3 false reports (the version before: 23 of 28, 1 false) |
+| Whole inspections on PX4 with photos of real damage, 7 flights, before battery changes were added | 93 of 98 damages found, 3 false reports (the version before: 23 of 28, 1 false) |
+| The newest version, which changes its battery on the way, 2 flights | 25 of 28 found, 1 false report, battery changed in both (with four flights made while building it: 76 of 84, 3 false) |
+| Naming the type of damage in flight, 2 flights | named 22 of 24, 20 of them correctly |
 | The same among cranes that are not on the map, 1 flight, detector before | 10 of 14 found, 1 false report, never closer than 1.7 m to an obstacle |
 | Conveyor belt with a heat camera on PX4, 12 flights | all landed, 41 of 54 failing rollers found, among them all 36 that ran at least 14 degrees warmer than the belt, 4 false alarms (a single plain pass: 41 found, 40 false alarms) |
 | Obstacles that are not on the map, 100 random sites, idealised drone | 0 crashes, against 58 without avoidance |
 | The same on PX4 in gusty wind, 7 flights | all landed, no contact |
 | Position without GPS, 20 simulated walks of 20 m | 0.64% drift (13 cm), worst 1.3% |
 | Detector alone through the zoom camera, 4 layouts | 51 of 56 damages found, no false alarm on 205 healthy spots (the one before: 46 and 5) |
+| **Photos a real drone took** of a turbine it never saw, 48 photos, checked after landing | 84 of 113 marked damages found, alarm on 14% of unmarked squares |
 | Battery planning: 12 turbines, too little battery for all, PX4 | all 3 serious defects found in 5 of 5 flights |
 | Gusty wind, 5 m/s average, close to the blades, PX4 | 14 of 14 flights landed, no contact |
 | Choosing where to look, 200 random wind farms, idealised drone | 84% of serious defects, against 44% with fixed rules |
@@ -47,10 +54,13 @@ A separate safety layer checks every decision: distance to blades, wind, battery
 Two more flights froze on a known fault of the test setup and are not counted. Raw data:
 [recorded_results/](recorded_results/). Method and failures: [RESEARCH.md](RESEARCH.md).
 
-**What it cannot do yet:** it has never flown on real hardware, and the detector does not work yet on
-photos a real drone took of another turbine: 53 of 113 marked damages found, with an alarm on 950 of
-1,998 squares without marks ([RESEARCH.md](RESEARCH.md) section 6). In the film's flights it found 10 of 14 damages with one
-false report, and 2 of 3 failing rollers with none. The newest version still misses about one damage in
+**What it cannot do yet:** it has never flown on real hardware. The small detector it uses in flight does
+not work on photos of another real turbine: 53 of 113 marked damages found, with an alarm on 950 of
+1,998 squares without marks. The larger one that checks photos after landing does much better (84 and
+278), but still misses one in four, and that is one turbine, with the alarm level picked after seeing
+these results ([RESEARCH.md](RESEARCH.md) section 6). The estimated damage sizes have not been checked
+against the true ones. In the film's flights it found 10 of 14 damages with one
+false report, and 2 of 3 failing rollers with none. The newest versions still miss one damage in ten to
 twenty there. On a laptop too busy to judge the photos in time, one flight found only 6 of 14.
 The detector misses faint damage,
 and on photos of whole healthy blades from another source it raised false alarms on 34 to 44%. The back of a
@@ -202,18 +212,22 @@ On Windows, drag a folder of photos onto **`check_photos.bat`**. The report open
 saved next to the folder, as `<folder>_report`. Or, from the Ubuntu shell:
 
 ```bash
-bash simulation/setup/04_blade_detector_data.sh --network-only   # once, 14 MB
+bash simulation/setup/04_blade_detector_data.sh --careful        # once, 89 MB
 python3 perception/inspect_photos.py MY_PHOTOS --out report       # then open report/index.html
 ```
 
-About half a second per photo, no GPU. On
-photos like the ones it learned from it found about three of four defects. On photos from another
-turbine and drone it was far too unreliable to use, so **"nothing found" does not mean a
-blade is healthy**. Results and limits are in [RESEARCH.md](RESEARCH.md) section 6.
+It looks at every square of 640 pixels, about a second each, so a large photo can take a minute. No GPU.
+On 48 photos of a turbine it had never seen it found 84 of 113 marked damages, with an alarm on 14% of the
+squares without marks. So have a person look at what it reports, and remember that **"nothing found" does not
+mean a blade is healthy**. Results and limits are in [RESEARCH.md](RESEARCH.md) section 6.
 
-Trained on "Multiclass Dataset for Intelligent Detection of Wind Turbine Blade Defects Using
+`--quick` uses the drone's own small detector instead (set up with `--network-only`, 14 MB): about half a
+second per photo, but unreliable on turbines it has not seen.
+
+Trained on two photo sets: "Multiclass Dataset for Intelligent Detection of Wind Turbine Blade Defects Using
 Drone Imagery" ([doi 10.6084/m9.figshare.30210175](https://doi.org/10.6084/m9.figshare.30210175),
-CC BY 4.0).
+CC BY 4.0) and WTBs2025 ([doi 10.6084/m9.figshare.28876406](https://doi.org/10.6084/m9.figshare.28876406), CC0).
+It looks through Meta's DINOv2-small (Apache 2.0).
 
 ## Layout
 
