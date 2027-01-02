@@ -268,6 +268,29 @@ thermal camera. 60 random 1.5 km conveyors, 8 m camera distance:
 - **Memory helps:** remembering each roller's temperature between flights raised faults found from
   73% to 82% by the fifth flight, with slightly fewer false alarms.
 
+**Whole flights on PX4**, 90 m belt, 60 rollers, 3 m/s wind with gusts, map up to 0.5 m wrong
+(`conveyor/fly.py --scored`). All landed. "Before" is `conveyor_flights_before_fixes.json`.
+
+| Flights | Failing | Found | False alarms | One plain pass | Two plain passes |
+|---|---|---|---|---|---|
+| Conveyors 1 to 6, before | 28 | 17 | 3 | 22, with 17 false | 17, with 2 false |
+| Conveyors 1 to 6, now | 28 | 21 | 1 | 22, with 16 false | 21, with 0 false |
+| Conveyors 21 to 26, first flown after the repairs | 26 | 20 | 3 | 19, with 24 false | 19, with 0 false |
+
+All 36 rollers at least 14 degrees warmer than the belt were found; the warmest one missed was at 13.3.
+On these short belts, returning to doubtful rollers does no better than warning only when a roller is hot
+from both sides: 41 found with 4 false alarms, against 40 with none.
+
+What the first flights hid, and the later ones showed:
+
+- **The heading, not the position, was wrong.** Position along the belt is right to 0.2 m, but the heading
+  is up to 11 degrees off at first and keeps wandering. Seen from 8 m, that moves the rollers one way on
+  the first pass and the other way on the second, so the drone was one roller off on the way back. It now
+  estimates its heading error, and compares both passes' temperatures to check the count (`conveyor/count.py`).
+- **The height estimate drifts by up to a metre**, which put the rollers outside the part of the picture it
+  read. Our simulator hid this, because it measured the true height from PX4's own moving zero. Now the
+  drone finds the belt in the picture and corrects its height by it.
+
 All faults and temperatures are simulated from assumptions listed in `conveyor/site.py`.
 
 ## 9. After the demo film: fewer false reports, and no more freezes

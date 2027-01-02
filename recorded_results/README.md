@@ -13,7 +13,8 @@ New runs write to `results/`, which git ignores; copy a file here when a documen
 | `flight_comparison.json` | The same with Jev, on 10 random layouts |
 | `farm_comparison.json` | Cockpit autopilot over 200 random 12-turbine farms, ideal drone, no wind |
 | `conveyor_8m.json`, `conveyor_6m.json` | Conveyor inspection methods with the measured thermal camera |
-| `conveyor_flights.json` | Six whole conveyor flights on PX4 |
+| `conveyor_flights.json` | Twelve whole conveyor flights on PX4 |
+| `conveyor_flights_before_fixes.json` | The first six, before the drone kept count of the rollers and saw the belt's height |
 | `conveyor_memory.json` | Conveyor: remembering earlier visits, over five flights |
 | `zoom_photos.json` | Real-damage detector on zoom pictures of the `photos` site |
 | `photo_flights.json` | Scores of the five whole flights on the `photos` site |

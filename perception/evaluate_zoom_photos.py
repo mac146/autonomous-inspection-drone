@@ -20,50 +20,71 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from gz.msgs10.boolean_pb2 import Boolean
-from gz.msgs10.image_pb2 import Image
-from gz.msgs10.pose_v_pb2 import Pose_V
-
 from perception.blade_detector import BladeDetector
 from perception.zoom_photo import judge
+from simulation.cockpit import scenery
 from simulation.cockpit.layout import HUB_Z, ROTOR_X, photo_site
 from simulation.cockpit.scenery import ZOOM_HFOV, chord, expose
-from simulation.cockpit.world import build_world
 
 FRONT_M, BACK_M = 3.9, 6.4       # camera to blade while scanning
 
 
-def evaluate(seed, detector):
-    os.environ["GZ_PARTITION"] = f"zoomtest{os.getpid()}_{seed}"
-    from gz.transport13 import Node
-    from simulation.cockpit.server import start_gazebo, stop_gazebo, to_rgb
-    site, rng = photo_site(seed or None), random.Random(1)
-    gazebo, node, got = start_gazebo(build_world(site.turbines, False, 1, True, True),
-                                     "zoomtest"), Node(), {"n": 0}
+class Camera:
+    """The zoom camera in a Gazebo world, put where it is asked to be."""
 
-    def on_image(m):
-        got["image"], got["n"] = to_rgb(m), got["n"] + 1
-    node.subscribe(Image, "/cockpit/zoom", on_image)
+    def __init__(self, turbines, name):
+        os.environ["GZ_PARTITION"] = f"{name}_{os.getpid()}"
+        from gz.msgs10.clock_pb2 import Clock
+        from gz.msgs10.image_pb2 import Image
+        from gz.transport13 import Node
+        from simulation.cockpit.server import start_gazebo
+        from simulation.cockpit.world import build_world
+        scenery.ZOOM_RATE = 10           # pictures per second; in flight fewer are enough
+        self.gazebo = start_gazebo(build_world(turbines, False, 1, True, True), name)
+        self.image, self.count, self.clock, self.node = None, 0, 0.0, Node()
+        self.node.subscribe(Clock, "/world/cockpit/clock", self._on_clock)
+        self.node.subscribe(Image, "/cockpit/zoom", self._on_image)
+        self._wait(1, 90)
 
-    def photo(x, y, z, yaw):
+    def _on_image(self, m):
+        self.image, self.count = m, self.count + 1
+
+    def _on_clock(self, m):
+        self.clock = m.sim.sec + m.sim.nsec * 1e-9
+
+    def _wait(self, count, seconds=20):
+        end = time.monotonic() + seconds
+        while self.count < count:
+            if time.monotonic() > end or self.gazebo.poll() is not None:
+                raise RuntimeError("no pictures from Gazebo, see ~/sim/zoom*.log")
+            time.sleep(0.005)
+
+    def photo(self, x, y, z, yaw):
+        from gz.msgs10.boolean_pb2 import Boolean
+        from gz.msgs10.pose_v_pb2 import Pose_V
+        from simulation.cockpit.server import to_rgb
         poses = Pose_V()
         p = poses.pose.add()
         p.name, p.position.x, p.position.y, p.position.z = "zoom", x, y, z
         p.orientation.w, p.orientation.z = math.cos(yaw / 2), math.sin(yaw / 2)
-        node.request("/world/cockpit/set_pose_vector", poses, Pose_V, Boolean, 500)
-        seen, end = got["n"], time.monotonic() + 10
-        while got["n"] < seen + 2:
+        self.node.request("/world/cockpit/set_pose_vector", poses, Pose_V, Boolean, 500)
+        # Pictures taken before the move still arrive after it: go by when they were taken.
+        moved, end = self.clock + 0.05, time.monotonic() + 20
+        while self.image.header.stamp.sec + self.image.header.stamp.nsec * 1e-9 <= moved:
+            self._wait(self.count + 1)
             if time.monotonic() > end:
-                raise RuntimeError("no pictures from Gazebo")
-            time.sleep(0.02)
-        return got["image"]
-    rows = []
+                raise RuntimeError("the zoom camera stopped")
+        return to_rgb(self.image)
+
+    def close(self):
+        from simulation.cockpit.server import stop_gazebo
+        stop_gazebo(self.gazebo)
+
+
+def evaluate(seed, detector):
+    site, rng = photo_site(seed or None), random.Random(1)
+    camera, rows = Camera(site.turbines, f"zoomtest{seed}"), []
     try:
-        end = time.monotonic() + 60
-        while not got["n"]:
-            if time.monotonic() > end or gazebo.poll() is not None:
-                raise RuntimeError("Gazebo did not start, see ~/sim/zoomtest.log")
-            time.sleep(0.2)
         for t in site.turbines:
             spots = [(m.photo, m.blade, m.along, m.side) for m in t.marks]
             used = {(blade, side) for _, blade, _, side in spots}
@@ -75,7 +96,7 @@ def evaluate(seed, detector):
             for name, blade, along, side in spots:
                 a = math.radians(t.rotor_deg + 120 * blade)
                 distance, sign = (FRONT_M, -1) if side == "front" else (BACK_M, 1)
-                image = photo(t.x + ROTOR_X + sign * distance,
+                image = camera.photo(t.x + ROTOR_X + sign * distance,
                               t.y - math.sin(a) * along + rng.uniform(-0.2, 0.2),
                               HUB_Z + math.cos(a) * along + rng.uniform(-0.2, 0.2),
                               0.0 if side == "front" else math.pi)
@@ -84,7 +105,7 @@ def evaluate(seed, detector):
                 rows.append({"seed": seed, "turbine": t.id, "photo": name, "side": side,
                              "alarm": bool(found)})
     finally:
-        stop_gazebo(gazebo)
+        camera.close()
     return rows
 
 
@@ -93,7 +114,7 @@ def main():
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 7])
     ap.add_argument("--out", type=Path, default=Path("results/zoom_photos.json"))
     args = ap.parse_args()
-    detector, rows = BladeDetector(), []
+    detector, rows = BladeDetector(zoom=True), []
     for seed in args.seeds:
         rows += evaluate(seed, detector)
     out = {}

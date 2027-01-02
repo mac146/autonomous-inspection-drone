@@ -35,7 +35,7 @@ A separate safety layer checks every decision: distance to blades, wind, battery
 |---|---|
 | Whole inspections on PX4 with photos of real damage, 5 flights | 51 of 70 damages found, 1 false report |
 | The same among cranes that are not on the map, 1 flight | 10 of 14 found, 1 false report, never closer than 1.7 m to an obstacle |
-| Conveyor belt with a heat camera on PX4, 6 flights | all landed, 17 of 28 failing rollers found, 3 false alarms (a single plain pass: 22 found, 17 false alarms) |
+| Conveyor belt with a heat camera on PX4, 12 flights | all landed, 41 of 54 failing rollers found, among them all 36 that ran at least 14 degrees warmer than the belt, 4 false alarms (a single plain pass: 41 found, 40 false alarms) |
 | Obstacles that are not on the map, 100 random sites, idealised drone | 0 crashes, against 58 without avoidance |
 | The same on PX4 in gusty wind, 7 flights | all landed, no contact |
 | Position without GPS, 20 simulated walks of 20 m | 0.64% drift (13 cm), worst 1.3% |

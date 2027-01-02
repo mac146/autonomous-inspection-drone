@@ -1,0 +1,121 @@
+{
+ "chosen_on": "validation photos only",
+ "threshold": 0.95,
+ "zoom_threshold": 0.7,
+ "before": {
+  "0.5": {
+   "ordinary_f1": 0.568,
+   "damage_found": 0.992,
+   "damage_pictures": 249,
+   "false_alarms": 32,
+   "healthy_pictures": 88
+  },
+  "0.6": {
+   "ordinary_f1": 0.653,
+   "damage_found": 0.976,
+   "damage_pictures": 249,
+   "false_alarms": 25,
+   "healthy_pictures": 88
+  },
+  "0.7": {
+   "ordinary_f1": 0.702,
+   "damage_found": 0.976,
+   "damage_pictures": 249,
+   "false_alarms": 18,
+   "healthy_pictures": 88
+  },
+  "0.75": {
+   "ordinary_f1": 0.735,
+   "damage_found": 0.976,
+   "damage_pictures": 249,
+   "false_alarms": 15,
+   "healthy_pictures": 88
+  },
+  "0.8": {
+   "ordinary_f1": 0.768,
+   "damage_found": 0.968,
+   "damage_pictures": 249,
+   "false_alarms": 11,
+   "healthy_pictures": 88
+  },
+  "0.85": {
+   "ordinary_f1": 0.78,
+   "damage_found": 0.944,
+   "damage_pictures": 249,
+   "false_alarms": 10,
+   "healthy_pictures": 88
+  },
+  "0.9": {
+   "ordinary_f1": 0.808,
+   "damage_found": 0.928,
+   "damage_pictures": 249,
+   "false_alarms": 8,
+   "healthy_pictures": 88
+  },
+  "0.95": {
+   "ordinary_f1": 0.809,
+   "damage_found": 0.855,
+   "damage_pictures": 249,
+   "false_alarms": 3,
+   "healthy_pictures": 88
+  }
+ },
+ "after": {
+  "0.5": {
+   "ordinary_f1": 0.594,
+   "damage_found": 1.0,
+   "damage_pictures": 249,
+   "false_alarms": 5,
+   "healthy_pictures": 88
+  },
+  "0.6": {
+   "ordinary_f1": 0.626,
+   "damage_found": 0.988,
+   "damage_pictures": 249,
+   "false_alarms": 3,
+   "healthy_pictures": 88
+  },
+  "0.7": {
+   "ordinary_f1": 0.701,
+   "damage_found": 0.976,
+   "damage_pictures": 249,
+   "false_alarms": 1,
+   "healthy_pictures": 88
+  },
+  "0.75": {
+   "ordinary_f1": 0.733,
+   "damage_found": 0.964,
+   "damage_pictures": 249,
+   "false_alarms": 1,
+   "healthy_pictures": 88
+  },
+  "0.8": {
+   "ordinary_f1": 0.761,
+   "damage_found": 0.956,
+   "damage_pictures": 249,
+   "false_alarms": 1,
+   "healthy_pictures": 88
+  },
+  "0.85": {
+   "ordinary_f1": 0.776,
+   "damage_found": 0.924,
+   "damage_pictures": 249,
+   "false_alarms": 1,
+   "healthy_pictures": 88
+  },
+  "0.9": {
+   "ordinary_f1": 0.807,
+   "damage_found": 0.896,
+   "damage_pictures": 249,
+   "false_alarms": 0,
+   "healthy_pictures": 88
+  },
+  "0.95": {
+   "ordinary_f1": 0.825,
+   "damage_found": 0.876,
+   "damage_pictures": 249,
+   "false_alarms": 0,
+   "healthy_pictures": 88
+  }
+ }
+}

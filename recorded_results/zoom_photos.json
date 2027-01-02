@@ -1,16 +1,20 @@
 {
  "summary": {
   "front": {
-   "damage": 22,
-   "found": 19,
-   "healthy": 30,
-   "false_alarms": 2
+   "damage": 32,
+   "found": 32,
+   "found_by_the_detector_before": 29,
+   "healthy": 102,
+   "false_alarms": 0,
+   "false_alarms_before": 4
   },
   "back": {
-   "damage": 20,
-   "found": 17,
-   "healthy": 27,
-   "false_alarms": 2
+   "damage": 24,
+   "found": 19,
+   "found_by_the_detector_before": 17,
+   "healthy": 103,
+   "false_alarms": 0,
+   "false_alarms_before": 1
   }
  },
  "views": [
@@ -19,693 +23,2088 @@
    "turbine": "T1",
    "photo": "damage_149",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 0,
    "turbine": "T1",
    "photo": "damage_681",
    "side": "back",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 0,
    "turbine": "T1",
    "photo": "healthy_138",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T1",
    "photo": "healthy_689",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T1",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T1",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T2",
    "photo": "damage_462",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T2",
    "photo": "healthy_723",
    "side": "front",
-   "alarm": true
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T2",
    "photo": "healthy_268",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T2",
    "photo": "plain",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T2",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T3",
    "photo": "damage_556",
    "side": "back",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 0,
    "turbine": "T3",
    "photo": "damage_698",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 0,
    "turbine": "T3",
    "photo": "healthy_725",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T3",
    "photo": "healthy_149",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T3",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T3",
    "photo": "plain",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T4",
    "photo": "damage_222",
    "side": "front",
-   "alarm": false
+   "alarm": true,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T4",
    "photo": "damage_109",
    "side": "back",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 0,
    "turbine": "T4",
    "photo": "damage_492",
    "side": "back",
-   "alarm": false
+   "alarm": true,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T4",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T4",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": true
+  },
+  {
+   "seed": 0,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T5",
    "photo": "damage_565",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 0,
    "turbine": "T5",
    "photo": "damage_463",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 0,
    "turbine": "T5",
    "photo": "damage_612",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T5",
    "photo": "damage_158",
    "side": "back",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 0,
    "turbine": "T5",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T5",
    "photo": "plain",
    "side": "back",
-   "alarm": true
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T6",
    "photo": "damage_49",
    "side": "back",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 0,
    "turbine": "T6",
    "photo": "damage_268",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 0,
    "turbine": "T6",
    "photo": "healthy_827",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T6",
    "photo": "healthy_247",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T6",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 0,
    "turbine": "T6",
    "photo": "plain",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 0,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T1",
    "photo": "damage_437",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 7,
    "turbine": "T1",
    "photo": "damage_492",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T1",
    "photo": "damage_268",
    "side": "back",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 7,
    "turbine": "T1",
    "photo": "plain",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T1",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T2",
    "photo": "damage_689",
    "side": "back",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 7,
    "turbine": "T2",
    "photo": "damage_158",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 7,
    "turbine": "T2",
    "photo": "healthy_723",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T2",
    "photo": "healthy_149",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T2",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T2",
    "photo": "plain",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T3",
    "photo": "damage_688",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 7,
    "turbine": "T3",
    "photo": "damage_693",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 7,
    "turbine": "T3",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T3",
    "photo": "plain",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T4",
    "photo": "damage_698",
    "side": "back",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 7,
    "turbine": "T4",
    "photo": "damage_641",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 7,
    "turbine": "T4",
    "photo": "healthy_49",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T4",
    "photo": "healthy_268",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T4",
    "photo": "plain",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T4",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T5",
    "photo": "damage_463",
    "side": "back",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 7,
    "turbine": "T5",
    "photo": "healthy_689",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T5",
    "photo": "healthy_247",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T5",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T5",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T6",
    "photo": "damage_827",
    "side": "back",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 7,
    "turbine": "T6",
    "photo": "damage_565",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 7,
    "turbine": "T6",
    "photo": "damage_556",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 7,
    "turbine": "T6",
    "photo": "damage_109",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
    "seed": 7,
    "turbine": "T6",
    "photo": "healthy_827",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
    "seed": 7,
    "turbine": "T6",
    "photo": "healthy_109",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
-   "seed": 11,
+   "seed": 7,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": true
+  },
+  {
+   "seed": 7,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 7,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
    "turbine": "T1",
-   "photo": "healthy_138",
-   "side": "front",
-   "alarm": false
-  },
-  {
-   "seed": 11,
-   "turbine": "T1",
-   "photo": "healthy_109",
-   "side": "front",
-   "alarm": false
-  },
-  {
-   "seed": 11,
-   "turbine": "T1",
-   "photo": "plain",
-   "side": "front",
-   "alarm": false
-  },
-  {
-   "seed": 11,
-   "turbine": "T1",
-   "photo": "plain",
-   "side": "back",
-   "alarm": false
-  },
-  {
-   "seed": 11,
-   "turbine": "T2",
-   "photo": "damage_827",
-   "side": "back",
-   "alarm": true
-  },
-  {
-   "seed": 11,
-   "turbine": "T2",
-   "photo": "damage_463",
-   "side": "back",
-   "alarm": true
-  },
-  {
-   "seed": 11,
-   "turbine": "T2",
-   "photo": "damage_556",
-   "side": "front",
-   "alarm": true
-  },
-  {
-   "seed": 11,
-   "turbine": "T2",
-   "photo": "healthy_725",
-   "side": "back",
-   "alarm": false
-  },
-  {
-   "seed": 11,
-   "turbine": "T2",
-   "photo": "plain",
-   "side": "front",
-   "alarm": true
-  },
-  {
-   "seed": 11,
-   "turbine": "T2",
-   "photo": "plain",
-   "side": "front",
-   "alarm": false
-  },
-  {
-   "seed": 11,
-   "turbine": "T3",
-   "photo": "damage_462",
-   "side": "front",
-   "alarm": true
-  },
-  {
-   "seed": 11,
-   "turbine": "T3",
-   "photo": "damage_49",
-   "side": "front",
-   "alarm": false
-  },
-  {
-   "seed": 11,
-   "turbine": "T3",
-   "photo": "damage_693",
-   "side": "back",
-   "alarm": true
-  },
-  {
-   "seed": 11,
-   "turbine": "T3",
-   "photo": "healthy_268",
-   "side": "back",
-   "alarm": false
-  },
-  {
-   "seed": 11,
-   "turbine": "T3",
-   "photo": "plain",
-   "side": "back",
-   "alarm": false
-  },
-  {
-   "seed": 11,
-   "turbine": "T3",
-   "photo": "plain",
-   "side": "front",
-   "alarm": false
-  },
-  {
-   "seed": 11,
-   "turbine": "T4",
    "photo": "damage_688",
    "side": "back",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
-   "seed": 11,
+   "seed": 31,
+   "turbine": "T1",
+   "photo": "damage_693",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 31,
+   "turbine": "T1",
+   "photo": "healthy_268",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T1",
+   "photo": "healthy_725",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T1",
+   "photo": "healthy_723",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T1",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T2",
+   "photo": "damage_437",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 31,
+   "turbine": "T2",
+   "photo": "damage_698",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T2",
+   "photo": "healthy_247",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T2",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T2",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T3",
+   "photo": "damage_463",
+   "side": "back",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 31,
+   "turbine": "T3",
+   "photo": "damage_626",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 31,
+   "turbine": "T3",
+   "photo": "damage_492",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T3",
+   "photo": "healthy_149",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T3",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T3",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": true
+  },
+  {
+   "seed": 31,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
    "turbine": "T4",
    "photo": "damage_725",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 31,
+   "turbine": "T4",
+   "photo": "damage_268",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 31,
+   "turbine": "T4",
+   "photo": "healthy_109",
    "side": "back",
-   "alarm": true
+   "alarm": false,
+   "alarm_before": false
   },
   {
-   "seed": 11,
-   "turbine": "T4",
-   "photo": "healthy_49",
-   "side": "front",
-   "alarm": false
-  },
-  {
-   "seed": 11,
-   "turbine": "T4",
-   "photo": "healthy_827",
-   "side": "front",
-   "alarm": false
-  },
-  {
-   "seed": 11,
+   "seed": 31,
    "turbine": "T4",
    "photo": "plain",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
-   "seed": 11,
+   "seed": 31,
    "turbine": "T4",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
-   "seed": 11,
+   "seed": 31,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
    "turbine": "T5",
-   "photo": "damage_565",
-   "side": "front",
-   "alarm": true
+   "photo": "damage_49",
+   "side": "back",
+   "alarm": true,
+   "alarm_before": true
   },
   {
-   "seed": 11,
+   "seed": 31,
+   "turbine": "T5",
+   "photo": "damage_641",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 31,
    "turbine": "T5",
    "photo": "damage_109",
    "side": "front",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
-   "seed": 11,
+   "seed": 31,
    "turbine": "T5",
-   "photo": "damage_492",
-   "side": "front",
-   "alarm": false
-  },
-  {
-   "seed": 11,
-   "turbine": "T5",
-   "photo": "damage_612",
+   "photo": "damage_556",
    "side": "back",
-   "alarm": true
+   "alarm": true,
+   "alarm_before": true
   },
   {
-   "seed": 11,
+   "seed": 31,
    "turbine": "T5",
-   "photo": "healthy_723",
+   "photo": "healthy_49",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
-   "seed": 11,
+   "seed": 31,
    "turbine": "T5",
    "photo": "plain",
-   "side": "back",
-   "alarm": true
-  },
-  {
-   "seed": 11,
-   "turbine": "T6",
-   "photo": "damage_681",
-   "side": "back",
-   "alarm": true
-  },
-  {
-   "seed": 11,
-   "turbine": "T6",
-   "photo": "damage_158",
    "side": "front",
-   "alarm": true
+   "alarm": false,
+   "alarm_before": false
   },
   {
-   "seed": 11,
+   "seed": 31,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
    "turbine": "T6",
+   "photo": "damage_222",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 31,
+   "turbine": "T6",
+   "photo": "healthy_138",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T6",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T6",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 31,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T1",
+   "photo": "damage_641",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 32,
+   "turbine": "T1",
+   "photo": "damage_463",
+   "side": "back",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 32,
+   "turbine": "T1",
+   "photo": "healthy_268",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T1",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T1",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T1",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T2",
+   "photo": "damage_492",
+   "side": "back",
+   "alarm": true,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T2",
+   "photo": "damage_689",
+   "side": "back",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 32,
+   "turbine": "T2",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T2",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T2",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T3",
+   "photo": "damage_437",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 32,
+   "turbine": "T3",
+   "photo": "damage_698",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 32,
+   "turbine": "T3",
+   "photo": "damage_693",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 32,
+   "turbine": "T3",
+   "photo": "damage_462",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T3",
+   "photo": "healthy_827",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T3",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T3",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T4",
+   "photo": "damage_688",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 32,
+   "turbine": "T4",
+   "photo": "healthy_138",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T4",
+   "photo": "healthy_725",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T4",
+   "photo": "healthy_247",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T4",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T4",
+   "photo": "plain",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T4",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T5",
+   "photo": "damage_565",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 32,
+   "turbine": "T5",
+   "photo": "healthy_109",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T5",
    "photo": "healthy_149",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
-   "seed": 11,
-   "turbine": "T6",
+   "seed": 32,
+   "turbine": "T5",
    "photo": "plain",
    "side": "front",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
   },
   {
-   "seed": 11,
+   "seed": 32,
+   "turbine": "T5",
+   "photo": "plain",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": true
+  },
+  {
+   "seed": 32,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T5",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T6",
+   "photo": "damage_725",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 32,
+   "turbine": "T6",
+   "photo": "damage_109",
+   "side": "back",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 32,
+   "turbine": "T6",
+   "photo": "damage_158",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T6",
+   "photo": "damage_827",
+   "side": "front",
+   "alarm": true,
+   "alarm_before": true
+  },
+  {
+   "seed": 32,
+   "turbine": "T6",
+   "photo": "healthy_689",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
    "turbine": "T6",
    "photo": "plain",
    "side": "back",
-   "alarm": false
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "front",
+   "alarm": false,
+   "alarm_before": false
+  },
+  {
+   "seed": 32,
+   "turbine": "T6",
+   "photo": "tip",
+   "side": "back",
+   "alarm": false,
+   "alarm_before": false
   }
  ]
 }

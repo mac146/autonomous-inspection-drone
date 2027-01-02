@@ -41,8 +41,10 @@ DRONE_RADIUS_M = 0.5
 # The real site. Twice as many faults as the drone assumes, to have enough of them to count.
 SITES = {"usual": World(fault_rate=0.08),
          "warm": World(fault_rate=0.08, healthy_mean=7.0, healthy_sd=3.0)}
-# Chosen before flying, and seed 2 as the one to film; 901 to 909 were used for development.
-SCORED = [(1, "usual"), (2, "warm"), (3, "usual"), (4, "warm"), (5, "usual"), (6, "warm")]
+# 1 to 6 showed the faults that were then repaired; 21 to 26 were first flown after that. Seed 2 is
+# the one filmed. 901 to 909 and 11 to 16 were used for development.
+SCORED = [(1, "usual"), (2, "warm"), (3, "usual"), (4, "warm"), (5, "usual"), (6, "warm"),
+          (21, "usual"), (22, "warm"), (23, "usual"), (24, "warm"), (25, "usual"), (26, "warm")]
 SIMPLE_HOT = {"one_pass": 4.5, "two_passes": 4.0}        # from tune_simple()
 
 

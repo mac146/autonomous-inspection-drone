@@ -66,13 +66,15 @@ def cells_to_boxes(scores, threshold, width, height, min_cells=2):
 
 
 class BladeDetector:
-    def __init__(self, backbone=BACKBONE, head=HEAD):
+    def __init__(self, backbone=BACKBONE, head=HEAD, zoom=False):
+        """zoom: for the drone's zoom camera, whose sightings are confirmed by more pictures."""
         self.backbone = Backbone(backbone)
         self.head = dict(np.load(head))
+        self.threshold = float(self.head["zoom_threshold" if zoom else "threshold"])
 
     def __call__(self, rgb: np.ndarray, hfov: float = 1.2) -> list:
         h, w = rgb.shape[:2]
         boxes = cells_to_boxes(score_cells(
             (self.backbone(rgb) - self.head["center"]) @ self.head["axes"], self.head),
-                               float(self.head["threshold"]), w, h)
+                               self.threshold, w, h)
         return [Detection(b[:4], round(b[4], 2), (w, h), hfov) for b in boxes]
