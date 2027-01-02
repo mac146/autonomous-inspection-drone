@@ -19,6 +19,7 @@ from simulation.cockpit.control import MAX_SPEED
 from simulation.cockpit.layout import PAD
 
 BACKGROUND = 296.0
+ROWS, COLUMNS = np.mgrid[:HEIGHT, :WIDTH]
 
 
 def picture(pilot, conveyor, true_pos, heading=0.0):
@@ -29,7 +30,7 @@ def picture(pilot, conveyor, true_pos, heading=0.0):
     distance = math.hypot(s * (cy - BELT_Y) - BEARING_Y, cz - BEARING_Z)
     cx -= thermal.along(pilot.side) * distance * heading
     image = np.full((HEIGHT, WIDTH), BACKGROUND)
-    rows, columns = np.mgrid[:HEIGHT, :WIDTH]
+    rows, columns = ROWS, COLUMNS
     along_belt = cx + thermal.along(pilot.side) * (columns - WIDTH / 2) * distance / thermal.FOCAL
     belt = (along_belt > START_X - BELT_BEFORE) & (np.abs(rows - HEIGHT / 2 + 0.2 / distance * thermal.FOCAL)
                                                    < 0.15 / distance * thermal.FOCAL)
@@ -37,8 +38,11 @@ def picture(pilot, conveyor, true_pos, heading=0.0):
     for i in range(len(conveyor)):
         column = WIDTH / 2 + thermal.along(pilot.side) * (roller_x(i) - cx) / distance * thermal.FOCAL
         if -50 < column < WIDTH + 50:
-            disc = np.hypot(rows - HEIGHT / 2, columns - column) < 0.09 / distance * thermal.FOCAL
-            image[disc] = BACKGROUND + 2 + conveyor.heat[i] + conveyor.glare[i, pilot.side]
+            radius = 0.09 / distance * thermal.FOCAL
+            near = (slice(max(0, int(HEIGHT / 2 - radius)), int(HEIGHT / 2 + radius) + 2),
+                    slice(max(0, int(column - radius)), max(0, int(column + radius) + 2)))
+            disc = np.hypot(rows[near] - HEIGHT / 2, columns[near] - column) < radius
+            image[near][disc] = BACKGROUND + 2 + conveyor.heat[i] + conveyor.glare[i, pilot.side]
     return image
 
 
@@ -59,7 +63,8 @@ def fly(seed=5, map_error=(0.4, -0.3), site=World(fault_rate=0.1), late=0.0, sec
         path.append(tuple(pos))
         if len(path) % 4 == 0:                   # the picture shows where it was `late` ago
             shown = path[max(0, len(path) - 1 - round(late / 0.05))]
-            pilot.picture(picture(pilot, conveyor, shown, heading)
+            pilot.picture(picture(
+                pilot, conveyor, shown, heading(t) if callable(heading) else heading)
                           + image_rng.normal(0, 0.05, (HEIGHT, WIDTH)), t)
         vel = [v + (c - v) * 0.15 for v, c in zip(vel, command)]
         pos = [p + (v + rng.gauss(0, 0.3)) * 0.05 for p, v in zip(pos, vel)]
@@ -130,6 +135,24 @@ def test_a_wrong_heading_does_not_make_the_way_back_one_roller_off(seed, heading
         errors = [value - conveyor.heat[i] - conveyor.glare[i, side]
                   for (i, s), value in pilot.readings.items() if s == side]
         assert len(errors) == ROLLERS and np.std(errors) < 1.0
+    for k in pilot.looks:
+        true = conveyor.heat[k["roller"]] + conveyor.glare[k["roller"], k["side"]]
+        assert k["reading"] == pytest.approx(true, abs=3.0)
+
+
+def measured_heading(t):
+    """Of a real PX4 flight: 11 degrees off until it moves, then wandering."""
+    return math.radians(np.interp(t, [9, 15, 29, 33, 60, 66, 78, 84, 96, 111, 120, 129, 144, 156],
+                                  [5.6, 11.4, 11, 3.2, 2.5, -0.6, 0.5, 1.6, -0.9, -2, -2.4, -1.4, -1.7, 0.4]))
+
+
+@pytest.mark.parametrize("seed", [5, 11, 12])
+def test_keeps_count_and_looks_at_the_right_roller_with_a_wandering_heading(seed):
+    pilot, conveyor, *_, events = fly(seed=seed, heading=measured_heading, late=0.12)
+    errors = [value - conveyor.heat[i] - conveyor.glare[i, side]
+              for (i, side), value in pilot.readings.items()]
+    assert len(errors) == 2 * ROLLERS and np.std(errors) < 1.0
+    assert sum("Counting again" in e for e in events) <= 1
     for k in pilot.looks:
         true = conveyor.heat[k["roller"]] + conveyor.glare[k["roller"], k["side"]]
         assert k["reading"] == pytest.approx(true, abs=3.0)

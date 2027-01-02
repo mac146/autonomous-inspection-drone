@@ -262,7 +262,7 @@ class Flight:
         start = last = time.monotonic()
         closest, errors, loads = math.inf, [], []
         gusts, next_gust, warnings = [0.0, 0.0], 0.0, set()
-        solid, land_at = boxes(), 0.0
+        solid, land_at, trace, next_trace = boxes(), 0.0, [], 0.0
         while time.monotonic() - start < limit_s:
             time.sleep(TICK_S)
             now = time.monotonic()
@@ -271,9 +271,14 @@ class Flight:
                 link.set_wind(*wind_at(plan, now - start, gusts, self.rng))
                 loads.append(os.getloadavg()[0])
             (x, y, z), yaw = link.estimate
-            (tx, ty, tz), _ = link.truth
+            (tx, ty, tz), true_yaw = link.truth
             closest = min(closest, nearest((tx, ty, tz + PAD[2]), solid)[0])      # only for scoring
             errors.append(math.dist((x, y, z), (tx, ty, tz)))
+            if now - start >= next_trace:                  # only to study what went wrong
+                next_trace += 1.0
+                turn = math.degrees(math.remainder(true_yaw - yaw, 2 * math.pi))
+                trace.append([round(now - start), pilot.phase, pilot.side, round(x, 1), round(x - tx, 2),
+                              round(turn, 1), *(round(float(v), 3) for v in pilot.place.state), pilot._off])
             if now - link.estimate_at > 0.5:               # no position: hold still
                 link.set_velocity(0, 0, 0)
                 continue
@@ -294,6 +299,7 @@ class Flight:
             if pilot.warning:
                 warnings.add(pilot.warning)
             link.set_velocity(*command)
+        result["trace"] = trace
         result["seconds"] = round(time.monotonic() - start)
         # A crowded computer makes pictures late and rare, which says nothing about the drone.
         result["computer_load"] = round(max(loads), 1)
@@ -353,7 +359,7 @@ def main():
             result = flight.run()
         finally:
             flight.close()
-        print(json.dumps({k: v for k, v in result.items() if k != "readings"}), flush=True)
+        print(json.dumps({k: v for k, v in result.items() if k not in ("readings", "trace")}), flush=True)
         results = [r for r in results if r["seed"] != seed] + [result]
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(results))

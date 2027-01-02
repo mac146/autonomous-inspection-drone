@@ -52,7 +52,8 @@ class Px4Link:
         self.estimate_at = self.truth_at = 0.0
         self.armed = self.offboard = self.on_ground = False
         self.messages: list = []
-        self._home = None
+        self._home = None                       # where PX4's map began when it took off
+        self._flown = False
         self._target = (0.0, 0.0, 0.0, 0.0)
         self._hold = None                       # the point PX4 is asked to be at
         self.pitch = 0.0                        # nose up, radians, as estimated
@@ -109,12 +110,15 @@ class Px4Link:
                     self._estimate_wind(m.time_boot_ms / 1e3, m.vx, -m.vy, yaw)
                 elif kind == "HEARTBEAT" and m.autopilot == mav.MAV_AUTOPILOT_PX4:
                     self.armed = bool(m.base_mode & mav.MAV_MODE_FLAG_SAFETY_ARMED)
+                    self._flown = self._flown or self.armed
                     self.offboard = (m.custom_mode >> 16) & 0xFF == OFFBOARD
                 elif kind == "EXTENDED_SYS_STATE":
                     self.on_ground = m.landed_state == mav.MAV_LANDED_STATE_ON_GROUND
                 elif kind == "STATUSTEXT":
                     self.messages.append(m.text)
-                elif kind == "GPS_GLOBAL_ORIGIN":
+                elif kind == "GPS_GLOBAL_ORIGIN" and not self._flown:
+                    # In flight PX4 keeps correcting this height, by more than half a metre on a
+                    # long flight. The ground does not move, so neither may our true position.
                     self._home = (m.latitude / 1e7, m.longitude / 1e7, m.altitude / 1e3)
 
     def _estimate_wind(self, t, vx, vy, yaw):

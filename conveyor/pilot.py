@@ -68,11 +68,14 @@ class Place:
     from one side of the belt and the other way from the other side (`arm`: distance with sign).
 
     Rollers repeat every 1.5 m, so they only refine a place that is already known to half of that.
-    The start of the belt gives that before the first pass; see count.py for the second."""
+    The start of the belt gives that before the first pass; see count.py for the second.
+
+    Measured on PX4: the position along the belt is right to 0.2 m, but the heading is up to 11
+    degrees off at first, comes right once the drone moves, and later wanders by 2 or 3."""
 
     def __init__(self):
         self.state = np.zeros(3)                                     # metres, seconds, radians
-        self.sure = np.diag([1.0 ** 2, 0.15 ** 2, 0.05 ** 2])
+        self.sure = np.diag([0.4, 0.15, 0.12]) ** 2
 
     def shift(self, speed, arm=0.0):
         return float(self.state @ (1.0, speed, arm))
@@ -80,7 +83,7 @@ class Place:
     def seen(self, off, speed, error=0.1, unique=False, arm=0.0):
         """Kalman update. unique: off is absolute, not just that of the nearest roller."""
         h = np.array([1.0, speed, arm])
-        self.sure = self.sure + np.diag([0.01, 0.002, 0.0005]) ** 2  # the estimates drift
+        self.sure = self.sure + np.diag([0.003, 0.002, 0.003]) ** 2  # the estimates drift
         gain = self.sure @ h / (h @ self.sure @ h + error ** 2)
         miss = off - self.shift(speed, arm)
         self.state = self.state + gain * (miss if unique else math.remainder(miss, SPACING_M))
@@ -88,7 +91,7 @@ class Place:
 
     def doubt(self):
         """Position and heading may have changed while it saw no rollers."""
-        self.sure = self.sure + np.diag([0.3, 0.0, 0.03]) ** 2
+        self.sure = self.sure + np.diag([0.1, 0.0, 0.03]) ** 2
 
     def move(self, metres, arm):
         """The rollers turned out to be elsewhere by whole spacings."""
