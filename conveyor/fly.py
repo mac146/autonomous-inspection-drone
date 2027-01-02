@@ -322,7 +322,8 @@ class Flight:
                 round(100 * p.energy_wh / 18.0, 1), "looks": [
                     {**k, "true": round(float(c.heat[k["roller"]] + c.glare[k["roller"], k["side"]]), 1),
                      "failing": bool(c.fault[k["roller"]])} for k in p.looks],
-                "slip_m_and_delay_s": [round(float(v), 2) for v in p.place.state],
+                "slip_m_and_delay_s": [round(float(v), 2) for v in p.place.state[:2]],
+                "heading_off_deg": round(math.degrees(p.place.state[2]), 1), "rollers_off": p._off,
                 "learned_normal": [round(v, 1) for v in p.beliefs.normal],
                 "missed": [[int(i), round(float(c.heat[i]), 1), round(float(p.beliefs.fault(i)), 2)]
                            for i in np.flatnonzero(c.fault & ~reported)],

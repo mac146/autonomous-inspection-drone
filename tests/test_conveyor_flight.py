@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from conveyor import thermal
+from conveyor.count import match
 from conveyor.layout import (
     BEARING_Y, BEARING_Z, BELT_BEFORE, BELT_Y, KEEP_OUT, LENGTH_M, ROLLERS, START_X, boxes, nearest, roller_x)
 from conveyor.pilot import ConveyorPilot, Place, limit_velocity
@@ -20,11 +21,13 @@ from simulation.cockpit.layout import PAD
 BACKGROUND = 296.0
 
 
-def picture(pilot, conveyor, true_pos):
-    """What the thermal camera sees from true_pos: one warm disc per roller end."""
+def picture(pilot, conveyor, true_pos, heading=0.0):
+    """What the thermal camera sees from true_pos: one warm disc per roller end.
+    heading: how far the drone is turned from where it believes it points, in radians."""
     (cx, cy, cz), _, down, distance = pilot.camera(true_pos)
     s = -1 if pilot.side == 0 else 1
     distance = math.hypot(s * (cy - BELT_Y) - BEARING_Y, cz - BEARING_Z)
+    cx -= thermal.along(pilot.side) * distance * heading
     image = np.full((HEIGHT, WIDTH), BACKGROUND)
     rows, columns = np.mgrid[:HEIGHT, :WIDTH]
     along_belt = cx + thermal.along(pilot.side) * (columns - WIDTH / 2) * distance / thermal.FOCAL
@@ -40,7 +43,7 @@ def picture(pilot, conveyor, true_pos):
 
 
 def fly(seed=5, map_error=(0.4, -0.3), site=World(fault_rate=0.1), late=0.0, seconds=600,
-        drift=0.0):
+        drift=0.0, heading=0.0):
     """A whole mission with a simple drone that follows its orders a little late, in gusts."""
     conveyor, rng = make_conveyor(seed, LENGTH_M, site), random.Random(seed)
     events = []
@@ -56,7 +59,7 @@ def fly(seed=5, map_error=(0.4, -0.3), site=World(fault_rate=0.1), late=0.0, sec
         path.append(tuple(pos))
         if len(path) % 4 == 0:                   # the picture shows where it was `late` ago
             shown = path[max(0, len(path) - 1 - round(late / 0.05))]
-            pilot.picture(picture(pilot, conveyor, shown)
+            pilot.picture(picture(pilot, conveyor, shown, heading)
                           + image_rng.normal(0, 0.05, (HEIGHT, WIDTH)), t)
         vel = [v + (c - v) * 0.15 for v, c in zip(vel, command)]
         pos = [p + (v + rng.gauss(0, 0.3)) * 0.05 for p, v in zip(pos, vel)]
@@ -118,12 +121,26 @@ def test_is_not_one_roller_off_when_map_and_position_are_both_wrong(map_error, d
     assert len(errors) == 2 * ROLLERS and np.std(errors) < 1.0
 
 
+@pytest.mark.parametrize("seed, heading", [(5, 0.06), (6, -0.06), (8, 0.045), (9, -0.05), (10, 0.0)])
+def test_a_wrong_heading_does_not_make_the_way_back_one_roller_off(seed, heading):
+    """Seen in flight: it moves the view one way on the first pass and the other way on the second,
+    together by more than half the distance between two rollers."""
+    pilot, conveyor, *_ = fly(seed=seed, heading=heading, late=0.12)
+    for side in (0, 1):
+        errors = [value - conveyor.heat[i] - conveyor.glare[i, side]
+                  for (i, s), value in pilot.readings.items() if s == side]
+        assert len(errors) == ROLLERS and np.std(errors) < 1.0
+    for k in pilot.looks:
+        true = conveyor.heat[k["roller"]] + conveyor.glare[k["roller"], k["side"]]
+        assert k["reading"] == pytest.approx(true, abs=3.0)
+
+
 def test_place_tells_a_wrong_map_from_late_pictures():
     place, rng = Place(), np.random.default_rng(1)
     for k, speed in enumerate([0.0] * 15 + [2.0] * 5 + [4.0] * 100 + [-4.0] * 100):
         off = 0.9 - 0.1 * speed + rng.normal(0, 0.05)
         place.seen(off if k < 15 else math.remainder(off, 1.5), speed, unique=k < 15)
-    assert place.state == pytest.approx((0.9, -0.1), abs=0.03)
+    assert place.state[:2] == pytest.approx((0.9, -0.1), abs=0.03)
 
 
 def test_slip_is_read_from_the_spacing_of_the_rollers_even_with_one_very_hot():
@@ -141,13 +158,13 @@ def test_place_stays_right_wherever_along_the_belt_it_looks(camera_x, speed):
     """Near the ends only part of the view is belt; that must not look like a shift."""
     pilot, conveyor = ConveyorPilot((START_X, BELT_Y)), make_conveyor(3, LENGTH_M)
     pilot.phase, pilot.anchored = "OUT", True
-    pilot.place.sure = np.diag([0.1 ** 2, 0.02 ** 2])
+    pilot.place.sure = np.diag([0.1 ** 2, 0.02 ** 2, 0.001 ** 2])
     _, y, z = pilot.station(0, 0)
     for k in range(30):
         pos = (camera_x + 0.1 * speed * k / 30, y, z)
         pilot._trail.append((k * 0.1, pos, 0, "OUT", speed))
         pilot.picture(picture(pilot, conveyor, pos), k * 0.1)
-    assert abs(pilot.place.shift(speed)) < 0.15
+    assert abs(pilot.place.shift(speed, pilot._arm(0, False))) < 0.15
 
 
 @pytest.mark.parametrize("seed", range(5))
@@ -212,7 +229,18 @@ def test_a_pass_ends_at_the_end_of_the_belt_wherever_it_thinks_the_rollers_are(w
     pilot = ConveyorPilot((START_X, BELT_Y))
     pos, t = list(PAD), 0.0
     while not pilot.done and t < 400:
-        pilot.place.state = np.array([wrong, 0.0])
+        pilot.place.state = np.array([wrong, 0.0, 0.0])
         pos = [p + v * 0.05 for p, v in zip(pos, pilot.step(0.05, t, tuple(pos), 0.0))]
         t += 0.05
     assert pilot.done
+
+
+def test_counting_finds_the_shift_and_where_it_changed():
+    first = make_conveyor(5, LENGTH_M, World(fault_rate=0.08)).heat
+    noise = np.random.default_rng(2).normal(0, 1.4, ROLLERS)
+    order = range(ROLLERS - 2, 1, -1)            # labels; the first 25 are one roller off
+    second = [(i, first[i + (n < 25)] + noise[i]) for n, i in enumerate(order)]
+    shifts, sure = match(first, second)
+    wrong = sum(k != (n < 25) for n, k in enumerate(shifts))
+    assert sure > 0.99 and wrong <= 3
+    assert match(first, []) == ([], 0.0)

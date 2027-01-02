@@ -12,6 +12,7 @@ import numpy as np
 
 from conveyor import thermal
 from conveyor.belief import Beliefs
+from conveyor.count import match
 from conveyor.layout import BEARING_Y, BEARING_Z, BELT_BEFORE, KEEP_OUT, ROLLERS, boxes, nearest
 from conveyor.policies import REPORT_AT, _by_worth, energy_price
 from conveyor.site import SPACING_M, Look
@@ -35,6 +36,7 @@ START_GATE_M = 2.5       # map (0.5) and position estimate (about 1) are never f
 AHEAD_M, BEHIND_M = 2.6, 0.8             # a roller is read while this far ahead or behind
 DWELL_PICTURES, DWELL_TIMEOUT_S = 10, 5.0
 RESERVE = 0.15
+SURE_OF_COUNT = 0.99      # before this no roller is worth a closer look: it may be the wrong one
 FENCE_X, FENCE_Y, CEILING_Z = (-8.0, 112.0), (-8.0, 30.0), 12.0
 
 
@@ -61,26 +63,37 @@ def limit_velocity(pos, vel, solid):
 
 class Place:
     """How far the rollers lie from where the map and the position estimate put them, in metres
-    along the belt, and how late pictures are. A late picture shifts the rollers by speed x delay,
-    so the delay shows in the difference between hovering and flying either way.
+    along the belt, how late pictures are, and how far the heading is off. A late picture shifts
+    the rollers by speed x delay. A wrong heading shifts them by distance x angle, one way seen
+    from one side of the belt and the other way from the other side (`arm`: distance with sign).
 
     Rollers repeat every 1.5 m, so they only refine a place that is already known to half of that.
-    The start of the belt, seen before the first pass, gives that."""
+    The start of the belt gives that before the first pass; see count.py for the second."""
 
     def __init__(self):
-        self.state, self.sure = np.zeros(2), np.diag([1.0 ** 2, 0.15 ** 2])   # metres, seconds
+        self.state = np.zeros(3)                                     # metres, seconds, radians
+        self.sure = np.diag([1.0 ** 2, 0.15 ** 2, 0.05 ** 2])
 
-    def shift(self, speed):
-        return float(self.state @ (1.0, speed))
+    def shift(self, speed, arm=0.0):
+        return float(self.state @ (1.0, speed, arm))
 
-    def seen(self, off, speed, error=0.1, unique=False):
+    def seen(self, off, speed, error=0.1, unique=False, arm=0.0):
         """Kalman update. unique: off is absolute, not just that of the nearest roller."""
-        h = np.array([1.0, speed])
-        self.sure = self.sure + np.diag([0.01 ** 2, 0.002 ** 2])     # the position estimate drifts
+        h = np.array([1.0, speed, arm])
+        self.sure = self.sure + np.diag([0.01, 0.002, 0.0005]) ** 2  # the estimates drift
         gain = self.sure @ h / (h @ self.sure @ h + error ** 2)
-        miss = off - self.shift(speed)
+        miss = off - self.shift(speed, arm)
         self.state = self.state + gain * (miss if unique else math.remainder(miss, SPACING_M))
         self.sure = self.sure - np.outer(gain, h @ self.sure)
+
+    def doubt(self):
+        """Position and heading may have changed while it saw no rollers."""
+        self.sure = self.sure + np.diag([0.3, 0.0, 0.03]) ** 2
+
+    def move(self, metres, arm):
+        """The rollers turned out to be elsewhere by whole spacings."""
+        self.doubt()
+        self.seen(self.shift(0.0, arm) + metres, 0.0, 0.01, unique=True, arm=arm)
 
 
 class ConveyorPilot:
@@ -98,14 +111,23 @@ class ConveyorPilot:
         self.done = self._timing = self.anchored = False
         self.place = Place()
         self.vel, self.warning, self.pos = (0.0, 0.0, 0.0), None, None
+        self._second, self._off, self.count_sure = [], 0, 0.0        # see _check_count
         self._seen, self._dwell, self._trail = defaultdict(list), None, deque(maxlen=40)
         self._script = self._mission()
 
     # --- where things are, as far as the drone knows -------------------------------
 
-    def roller(self, i):
+    @staticmethod
+    def _arm(side, near):
+        return thermal.along(side) * (NEAR_M if near else FAR_M)
+
+    def roller(self, i, side=None, near=None):
+        """Where along the belt roller i shows, seen from this side and distance (or as now)."""
+        side = self.side if side is None else side
+        near = self.phase == "LOOK" if near is None else near
         # Limited, so that it never waits for, or flies to, a roller beyond the end of the belt.
-        return self.x0 + i * SPACING_M + clamp(self.place.shift(0.0), -START_GATE_M, START_GATE_M)
+        return self.x0 + i * SPACING_M + clamp(
+            self.place.shift(0.0, self._arm(side, near)), -START_GATE_M, START_GATE_M)
 
     def station(self, x, side, near=False):
         """Where the drone must be for its camera to see the roller ends at x."""
@@ -131,11 +153,12 @@ class ConveyorPilot:
             return []                             # taken before it turned to something else
         (cx, _, _), _, _, distance = self.camera(pos)
         profile, x = thermal.warmest(kelvin, distance), thermal.places(cx, distance, side)
+        arm = self._arm(side, phase == "LOOK")
         edge = thermal.belt_start(profile, x) if phase != "LOOK" else None
         if edge is not None and abs(edge - (self.x0 - BELT_BEFORE)) > START_GATE_M:
             edge = None                           # a gap in the warmth halfway along, not the start
         if edge is not None:
-            self.place.seen(edge - (self.x0 - BELT_BEFORE), speed, unique=True)
+            self.place.seen(edge - (self.x0 - BELT_BEFORE), speed, unique=True, arm=arm)
             self.anchored = True
         elif self.anchored:
             # Whole spacings on the belt only, or the belt's own warmth would shift the answer.
@@ -144,18 +167,20 @@ class ConveyorPilot:
                 np.abs(x - self.roller(self.focus)) <= SPACING_M / 2)
             off, clear = thermal.slip(profile[part], x[part], self.x0) if part.any() else (0, 0)
             if clear > 0.15:
-                self.place.seen(off, speed, 0.1 if phase != "LOOK" else 0.3)
+                self.place.seen(off, speed, 0.1 if phase != "LOOK" else 0.3, arm=arm)
         late, seen = self.place.shift(speed) - self.place.shift(0.0), []
-        for i in range(ROLLERS):
+        # On the way back also where one more roller would be at either end: it may be one off.
+        for i in range(-1, ROLLERS + 1) if phase == "BACK" else range(ROLLERS):
             at = self.roller(i) + late
             value = thermal.read(profile, x, at)
             if value is None:
                 continue
-            seen.append((i, int(thermal.WIDTH / 2 + thermal.along(side) * (at - cx)
-                                * thermal.FOCAL / distance)))
+            if 0 <= i < ROLLERS:
+                seen.append((i, int(thermal.WIDTH / 2 + thermal.along(side) * (at - cx)
+                                    * thermal.FOCAL / distance)))
             if phase == "LOOK" and i == self.focus and self._dwell is not None:
                 self._dwell.append(value)
-            elif phase in ("OUT", "BACK") and -BEHIND_M < thermal.along(side) * (at - cx) < AHEAD_M:
+            elif (i, side) not in self.readings and phase in ("OUT", "BACK") and -BEHIND_M < thermal.along(side) * (at - cx) < AHEAD_M:
                 self._seen[i, side].append(value)
         return seen
 
@@ -169,10 +194,48 @@ class ConveyorPilot:
     def _finish(self, i):
         """The fly-past of a roller is over: believe the middle of its readings."""
         values = self._seen.pop((i, self.side), [])
-        if values:
-            value = float(np.median(values)) - OFFSET["pass"]
+        if not values:
+            return
+        value = float(np.median(values)) - OFFSET["pass"]
+        if self.side == 1:
+            self._second.append((i - self._off, value))
+        if 0 <= i < ROLLERS:
             self.readings[i, self.side] = value
             self.beliefs.update(i, self.side, PASS, value)
+
+    def _check_count(self):
+        """Is the second pass one roller off? If so, put right what it read and where it is.
+
+        Returns how many rollers the next ones moved by. Labels in `_second` are as they would be
+        without any correction, and `_off` is the correction now in use."""
+        first = [self.readings.get((i, 0), math.nan) for i in range(ROLLERS)]
+        shifts, self.count_sure = match(first, self._second)
+        if not shifts or self.count_sure < SURE_OF_COUNT:
+            return 0
+        right = {label + k: value for (label, value), k in zip(self._second, shifts)
+                 if 0 <= label + k < ROLLERS}
+        moved, self._off = shifts[-1] - self._off, shifts[-1]
+        if right != {i: v for (i, side), v in self.readings.items() if side == 1}:
+            self._believe_again(right, {label: k for (label, _), k in zip(self._second, shifts)})
+        if moved:
+            self.place.move(-moved * SPACING_M, self._arm(1, False))
+            self._seen = defaultdict(list, {(i + moved, s): v for (i, s), v in self._seen.items()})
+            self.on_event("warning", f"The warm spots do not match the first pass: it was "
+                          f"{abs(moved)} roller{'s' * (abs(moved) > 1)} off. Counting again")
+        return moved
+
+    def _believe_again(self, second, shift_of):
+        """Work out all beliefs anew with the second pass's readings at the right rollers."""
+        self.readings = {k: v for k, v in self.readings.items() if k[1] == 0}
+        self.readings.update({(i, 1): v for i, v in second.items()})
+        b = self.beliefs = Beliefs(ROLLERS)
+        for (i, side), value in self.readings.items():
+            b.update(i, side, PASS, value)
+        for k in self.looks:
+            k["roller"] = min(max(k["label"] + shift_of.get(k["label"], self._off), 0), ROLLERS - 1)
+            if k["reading"] is not None:
+                b.update(k["roller"], k["side"], CLOSE, k["reading"])
+        b.learn_normal()
 
     # --- the mission, one `yield` per control step -------------------------------------
 
@@ -194,15 +257,17 @@ class ConveyorPilot:
 
     def _survey(self, side):
         """Fly past everything on one side; yields None after each finished roller."""
-        ahead = 1 if side == 0 else -1
-        order = list(range(ROLLERS))[::ahead]
-        for i in order:
+        ahead, i = (1, 0) if side == 0 else (-1, ROLLERS)
+        while -1 < i < ROLLERS or i == ROLLERS and side == 1:
             while ahead * (self.pos[0] - self.roller(i)) < BEHIND_M + 0.1:
                 _, y, z = self.station(0, side)
                 yield (ahead * SURVEY_SPEED, clamp(y - self.pos[1], -1.5, 1.5),
                        clamp(z - self.pos[2], -1.5, 1.5))
             self._finish(i)
+            if side == 1:
+                i += self._check_count()
             yield i
+            i += ahead
 
     def _mission(self):
         b = self.beliefs
@@ -225,17 +290,27 @@ class ConveyorPilot:
         self.on_event("info", f"Healthy rollers here run about {b.normal[0]:.0f} degrees above "
                       f"their surroundings. {int((b.fault() > 0.2).sum())} rollers look suspicious")
         self.phase = "CROSS"
-        yield from self._cross(self.x0 + ROLLERS * SPACING_M + 0.5, 1)
+        turn_x = self.x0 + ROLLERS * SPACING_M + 0.5
+        yield from self._cross(turn_x, 1)
 
         self.phase = "BACK"
         self.on_event("info", "Second pass from the far side: sun glare shows from one side only")
+        self.place.doubt()
+        end = self.energy_wh - 1.5 * HOVER_WH_S   # find the rollers again before moving on
+        while self.energy_wh > end:
+            yield [0.8 * (t - p) for t, p in zip(self.station(turn_x, 1), self.pos)]
+        waiting = ROLLERS - 1                     # looks wait until it is sure which is which
         for v in self._survey(1):
             if not isinstance(v, int):
                 yield v
                 continue
             if v % 10 == 0:
-                b.learn_normal()
-            yield from self._look_closer(v)
+                self.beliefs.learn_normal()
+            if self.count_sure >= SURE_OF_COUNT or v <= 0:
+                for i in range(waiting, max(v, 0) - 1, -1):
+                    yield from self._look_closer(i)
+                waiting = v - 1
+        b = self.beliefs
         b.learn_normal()
         self.reported = [int(i) for i in np.flatnonzero(b.fault() > REPORT_AT)]
         self.on_event("finding", "Report: rollers " + (", ".join(
@@ -274,17 +349,18 @@ class ConveyorPilot:
                              else "Going closer"))
             self.focus, self.phase, self._timing = i, "RETURN", True
             if side != self.side:
-                yield from self._cross(self.roller(i), side)
-            yield from self._go(self.station(self.roller(i), side, near=True), still=True)
+                yield from self._cross(self.roller(i, side, near=True), side)
+            yield from self._go(self.station(self.roller(i, side, near=True), side, near=True),
+                                still=True)
             self.phase, self._dwell, end = "LOOK", [], self.used + DWELL_TIMEOUT_S
             while len(self._dwell) < DWELL_PICTURES and self.used < end:
                 yield [0.8 * (t - p) for t, p in zip(
-                    self.station(self.roller(i), side, near=True), self.pos)]
+                    self.station(self.roller(i, side, near=True), side, near=True), self.pos)]
             values, self._dwell, self.phase, moved = self._dwell, None, "RETURN", True
             reading = float(np.median(values)) - OFFSET["close"] if values else None
             if values:
                 b.update(i, 1, look, reading)
-            self.looks.append({"roller": i, "look": look.name, "side": side, "reading": reading,
+            self.looks.append({"roller": i, "label": i - self._off, "look": look.name, "side": side, "reading": reading,
                                "pictures": len(values), "before": round(before, 3),
                                "after": round(float(b.fault(i)), 3),
                                "seconds": round(self.used - start, 1)})
@@ -294,8 +370,8 @@ class ConveyorPilot:
             self.on_event("decision", f"Roller {i + 1}: {before:.0%} became {b.fault(i):.0%}")
         if moved:
             if self.side == 0:
-                yield from self._cross(self.roller(i), 1)
-            yield from self._go(self.station(self.roller(i), 1))
+                yield from self._cross(self.roller(i, 1, near=False), 1)
+            yield from self._go(self.station(self.roller(i, 1, near=False), 1))
             self.looks[-1]["seconds"] = round(self.used - start, 1)
             self.focus, self.phase, self._timing = None, "BACK", False
 
