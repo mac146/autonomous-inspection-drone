@@ -7,7 +7,7 @@ import numpy as np
 
 from perception.camera_detector import Detection
 from decision_engine.budget_planner import BudgetPlannerEngine
-from perception.zoom_photo import ZoomDetection, aim, blade_offset, judge, on_blade
+from perception.zoom_photo import RotorDrift, ZoomDetection, aim, blade_end, blade_offset, judge, on_blade
 from simulation.cockpit.control import Autopilot
 from simulation.cockpit.layout import HUB_Z, ROTOR_X, Turbine
 
@@ -189,6 +189,117 @@ class BatteryPlan(unittest.TestCase):
         auto = Autopilot(BudgetPlannerEngine(), [t], lambda k, x: None, blades=True, zoom=True)
         fast, auto.photo_s = auto._scan_s(), 2.0
         self.assertGreater(auto._scan_s(), fast + 30)
+
+
+class WanderingPosition(unittest.TestCase):
+    """The drone's own position is up to a metre wrong; the photos show by how much."""
+
+    def autopilot(self):
+        t = Turbine("T1", 18.0, 0.0, "high", [], 0.0)
+        auto = Autopilot(BudgetPlannerEngine(), [t], lambda k, x: None, 1.0, blades=True, zoom=True)
+        auto.phase, auto.stops, auto.first_back = "BLADES", [("front", 0, 5.6, True)], None
+        return t, auto
+
+    def test_three_blades_give_both_directions(self):
+        drift, true = RotorDrift(), np.array([0.7, -0.5])
+        for degrees in (20, 140, 260):
+            way = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+            for _ in range(5):
+                drift.seen(way, float(np.dot(way, true)))
+        self.assertLess(float(np.abs(drift.at - true).max()), 0.1)
+
+    def test_an_impossible_jump_is_not_believed(self):
+        drift = RotorDrift()
+        self.assertFalse(drift.seen((1.0, 0.0), 2.4))
+        self.assertEqual(float(drift.at[0]), 0.0)
+
+    def test_doubt_grows_again_but_not_for_ever(self):
+        drift = RotorDrift()
+        drift.seen((1.0, 0.0), 0.3)
+        sure = drift.doubt((1.0, 0.0))
+        drift.later(10)
+        self.assertGreater(drift.doubt((1.0, 0.0)), sure + 0.1)
+        drift.later(1000)
+        self.assertLessEqual(drift.doubt((1.0, 0.0)), RotorDrift.MOST_M + 1e-6)
+
+    def test_camera_and_drone_follow_the_blade(self):
+        t, auto = self.autopilot()
+        for _ in range(5):               # blade A is upright: y is what it shows
+            auto.blade_seen("T1", 0.0, (0.8, HUB_Z + 3))
+        point, _, _ = auto.zoom_target((11.8, 0.8, HUB_Z + 3.0))
+        self.assertAlmostEqual(point[1], 0.8, delta=0.06)
+        self.assertAlmostEqual(auto._blade_point(t, auto.stops[0])[1], 0.8, delta=0.06)
+
+    def test_damage_counts_although_the_map_says_it_is_beside_the_blade(self):
+        t, auto = self.autopilot()
+        seen = auto._sighting(t, 1.1, HUB_Z + 3.0, 0.97)
+        self.assertEqual(seen["blade"], 0)
+        self.assertAlmostEqual(seen["at"], 3.0)
+
+    def test_the_surest_sightings_decide_where_it_is(self):
+        t, auto = self.autopilot()
+        auto.focus = auto._sighting(t, 0.0, HUB_Z + 2.0, 0.97)
+        auto.places = [(3.0, 0.1), (2.0, 0.8)]
+        auto._report(0.97)
+        self.assertAlmostEqual(auto.findings[0]["radius_m"], 3.0, delta=0.1)
+
+    def test_searches_on_both_sides_when_the_blade_is_lost(self):
+        _, auto = self.autopilot()
+        auto.blade_seen("T1", 0.0, (0.0, HUB_Z + 3))
+        sides = set()
+        for _ in range(8):
+            auto.blade_missed("T1")
+            sides.add(round(auto.zoom_target((11.8, 0.0, HUB_Z + 3.0))[0][1], 1))
+        self.assertTrue({0.6, -0.6} <= sides)
+
+    def test_the_search_ends_when_the_tower_hides_the_blade(self):
+        t, auto = self.autopilot()
+        auto.blade_seen("T1", 0.0, (0.0, HUB_Z + 3))
+        pos, waited = (auto._blade_point(t, auto.stops[0])[0], 0.0, HUB_Z + 3.0), 0
+        for n in range(200):
+            auto.blade_missed("T1")
+            waited += auto.step(0.1, pos, 90.0, [], n)[0] == pos
+        self.assertGreater(waited, 10)
+        self.assertLess(waited, 60)
+
+    def test_finds_the_tip_in_a_photo(self):
+        for mirrored in (False, True):
+            photo = np.full((1600, 1600, 3), (140, 184, 230), np.uint8)
+            per_m = 800 / math.tan(0.2) / 5.0
+            photo[int(800 - 0.4 * per_m):, int(800 - 0.25 * per_m):int(800 + 0.25 * per_m)] = 200
+            end = blade_end(photo, 0.4, 5.0, 0.0, 0.5, mirrored, (0.0, 0.0))
+            self.assertAlmostEqual(end, 0.4, delta=0.06)
+        whole = np.full((1600, 1600, 3), 200, np.uint8)
+        self.assertIsNone(blade_end(whole, 0.4, 5.0, 0.0, 0.5, False, (0.0, 0.0)))
+
+
+class GoingHome(unittest.TestCase):
+    def focused(self):
+        auto, _ = close_look(lambda n: True)
+        auto.findings.clear()
+        auto.phase, auto.looks, auto.hits = "BLADES", 0, 0
+        auto.focus = {"id": "T1", "blade": 1, "side": "back", "at": 2.4, "y": 0.0, "z": HUB_Z,
+                      "conf": 0.99}
+        return auto
+
+    def test_damage_is_reported_before_flying_home(self):
+        auto = self.focused()
+        auto._apply("RETURN_TO_BASE")
+        self.assertEqual(auto.phase, "HOME")
+        self.assertEqual([f["blade"] for f in auto.findings], ["B"])
+        auto.stop_early()                # and only once
+        self.assertEqual(len(auto.findings), 1)
+
+    def test_what_a_close_look_did_not_show_again_stays_unreported(self):
+        auto = self.focused()
+        auto.looks, auto.hits = 6, 1
+        auto.stop_early()
+        self.assertEqual(auto.findings, [])
+
+    def test_low_battery_means_no_close_look_but_the_scan_goes_on(self):
+        auto = self.focused()
+        decision = auto._decide((10.0, 0.0, HUB_Z), 24.0)
+        self.assertEqual(decision, "SKIP_LOW_PRIORITY_TARGET")
 
 
 class CloseLook(unittest.TestCase):

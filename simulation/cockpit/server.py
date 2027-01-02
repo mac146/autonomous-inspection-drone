@@ -39,7 +39,7 @@ from decision_engine.rule_based import RuleBasedEngine
 from perception.camera_detector import detect_corrosion
 from perception.blade_detector import BACKBONE, BladeDetector
 from perception.turbine_finder import find_blade_angle, find_tower
-from perception.zoom_photo import aim, blade_offset, crop, from_boxes, judge
+from perception.zoom_photo import aim, blade_end, blade_offset, crop, from_boxes, judge
 from simulation.cockpit.child import start_child
 from simulation.cockpit.control import Pilot
 from simulation.cockpit.layout import (
@@ -95,8 +95,6 @@ class Cockpit:
         self.detections, self.frame_id = [], 0
         self.zoom = site.zoom
         self.zoom_aim = (0.0, 0.0)   # yaw from the heading, and pitch
-        self.zoom_shift = [0.0, 0.0]         # correction that keeps the blade in the middle
-        self.zoom_blade = None
         self.zoom_shots: list = []   # (time, aim, position, heading, distance): where it pointed
         self.zoom_photo = None       # newest photo waiting for the detector
         self.zoom_ready = threading.Event()
@@ -189,15 +187,15 @@ class Cockpit:
         auto = self.pilot.auto
         wanted = auto.zoom_target(self.pose[0]) if auto else None
         if wanted is None:
-            self.zoom_aim, distance, self.zoom_shift = (0.0, 0.0), None, [0.0, 0.0]
+            self.zoom_aim, distance = (0.0, 0.0), None
         else:
             pos, yaw = self.pose
             (x, y, z), angle, along = wanted
             behind = pos[0] > x
-            if self.zoom_blade != (behind, round(angle, 2)):       # another blade, or its back
-                self.zoom_blade, self.zoom_shift = (behind, round(angle, 2)), [0.0, 0.0]
             self.zoom_looks_at = angle, chord(along), behind
-            target = (x, y + self.zoom_shift[0], z + self.zoom_shift[1])
+            self.zoom_near_tip = along > BLADE_LENGTH - 1.3
+            self.zoom_point = auto.turbines[auto.i].id, y, z
+            target = x, y, z
             camera = (pos[0] + CAM_FORWARD * math.cos(yaw), pos[1] + CAM_FORWARD * math.sin(yaw),
                       pos[2])
             self.zoom_aim, distance = aim(camera, target, yaw), math.dist(camera, target)
@@ -205,7 +203,7 @@ class Cockpit:
                 self.zoom_aim, distance = (0.0, 0.0), None   # still turning, or not there yet
         self.zoom_shots = (self.zoom_shots + [(time.monotonic(), self.zoom_aim, *self.pose,
                                                distance,
-                                               (self.zoom_looks_at, self.zoom_blade)
+                                               (self.zoom_looks_at, self.zoom_point, self.zoom_near_tip)
                                                if distance else None)])[-40:]
 
     def _on_zoom(self, m):
@@ -215,15 +213,21 @@ class Cockpit:
             shot = min(self.zoom_shots, key=lambda s: abs(s[0] - taken), default=None)
             self.zoom_photo = rgb, shot
         if shot and shot[4]:
-            (angle, width, behind), blade = shot[5]
+            (angle, width, behind), (turbine, y, z), near_tip = shot[5]
             off = blade_offset(rgb, ZOOM_HFOV, shot[4], angle, width, behind)
-            with self.lock:
-                if off and self.zoom_blade == blade:
-                    self.zoom_shift[0] += 0.5 * (-off[0] if behind else off[0])
-                    self.zoom_shift[1] += 0.5 * off[1]
-                    size = math.hypot(*self.zoom_shift)
-                    if size > 1.0:
-                        self.zoom_shift = [v / size for v in self.zoom_shift]
+            if off:
+                end = near_tip and blade_end(rgb, ZOOM_HFOV, shot[4], angle, width, behind, off)
+                y, z = y + (-off[0] if behind else off[0]), z + off[1]
+                with self.lock:
+                    if self.pilot.auto:
+                        self.pilot.auto.blade_seen(turbine, angle, (y, z))
+                        if near_tip and end is not None:
+                            tip = y - math.sin(angle) * end, z + math.cos(angle) * end
+                            self.pilot.auto.blade_seen(turbine, angle, tip, end=True)
+            else:
+                with self.lock:
+                    if self.pilot.auto:
+                        self.pilot.auto.blade_missed(turbine)
         self.zoom_ready.set()
 
     def _zoom_loop(self):
@@ -255,7 +259,8 @@ class Cockpit:
         tower = find_tower(m.ranges, m.angle_min, m.angle_step, TOWER_RADIUS)
         with self.lock:
             if tower and self.pose and self.pilot.auto:
-                self.pilot.auto.tower_seen(*self.pose, *tower)
+                # Measured from the LiDAR, which sits in front of the drone's centre.
+                self.pilot.auto.tower_seen(*self.pose, tower[0] + CAM_FORWARD, tower[1])
 
     def _on_around(self, m):
         taken, ranges = time.monotonic() - 0.1, np.array(m.ranges, np.float32)

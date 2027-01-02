@@ -52,6 +52,8 @@ class BudgetPlannerEngine(DecisionEngine):
                 blocked = ahead and (ctx["remaining_wh"] - ahead * cost
                                      - ctx.get("to_last_high_wh", 0.0)
                                      < ctx.get("look_floor_wh", 0.0))
+                # Proposing a look that the safety layer forbids would end the mission.
+                blocked = blocked or ctx["remaining_wh"] <= ctx.get("look_floor_wh", 0.0)
                 if spare - held < cost or blocked:
                     return act(Action.SKIP_LOW_PRIORITY_TARGET,
                                "Saving energy for higher-priority targets."

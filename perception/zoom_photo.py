@@ -66,6 +66,72 @@ def blade_offset(rgb, hfov, distance, angle, width, mirrored):
     return left * best[1], up * best[1]
 
 
+def blade_end(rgb, hfov, distance, angle, width, mirrored, offset):
+    """Metres from the middle of the photo to the blade's tip, along the blade, or None.
+
+    `offset` is from blade_offset. None also when the tip is not in the picture.
+    """
+    small = cv2.resize(rgb, (160, 160), interpolation=cv2.INTER_AREA)
+    hsv = cv2.cvtColor(small, cv2.COLOR_RGB2HSV)
+    plain = ((hsv[:, :, 1] < 42) & (hsv[:, :, 2] > 60)).astype(np.float32)
+    per_m = 80 / math.tan(hfov / 2) / distance
+    sign = -1 if mirrored else 1
+    along = np.arange(-1.0, 1.01, 0.04)
+    across = np.linspace(-width / 4, width / 4, 5)[:, None]
+    left = offset[0] + sign * math.cos(angle) * across - sign * math.sin(angle) * along
+    up = offset[1] + math.sin(angle) * across + math.cos(angle) * along
+    col, row = 80 - left * per_m, 80 - up * per_m
+    inside = ((col >= 0) & (col < 160) & (row >= 0) & (row < 160)).all(0)
+    line = plain[row.clip(0, 159).astype(int), col.clip(0, 159).astype(int)].mean(0)
+    line, along = line[inside], along[inside]
+    if len(line) < 20:
+        return None
+    best = max(range(5, len(line) - 4), key=lambda k: line[:k].mean() - line[k:].mean())
+    if line[:best].mean() < 0.8 or line[best:].mean() > 0.2:
+        return None
+    return float(along[best] - 0.02)
+
+
+class RotorDrift:
+    """How far the rotor is from where the drone believes it: (y, z) metres.
+
+    The drone's own position wanders by up to a metre while it works. A photo shows how far a
+    blade is to the side of where it should be, and sometimes where it ends. The three blades
+    point in different directions, so together they give both y and z.
+    """
+
+    START_M, MOST_M = 0.6, 0.8       # not known better than this at first, nor worse later
+    MOST_OFF = 1.3                   # the drone is never further off than this
+    WANDER = 0.12                    # metres after one second, growing with the square root
+
+    def __init__(self):
+        self.at = np.zeros(2)
+        self.cov = np.eye(2) * self.START_M ** 2
+
+    def later(self, seconds):
+        self.cov = self.cov + np.eye(2) * self.WANDER ** 2 * seconds
+        biggest = np.linalg.eigvalsh(self.cov)[-1]
+        if biggest > self.MOST_M ** 2:
+            values, ways = np.linalg.eigh(self.cov)
+            self.cov = ways @ np.diag(np.minimum(values, self.MOST_M ** 2)) @ ways.T
+
+    def doubt(self, way):
+        """Standard deviation in metres along a direction (y, z)."""
+        return float(math.sqrt(np.dot(way, self.cov @ np.asarray(way))))
+
+    def seen(self, way, metres, doubt=0.12):
+        """The rotor is `metres` from where the map has it, along the unit vector `way`."""
+        way = np.asarray(way, float)
+        surprise, spread = metres - way @ self.at, way @ self.cov @ way + doubt ** 2
+        if abs(surprise) > min(3 * math.sqrt(spread) + 0.2, self.MOST_OFF) or (
+                abs(metres) > self.MOST_OFF):
+            return False                 # some other edge, not this blade
+        gain = self.cov @ way / spread
+        self.at = self.at + gain * surprise
+        self.cov = self.cov - np.outer(gain, way @ self.cov)
+        return True
+
+
 @dataclass
 class ZoomDetection:
     confidence: float
