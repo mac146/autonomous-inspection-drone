@@ -3,8 +3,10 @@
     python3 perception/inspect_photos.py MY_PHOTOS --out report
 
 Writes report/index.html (worst first, damage outlined) and report/findings.csv.
+With --quick it uses the drone's own fast detector instead of the careful one, which is far better
+on turbines it has not seen but takes about a second for every 640 x 640 pixels.
 The score only ranks findings: it is often near 1 even when wrong. Your photos are only read. The detector misses some damage: see
-perception/models/blade_head.json. Use it to decide what to look at first, not to
+RESEARCH.md section 6. Use it to decide what to look at first, not to
 declare a blade healthy.
 """
 from __future__ import annotations
@@ -22,14 +24,17 @@ sys.path.insert(0, str(ROOT))
 import cv2
 
 from perception.blade_detector import HEAD, BladeDetector
+from perception.careful_detector import CarefulDetector
 
+CAREFUL_RATE = "about three of four damages on a turbine it had never seen"
 TYPES = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}
 
 
 def found_rate() -> str:
     splits = json.loads(HEAD.with_suffix(".json").read_text())["splits"]
     rates = [s["defects_found"] for s in splits]
-    return f"{min(rates):.0%}" if min(rates) == max(rates) else f"{min(rates):.0%} to {max(rates):.0%}"
+    return (f"{min(rates):.0%} to {max(rates):.0%} of defects on photos like those it learnt from, "
+            "and far fewer on other turbines")
 
 
 def inspect(photos: Path, out: Path, detector) -> list:
@@ -81,7 +86,7 @@ body{{font:16px/1.5 "Segoe UI",system-ui,sans-serif;max-width:1200px;margin:24px
 main{{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}}
 figure{{margin:0}}img{{width:100%;border-radius:6px}}figcaption{{overflow-wrap:anywhere}}
 </style><h1>Possible damage in {damaged} of {len(rows)} photos</h1>
-<p>Strongest signals first. In tests on real photos this detector found {rate} of defects, so
+<p>Strongest signals first. In tests on real photos this detector found {rate}, so
 <strong>"Nothing found" does not mean a blade is healthy</strong>. A person should review every photo
 that matters.{f" {unread} files could not be read; see findings.csv." if unread else ""}</p>
 <main>{cards}</main></html>""", encoding="utf-8")
@@ -91,13 +96,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("photos", type=Path)
     ap.add_argument("--out", type=Path, default=Path("report"))
+    ap.add_argument("--quick", action="store_true", help="the fast detector the drone uses in the air")
     args = ap.parse_args()
     if not args.photos.is_dir():
         sys.exit(f"Not a folder: {args.photos}")
-    rows = inspect(args.photos, args.out, BladeDetector())
+    detector, rate = (BladeDetector(), found_rate()) if args.quick else (CarefulDetector(), CAREFUL_RATE)
+    rows = inspect(args.photos, args.out, detector)
     if not rows:
         sys.exit("No photos found in that folder.")
-    write_report(rows, args.photos, args.out, found_rate())
+    write_report(rows, args.photos, args.out, rate)
     print(f"{sum(bool(f) for _, f, _ in rows)} of {len(rows)} photos show possible damage. "
           f"Open {args.out / 'index.html'}")
 

@@ -29,6 +29,7 @@ import cv2
 import numpy as np
 
 from perception.blade_detector import HEAD, SIDE, Backbone, cells_to_boxes, score_cells
+from perception.careful_detector import CarefulDetector, squares
 
 LISTING = "https://data.mendeley.com/public-api/datasets/hd96prn3nc"
 MARKS = ("https://raw.githubusercontent.com/imadgohar/DTU-annotations/HEAD/annotations/test-HR.json")
@@ -46,13 +47,6 @@ def get(url):
         except OSError:
             if attempt == 2:
                 raise
-
-
-def squares(width, height, side):
-    """Top left corners of squares that cover the photo, the last ones moved inwards."""
-    def along(length):
-        return sorted({min(k, max(0, length - side)) for k in range(0, length, side)})
-    return [(x, y) for y in along(height) for x in along(width)]
 
 
 def marks_in(boxes, x, y, side):
@@ -77,6 +71,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--sides", type=int, nargs="+", default=[640, 1024],
                     help="size of the squares in pixels; the detector sees each at 640")
+    ap.add_argument("--careful", action="store_true", help="the slower detector for after the flight")
     ap.add_argument("--photos", type=int, help="only the first so many")
     ap.add_argument("--out", type=Path, default=Path("results/real_drone.json"))
     args = ap.parse_args()
@@ -88,7 +83,13 @@ def main():
     where = {f["filename"]: f["content_details"]["download_url"]
              for f in json.loads(get(LISTING))["files"]}
     photos = marked["images"][:args.photos]
-    head, backbone = dict(np.load(HEAD)), Backbone()
+    if args.careful:
+        look = CarefulDetector().scores
+    else:
+        head, backbone = dict(np.load(HEAD)), Backbone()
+
+        def look(rgb):
+            return score_cells((backbone(rgb) - head["center"]) @ head["axes"], head)
     rows = []
     with ThreadPoolExecutor(4) as pool:
         for info, raw in zip(photos, pool.map(lambda i: get(where[i["file_name"]]), photos)):
@@ -103,8 +104,7 @@ def main():
                     wanted = [(k, b) for k, b in here if k in KINDS]
                     if not wanted and (here or sliver):
                         continue             # neither clearly damaged nor clearly unmarked
-                    scores = score_cells((backbone(image[y:y + side, x:x + side]) - head["center"])
-                                         @ head["axes"], head)
+                    scores = look(image[y:y + side, x:x + side])
                     found = {t: cells_to_boxes(scores, t, side, side) for t in THRESHOLDS}
                     rows.append({"photo": info["file_name"], "side": side,
                                  "kinds": [k for k, _ in wanted],

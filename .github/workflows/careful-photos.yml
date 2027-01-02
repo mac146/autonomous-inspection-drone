@@ -1,0 +1,30 @@
+name: careful photo check
+# The slower detector for photos taken home, on a turbine it never saw. See careful_detector.py.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - perception/careful_detector.py
+      - perception/prepare_dinov2.py
+      - perception/models/careful_head.npz
+      - .github/workflows/careful-photos.yml
+permissions:
+  contents: read
+jobs:
+  score:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install pytest transformers onnx onnxruntime "opencv-python-headless<5"
+      - run: bash simulation/setup/04_blade_detector_data.sh --careful
+      - run: python -m pytest -q tests/careful_network.py
+      - run: python perception/evaluate_real_drone.py --careful --sides 640 --out results/real_drone_careful.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-drone-careful
+          path: results/real_drone_careful.json
