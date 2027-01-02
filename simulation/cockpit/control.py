@@ -134,7 +134,7 @@ class Autopilot:
         self.phase = "CLIMB"  # CLIMB | APPROACH | SCAN | LOOK | BLADES | RELOOK | DWELL | HOME
         self.pad = None              # where the climb started
         self.timer = 0.0
-        self.seen = 0
+        self.seen = self.stale = 0
         self.last_frame = -1
         self.focus = None            # the sighting being examined, see _sighting
         self.judged: list = []       # sightings already decided
@@ -319,6 +319,8 @@ class Autopilot:
         y, z = self._hub(t)
         along = clamp(-math.sin(a) * (pos[1] - y) + math.cos(a) * (pos[2] - z),
                       BLADE_ROOT, BLADE_LENGTH - 0.3)
+        if self.spotted and self.held_s < ZOOM_HOLD_S:
+            along = self.spotted["at"]   # keep looking at it while flying back to it
         y, z = self._on_axis(t, self.stops[0][1], along)
         if self.unseen >= ZOOM_LOST:     # not where it should be: look on both sides
             beside = ZOOM_SEARCH_M * (1 if self.unseen // ZOOM_LOST % 2 else -1)
@@ -378,10 +380,15 @@ class Autopilot:
         self.focus, self.seen, self.places = None, 0, []
 
     def stop_early(self):
-        """The flight ends here: what was being examined is still worth reporting."""
+        """The flight ends here. Say what was being examined, and what was never reached."""
         if self.zoom and self.focus and self.hits >= ZOOM_SEEN_AGAIN * self.looks:
             self._report(self.focus["conf"], False)
             self.focus = None
+        if self.phase != "HOME":
+            for t in self.turbines[self.i:]:
+                self.not_inspected.append((t.id, "all or part of it", "the flight ended early"))
+            self.on_event("warning", "Not fully inspected: "
+                          + ", ".join(t.id for t in self.turbines[self.i:]))
 
     def _next_turbine(self):
         self.planned_s += self._leg_s() + self._scan_s()
@@ -476,7 +483,13 @@ class Autopilot:
         if found and "doubt" in found:
             self.places.append((found["at"], found["doubt"]))
         # Zoom photos come slowly and one in a few misses, so one miss does not start over.
-        self.seen = self.seen + 1 if found else max(0, self.seen - 1) if self.zoom else 0
+        if found:
+            self.stale = self.stale if self.seen else 1
+            self.seen += 1
+        elif self.zoom and self.seen and self.stale:
+            self.stale -= 1              # taken before the camera turned to the spot
+        else:
+            self.seen = max(0, self.seen - 1) if self.zoom else 0
         self.spotted = found or (self.spotted if self.seen else None)
         if not self.spotted:
             self.places = []

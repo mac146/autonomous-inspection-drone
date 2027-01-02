@@ -301,7 +301,34 @@ class WanderingPosition(unittest.TestCase):
         self.assertIsNone(blade_end(whole, 0.4, 5.0, 0.0, 0.5, False, (0.0, 0.0)))
 
 
+class FlyingBack(unittest.TestCase):
+    def test_camera_keeps_looking_at_what_was_spotted(self):
+        """It looked straight ahead, at the tip, and gave up damage it had seen twice."""
+        t = Turbine("T1", 18.0, 0.0, "high", [], 0.0)
+        auto = Autopilot(BudgetPlannerEngine(), [t], lambda k, x: None, 1.0, blades=True, zoom=True)
+        auto.phase, auto.stops, auto.first_back = "BLADES", [("front", 0, 5.6, True)], None
+        x = auto._blade_point(t, auto.stops[0])[0]
+        past, before = (x, 0.0, HUB_Z + 5.9), (x, 0.0, HUB_Z + 4.5)
+        yaw, pitch = aim((x + 0.6, 0, HUB_Z + 4.5), (18.0 + ROTOR_X - 0.06, 0, HUB_Z + 4.4), 0.0)
+        auto.step(0.1, past, 90.0, [ZoomDetection(0.95, 0, 0, yaw, pitch, before)], 1)
+        self.assertAlmostEqual(auto.zoom_target(past)[0][2], HUB_Z + 4.4, delta=0.1)
+        auto.step(0.1, past, 90.0, [], 2)        # this one was taken before the camera turned
+        self.assertIsNotNone(auto.spotted)
+        auto.step(0.1, past, 90.0, [], 3)
+        self.assertIsNone(auto.spotted)
+        self.assertGreater(auto.zoom_target(past)[0][2], HUB_Z + 5.5)
+
+
 class GoingHome(unittest.TestCase):
+    def test_says_which_turbines_it_never_finished(self):
+        said, t = [], [Turbine(f"T{n}", 18.0, 25.0 * n, "high", [], 0.0) for n in range(3)]
+        auto = Autopilot(BudgetPlannerEngine(), t, lambda k, x: said.append(x), blades=True,
+                         zoom=True)
+        auto.i, auto.phase = 1, "SCAN"
+        auto.step(0.1, (10.0, 25.0, 9.0), 14.0, [], 1)
+        self.assertEqual(auto.phase, "HOME")
+        self.assertIn("Not fully inspected: T1, T2", said)
+
     def focused(self):
         auto, _ = close_look(lambda n: True)
         auto.findings.clear()
