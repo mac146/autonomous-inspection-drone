@@ -118,6 +118,24 @@ def test_one_stray_return_is_not_an_obstacle():
     assert rig.avoider.scan_at == 0.4 and not len(rig.avoider.points)
 
 
+def test_false_returns_where_gazebo_joins_its_pictures_are_dropped():
+    rig = Rig()
+    clear = scan_around(rig.site, (0, 0, 20), 0.0, rig.noise)
+    ghost = clear.copy()
+    ghost[np.arange(11, 17) * o.AROUND_RAYS + 60] = 3.1      # as recorded in flight
+    for scan, seen in ((ghost, True), (o.without_seams(ghost), False)):
+        rig = Rig()
+        for t in (0.2, 0.4, 0.6):
+            rig.avoider.tick(t, (0, 0, 20), 0.0, [])
+            rig.avoider.add_scan(scan, t)
+        assert bool(len(rig.avoider.points)) == seen
+    for x, y in ((-3, -3), (-12, -12), (12, -12)):           # a real mast in that direction stays
+        rig = Rig([mast(x, y)])
+        scan = scan_around(rig.site, (0, 0, 5), 0.0, rig.noise)
+        kept = np.isfinite(o.without_seams(scan)) | ~np.isfinite(scan)
+        assert kept.mean() > 0.999 and np.isfinite(scan).any()
+
+
 def test_the_drones_own_rotors_are_not_obstacles():
     """Found with Gazebo's LiDAR: the drone saw its rotor tips and would not go home."""
     rig = Rig()

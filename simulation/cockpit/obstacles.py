@@ -58,6 +58,19 @@ def _ray_table():
 RAYS = _ray_table()
 
 
+def without_seams(ranges):
+    """Gazebo draws this LiDAR as four pictures. In the column where two of them meet it sometimes
+    reports something a few metres away that is not there. Such a return counts as no reading when
+    the rays on both sides of it see past it; anything real is wider than one ray."""
+    r = np.array(ranges, np.float32)
+    if r.size == len(RAYS):
+        image = r.reshape(AROUND_LAYERS, AROUND_RAYS)
+        seams = AROUND_RAYS // 8 + AROUND_RAYS // 4 * np.arange(4)
+        beside = np.fmin(image[:, seams - 1], image[:, (seams + 1) % AROUND_RAYS])
+        image[:, seams] = np.where(image[:, seams] < beside - 0.5, np.nan, image[:, seams])
+    return r
+
+
 def _ball(radius):
     """Offsets of all grid cells (1 m) within `radius` of a point near the middle of one."""
     r = int(radius) + 1

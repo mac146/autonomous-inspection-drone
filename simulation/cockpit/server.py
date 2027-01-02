@@ -46,7 +46,7 @@ from simulation.cockpit.child import start_child
 from simulation.cockpit.control import Pilot
 from simulation.cockpit.layout import (
     BLADE_LENGTH, CAM_FORWARD, CAM_HFOV, PAD, SITES, TOWER_RADIUS)
-from simulation.cockpit.obstacles import Avoider
+from simulation.cockpit.obstacles import Avoider, without_seams
 from simulation.cockpit.recorder import Recorder
 from simulation.cockpit.scenery import ZOOM_HFOV, chord, expose
 from simulation.cockpit.world import build_world
@@ -267,7 +267,7 @@ class Cockpit:
                 self.pilot.auto.tower_seen(*self.pose, tower[0] + CAM_FORWARD, tower[1])
 
     def _on_around(self, m):
-        taken, ranges = time.monotonic() - 0.1, np.array(m.ranges, np.float32)
+        taken, ranges = time.monotonic() - 0.1, without_seams(m.ranges)
         with self.lock:
             self.pilot.obstacles.add_scan(ranges, taken)
 
