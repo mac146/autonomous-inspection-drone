@@ -39,6 +39,7 @@ from decision_engine.note_reader import by_urgency, read_notes
 from decision_engine.rule_based import RuleBasedEngine
 from perception.camera_detector import detect_corrosion
 from perception.blade_detector import BACKBONE, BladeDetector
+from perception.tower_position import FRESH_S as TOWERS_FRESH_S, TowerPosition
 from perception.turbine_finder import find_blade_angle, find_tower
 from perception.zoom_photo import aim, blade_end, blade_offset, crop, from_boxes, judge
 from simulation.cockpit import control
@@ -86,6 +87,9 @@ class Feed:
 class Cockpit:
     def __init__(self, engine, site):
         self.recorder = None
+        self.towers = TowerPosition()        # keeps its place by the towers; only with PX4
+        self.gps_cut = None          # (seconds after takeoff, for how long), to test that
+        self.took_off_at = None
         self.px4 = None              # None: idealised drone moved directly by Gazebo
         self.arming = False
         self.lock = threading.Lock()
@@ -269,6 +273,9 @@ class Cockpit:
     def _on_around(self, m):
         taken, ranges = time.monotonic() - 0.1, without_seams(m.ranges)
         with self.lock:
+            link = self.px4
+            if link and link.estimate and link.armed:
+                self.towers.add_scan(ranges, taken, link.estimate[1], learn=link.gps)
             self.pilot.obstacles.add_scan(ranges, taken)
 
     def _on_chase(self, m):
@@ -304,7 +311,14 @@ class Cockpit:
             return
         if link.estimate:
             (x, y, z), yaw = link.estimate
+            with self.lock:
+                x, y = (float(v) for v in self.towers.step(now, (x, y), link.velocity))
+                yaw += self.towers.turn
+                helped = now - self.towers.fixed_at < TOWERS_FRESH_S
+            if helped:
+                link.send_position(x, y)
             self.pose, self.pose_at = ((x, y, z + PAD[2]), yaw), link.estimate_at
+            self._test_gps(link, now)
         if not self.pose or now - self.pose_at > 0.5:
             link.set_velocity(0, 0, 0)
             return
@@ -323,6 +337,18 @@ class Cockpit:
             if self.pilot.mode == "LANDED" and link.armed and now - self.land_at > 1.0:
                 self.land_at = now
                 link.land()          # PX4 touches down and disarms itself
+
+    def _test_gps(self, link, now):
+        if not self.gps_cut or not link.armed:
+            return
+        self.took_off_at = self.took_off_at or now
+        start, seconds = self.gps_cut
+        if now - self.took_off_at > start:
+            link.lose_gps()
+            with self.lock:
+                self._event("warning", f"TEST: GPS switched off for {seconds:g} s")
+            self.gps_cut = None
+            threading.Timer(seconds, link.lose_gps, (False,)).start()
 
     land_at = 0.0
     follow = [0.0, 0.0, PAD[2], 0.0]
@@ -384,9 +410,11 @@ class Cockpit:
     def _flight_info(self):
         if not self.px4:
             return {"name": "simple", "error": None, "arming": False}
-        e, t = self.px4.estimate, self.px4.truth
+        e, t = self.pose, self.px4.truth
         return {"name": "PX4", "arming": self.arming, "wind": self.px4.wind_speed,
-                "error": round(math.dist(e[0], t[0]), 2) if e and t else None}
+                "error": round(math.dist(e[0], (*t[0][:2], t[0][2] + PAD[2])), 2) if e and t else None,
+                "sideways_error": round(math.dist(e[0][:2], t[0][:2]), 2) if e and t else None,
+                "gps": self.px4.gps}
 
     def status(self):
         with self.lock:
@@ -557,6 +585,8 @@ def main():
                     help="who reads them, before takeoff: keywords is free and local; jev is a "
                          "hosted model that costs money for each note it has not read before")
     ap.add_argument("--battery-minutes", type=float, help="hovering time of one battery; usually 18")
+    ap.add_argument("--lose-gps", metavar="START+SECONDS", help="a test: switch GPS off in flight, "
+                    "for example 120+300 (PX4 only)")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
     # Not "localhost": Windows tries IPv6 first there, adding 2 s to each connection.
@@ -579,6 +609,12 @@ def main():
         print("From the maintenance notes, urgent: "
               + (", ".join(t.id for t in site.turbines if readings.get(t.id)) or "none"), flush=True)
     cockpit = Cockpit(ENGINES[args.engine](), site)
+    if args.lose_gps:
+        try:
+            start, seconds = map(float, args.lose_gps.split("+"))
+        except ValueError:
+            sys.exit("--lose-gps needs two numbers of seconds, for example 120+300")
+        cockpit.gps_cut = start, seconds
     try:
         web = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(cockpit, args.port))
     except OSError:

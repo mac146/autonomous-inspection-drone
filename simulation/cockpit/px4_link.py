@@ -51,6 +51,7 @@ class Px4Link:
         self.velocity = (0.0, 0.0, 0.0)
         self.estimate_at = self.truth_at = 0.0
         self.armed = self.offboard = self.on_ground = False
+        self.gps = True                         # has a position from satellites
         self.messages: list = []
         self._home = None                       # where PX4's map began when it took off
         self._flown = False
@@ -81,6 +82,8 @@ class Px4Link:
             "COM_OF_LOSS_T": 1.0,       # our program stops talking for 1 s ...
             "COM_OBL_RC_ACT": 4,        # ... and PX4 lands by itself
             "SIM_BAT_DRAIN": 1080.0,    # 18 minutes, as in the energy model
+            "EKF2_EV_CTRL": 1,          # also believe the position we send: see send_position
+            "EKF2_EV_DELAY": 0.0, "EKF2_EVP_NOISE": 0.15,
             **(params or {}),
         }
         for loop in (self._read_loop, self._truth_loop, self._send_loop):
@@ -114,6 +117,8 @@ class Px4Link:
                     self.offboard = (m.custom_mode >> 16) & 0xFF == OFFBOARD
                 elif kind == "EXTENDED_SYS_STATE":
                     self.on_ground = m.landed_state == mav.MAV_LANDED_STATE_ON_GROUND
+                elif kind == "GPS_RAW_INT":
+                    self.gps = m.fix_type >= 3
                 elif kind == "STATUSTEXT":
                     self.messages.append(m.text)
                 elif kind == "GPS_GLOBAL_ORIGIN" and not self._flown:
@@ -158,6 +163,16 @@ class Px4Link:
                 self.truth_quat, self.truth_at = q, time.monotonic()
 
     # --- outgoing ---
+    def send_position(self, x, y):
+        """Where the towers say the drone is. It keeps PX4 flying when GPS is lost; while there
+        is GPS, PX4 only learns how the two differ. Send it often: five times a second at least."""
+        (_, _, z), yaw = self.estimate
+        self.link.mav.vision_position_estimate_send(0, x, -y, -z, 0, 0, -yaw)
+
+    def lose_gps(self, lost=True):
+        """For tests: the simulated receiver sees no satellites."""
+        self.set_param("SIM_GPS_USED", 0 if lost else 10)
+
     def _send_loop(self):
         """Setpoints at 20 Hz. PX4 leaves offboard mode if they stop."""
         n = 0
