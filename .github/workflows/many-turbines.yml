@@ -1,0 +1,38 @@
+name: train on more turbines
+# An experiment: see perception/train_many_turbines.py. Changes no saved model.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - perception/train_many_turbines.py
+      - .github/workflows/many-turbines.yml
+permissions:
+  contents: read
+jobs:
+  train:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: quick, args: "--most 15 --old 60 --nordtank 6 --seeds 1"}
+          - {name: full, args: ""}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy "opencv-python-headless<5"
+      - run: bash simulation/setup/04_blade_detector_data.sh
+      - run: |
+          curl -fL --retry 5 -A blade-detector-test -o wtbs.zip https://ndownloader.figshare.com/files/53997608
+          mkdir ~/data/wtbs2025
+          python -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' wtbs.zip ~/data/wtbs2025
+      - run: python perception/train_many_turbines.py --wtbs ~/data/wtbs2025 --out results ${{ matrix.args }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: many-turbines-${{ matrix.name }}
+          path: |
+            results/many_turbines.json
+            results/*.npz

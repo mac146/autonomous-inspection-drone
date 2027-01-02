@@ -215,12 +215,12 @@ def overlap(box, truth):
     return inter / max(1e-9, w * h + area - inter), inter / max(1e-9, w * h)
 
 
-def score(names, predict):
+def score(names, predict, boxes_of=load_boxes):
     """Defects found, and share of alarms that touch real damage."""
     found = shown = good = alarms = tight = photos_hit = 0
     by_class = {}
     for n in names:
-        truth, boxes = load_boxes(n), predict(n)
+        truth, boxes = boxes_of(n), predict(n)
         hits = [any(overlap(b, t)[0] >= 0.10 for b in boxes) for t in truth]
         tight += sum(any(overlap(b, t)[0] >= 0.50 for b in boxes) for t in truth)
         for t, hit in zip(truth, hits):
