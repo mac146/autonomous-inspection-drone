@@ -1,0 +1,29 @@
+name: real drone photos
+# Tests the detector on photos a real drone took. They stay on GitHub's computer: they are large
+# and their licence allows testing but not commercial use. See perception/evaluate_real_drone.py.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - perception/evaluate_real_drone.py
+      - perception/blade_detector.py
+      - perception/models/blade_head.npz
+      - .github/workflows/real-photos.yml
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy opencv-python-headless
+      - run: bash simulation/setup/04_blade_detector_data.sh --network-only
+      - run: python perception/evaluate_real_drone.py --out results/real_drone.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-drone-results
+          path: results/real_drone.json
