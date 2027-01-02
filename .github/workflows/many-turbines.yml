@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - perception/train_many_turbines.py
+      - perception/healthy_frames.py
       - .github/workflows/many-turbines.yml
 permissions:
   contents: read
@@ -29,7 +30,8 @@ jobs:
           curl -fL --retry 5 -A blade-detector-test -o wtbs.zip https://ndownloader.figshare.com/files/53997608
           mkdir ~/data/wtbs2025
           python -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' wtbs.zip ~/data/wtbs2025
-      - run: python perception/train_many_turbines.py --wtbs ~/data/wtbs2025 --out results ${{ matrix.args }}
+      - run: python perception/healthy_frames.py ~/data/healthy
+      - run: python perception/train_many_turbines.py --wtbs ~/data/wtbs2025 --healthy ~/data/healthy --out results ${{ matrix.args }}
       - uses: actions/upload-artifact@v4
         with:
           name: many-turbines-${{ matrix.name }}

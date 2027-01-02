@@ -6,6 +6,7 @@ Runs on GitHub's computers (.github/workflows/many-turbines.yml). Two training s
 licences allow any use:
   old  the 1,065 photos of train_blade_detector.py (CC BY 4.0)
   new  WTBs2025, 7,544 photos from wind farms (CC0, doi 10.6084/m9.figshare.28876406)
+  healthy  frames of undamaged blades, see healthy_frames.py (CC BY 4.0); some videos kept for testing
 Tested on the Nordtank photos of evaluate_real_drone.py, which are never used for training or
 for choosing anything. Training photos that look like a copy of a test photo are left out.
 
@@ -28,6 +29,7 @@ import cv2
 import numpy as np
 
 from perception import evaluate_real_drone as real
+from perception import healthy_frames
 from perception import train_blade_detector as t
 from perception.blade_detector import Backbone, cells_to_boxes, score_cells
 
@@ -135,6 +137,7 @@ def on_nordtank(head, tiles, side):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--wtbs", type=Path, required=True)
+    ap.add_argument("--healthy", type=Path, required=True, help="folder of healthy_frames.py")
     ap.add_argument("--most", type=int, default=450, help="new photos per kind of damage")
     ap.add_argument("--old", type=int, default=2000)
     ap.add_argument("--nordtank", type=int, default=48)
@@ -157,8 +160,19 @@ def main():
             if b:
                 n = f"{folder.name}/{pictures[i].stem}"
                 path[n], boxes[n], source[n] = pictures[i], b, "new"
+    on_blade, healthy_test = {}, []
+    for picture in sorted(args.healthy.glob("*/*[0-9].png")):
+        mask = cv2.imread(str(picture.with_name(picture.stem + "_mask.png")), cv2.IMREAD_GRAYSCALE)
+        share = cv2.resize((mask > 127).astype(np.float32), (t.GRID, t.GRID),
+                           interpolation=cv2.INTER_AREA)
+        if (share > 0.5).sum() < 30:
+            continue                 # hardly any blade in sight
+        n = f"healthy/{picture.parent.name}/{picture.stem}"
+        path[n], boxes[n], source[n], on_blade[n] = picture, [], "healthy", share > 0.5
+        if int(picture.parent.name) in healthy_frames.TEST:
+            healthy_test.append(n)
     names = list(path)
-    print(Counter(source.values()), Counter(boxes[n][0][4] for n in names), flush=True)
+    print(Counter(source.values()), Counter(boxes[n][0][4] for n in names if boxes[n]), flush=True)
 
     # the test photos, cut into squares as in evaluate_real_drone.py
     marked = json.loads(real.get(real.MARKS))
@@ -225,14 +239,16 @@ def main():
                  "groups": len(set(group.values())), "groups_in_both_sets": len(both)}
         print(json.dumps(facts), flush=True)
         names = [n for n in names if n not in copies]
-        parts = t.split_groups(names, [group[n] for n in names])
+        marked_ones = [n for n in names if source[n] != "healthy"]
+        parts = t.split_groups(marked_ones, [group[n] for n in marked_ones])
+        parts["train"] += [n for n in names if source[n] == "healthy" and n not in healthy_test]
         for n, (f, _, _) in zip(parts["train"], pool.imap(
                 look, [(path[n], None, True) for n in parts["train"]], 8)):
             flipped[n] = f
 
     def labels(n, mirrored=False):
         lab = t.cell_labels(boxes[n], mirrored)
-        if boxes[n][0][4] in NOT_DAMAGE:
+        if boxes[n] and boxes[n][0][4] in NOT_DAMAGE:
             lab[lab == 1] = -1
         return lab
 
@@ -243,8 +259,14 @@ def main():
         xs, ys = [], []
         for n in use:
             for f, lab in ((grids[n], labels(n)), (flipped[n], labels(n, True))):
-                for value in (0, 1):
-                    i = rng.permutation(np.flatnonzero(lab == value))[:CELLS]
+                if n in on_blade:    # all clean: two thirds from the blade, the rest from around it
+                    blade = (on_blade[n] if f is grids[n] else on_blade[n][:, ::-1]).ravel()
+                    picks = [(0, np.concatenate([
+                        rng.permutation(np.flatnonzero(blade))[:CELLS * 2 // 3],
+                        rng.permutation(np.flatnonzero(~blade))[:CELLS // 3]]))]
+                else:
+                    picks = [(v, rng.permutation(np.flatnonzero(lab == v))[:CELLS]) for v in (0, 1)]
+                for value, i in picks:
                     xs.append(f[i])
                     ys.append(np.full(len(i), value, np.float32))
         return np.concatenate(xs), np.concatenate(ys)
@@ -259,7 +281,7 @@ def main():
         return {k: r[k] for k in ("defects", "defects_found", "alarms_on_real_damage", "f1")}
 
     out = {"facts": facts, "runs": []}
-    for which in (("old",), ("new",), ("old", "new")):
+    for which in (("old",), ("new",), ("old", "new"), ("old", "new", "healthy")):
         for seed in range(args.seeds):
             rng = np.random.default_rng(seed)
             head = t.train_head(*cells([n for n in parts["train"] if source[n] in which], rng), rng)
@@ -269,6 +291,9 @@ def main():
             row = {"trained_on": "+".join(which), "seed": seed, "threshold": round(float(best[1]), 2)}
             for name in ("old", "new"):
                 row[f"test_{name}"] = photo_score(head, of("test", (name,)), best[1])
+            alarms = [bool(cells_to_boxes(score_cells(grids[n].astype(np.float32), head),
+                                          best[1], 1000, 1000)) for n in healthy_test if n in names]
+            row["healthy_frames_with_alarm"] = f"{sum(alarms)} of {len(alarms)}"
             for side in (640, 1024):
                 row[f"nordtank_{side}"] = on_nordtank(head, tiles, side)
             out["runs"].append(row)
