@@ -45,6 +45,8 @@ ZOOM_LAST_PHOTOS, ZOOM_LAST_S = 2, 5.0   # wait for these at the end of a blade,
 ZOOM_LOST, ZOOM_SEARCH_M = 2, 0.6 # photos without the blade: then look this far beside it
 ZOOM_SEARCH_MAX_S = 4.0           # longest stop for that, per blade side; the tower may hide it
 ZOOM_SEEN_AGAIN = 0.5             # share of close-up photos that must show the damage again
+BATTERY_CHANGE_S = 30.0           # on the pad, before it flies on
+SPARE_PCT = 4.0                   # kept above the critical battery when planning a turbine
 REACHED_M = 0.8                   # gusts make a tighter tolerance unreachable
 # Measured on PX4: this drone cannot fly faster than about 9.5 m/s through the air.
 MAX_WIND = 5.0                    # m/s, average at takeoff
@@ -115,9 +117,14 @@ class Autopilot:
     """Flies the turbine line, looks for defects with the camera, asks the engine."""
 
     def __init__(self, engine, turbines, on_event, close_look_s=DWELL_S, blades=False,
-                 find_towers=False, zoom=False):
+                 find_towers=False, zoom=False, recharge=False):
         self.engine, self.turbines, self.on_event = engine, turbines, on_event
         self.close_look_s, self.blades, self.find_towers = close_look_s, blades, find_towers
+        self.recharge = recharge     # land for a fresh battery and fly on, instead of giving up
+        self.unfinished = False      # went home with turbines left
+        self.sides_done: set = set()     # (turbine number, side, blade) scanned to the end
+        self.progress = None         # how far it was at the last battery change
+        self.battery = 100.0
         self.zoom = zoom             # an aimed camera and a detector trained on real damage
         self.blade_speed = ZOOM_BLADE_SPEED if zoom else BLADE_SPEED
         self.damage = "damage" if zoom else "corrosion"
@@ -127,6 +134,7 @@ class Autopilot:
         self.tracking = False        # has the camera found any blade yet
         self.unseen, self.searched_s = 0, 0.0    # photos since the blade was seen; time searching
         self.last_photos, self.last_s = 0, 0.0   # judged, and time waited, at a blade's end
+        self.views: list = []        # (size in metres, kind) in each of those photos
         self.places: list = []       # (metres from the hub, doubt) of each sighting of one spot
         self.looks = self.hits = 0   # photos taken in this close look, and showing the damage
         self.safety = SafetyPolicy()
@@ -254,6 +262,9 @@ class Autopilot:
             x, y, z = getattr(d, "taken_from", pos)
             height, left = d.locate(z, distance + sign * (pos[0] - x))
             s = self._sighting(t, y + sign * left, height, d.confidence)
+            if s and getattr(d, "size", 0):
+                s["size"] = d.size * math.hypot(distance + sign * (pos[0] - x), left, height - z)
+                s["kind"] = d.kind
             if s is None or any(all(j[k] == s[k] for k in ("id", "blade", "side"))
                                 and abs(j["at"] - s["at"]) < SAME_DEFECT_M for j in self.judged):
                 continue
@@ -329,7 +340,8 @@ class Autopilot:
 
     def _energy_plan(self, pos, battery):
         """What the engine needs to budget energy: known in flight, no ground truth."""
-        ahead = self.turbines[self.i + 1:]
+        # With a fresh battery waiting at the pad, only this turbine and the way back count.
+        ahead = [] if self.recharge else self.turbines[self.i + 1:]
         stops = [(pos[0], pos[1])] + [(t.x - TOWER_RADIUS - STANDOFF, t.y) for t in ahead] + [PAD[:2]]
         legs = [math.dist(a, b) for a, b in zip(stops, stops[1:])]
         metres = sum(legs)
@@ -377,18 +389,45 @@ class Autopilot:
     def _finish_mark(self):
         self.judged.append(self.focus)
         self.phase = "SCAN" if self.focus["blade"] is None else "BLADES"
-        self.focus, self.seen, self.places = None, 0, []
+        self.focus, self.seen, self.places, self.views = None, 0, [], []
 
-    def stop_early(self):
+    def stop_early(self, battery=False):
         """The flight ends here. Say what was being examined, and what was never reached."""
         if self.zoom and self.focus and self.hits >= ZOOM_SEEN_AGAIN * self.looks:
             self._report(self.focus["conf"], False)
             self.focus = None
+        if self.phase != "HOME" and battery and self._go_on_later():
+            return
         if self.phase != "HOME":
             for t in self.turbines[self.i:]:
                 self.not_inspected.append((t.id, "all or part of it", "the flight ended early"))
             self.on_event("warning", "Not fully inspected: "
                           + ", ".join(t.id for t in self.turbines[self.i:]))
+
+    def _go_on_later(self):
+        """Fly on with a fresh battery? Not if the last one brought it no further."""
+        now = self.i, len(self.sides_done)
+        if not self.recharge or self.i >= len(self.turbines) or now == self.progress:
+            return False
+        self.progress, self.unfinished = now, True
+        return True
+
+    def resume(self):
+        """Take off again and go on where it stopped."""
+        self.unfinished, self.phase, self.pad, self.timer, self.seen = False, "CLIMB", None, 0.0, 0
+        self.facing, self.focus, self.spotted, self.held_s = 0.0, None, None, 0.0
+        self.tower_fixes, self.stops = [], []
+        self.drift, self.unseen, self.searched_s, self.places = RotorDrift(), 0, 0.0, []
+        self.views = []
+        self.last_photos, self.last_s = 0, 0.0
+        self.on_event("info", f"Fresh battery: going on at {self.turbines[self.i].id}")
+
+    def _enough_for_next(self):
+        """Battery for the flight to the current turbine, all of its blades, and home?"""
+        t = self.turbines[self.i]
+        seconds = (self._leg_s() + self._scan_s() + math.dist((t.x, t.y), PAD[:2]) / PLAN_SPEED)
+        need = 100 * (self.pace * seconds + LANDING_S) * HOVER_WH_S / BATTERY_WH
+        return self.battery - need > self.safety.critical_battery + SPARE_PCT
 
     def _next_turbine(self):
         self.planned_s += self._leg_s() + self._scan_s()
@@ -396,11 +435,17 @@ class Autopilot:
         self.seen, self.timer, self.facing = 0, 0.0, 0.0
         self.tower_fixes, self.angles, self.stops = [], [], []
         self.drift, self.unseen, self.searched_s, self.places = RotorDrift(), 0, 0.0, []
+        self.views = []
         self.phase = "APPROACH" if self.i < len(self.turbines) else "HOME"
+        if self.recharge and self.phase == "APPROACH" and not self._enough_for_next() \
+                and self._go_on_later():
+            self.on_event("info", f"Not enough battery for {self.turbines[self.i].id}: "
+                          "home for a fresh one first")
+            self.phase = "HOME"
 
     def _apply(self, action, relooked=False):
         if action == Action.RETURN_TO_BASE.value:
-            self.stop_early()
+            self.stop_early(battery=True)
             self.phase = "HOME"
         elif action == Action.INVESTIGATE_ANOMALY.value:
             self.phase, self.timer, self.looks, self.hits = "DWELL", 0.0, 0, 0
@@ -412,6 +457,22 @@ class Autopilot:
                 self._report(self.focus["conf"], False)
             self._finish_mark()
 
+    def _remember(self, sighting):
+        self.places.append((sighting["at"], sighting["doubt"]))
+        if "size" in sighting:
+            self.views.append((sighting["size"], sighting["kind"]))
+
+    def _looks_like(self):
+        """Size and kind of the damage, from all photos of it: one alone can be wrong."""
+        if not self.views:
+            return {}
+        sizes, kinds = sorted(v[0] for v in self.views), [v[1] for v in self.views]
+        out = {"size_cm": round(100 * sizes[len(sizes) // 2])}
+        likely = max(set(kinds), key=kinds.count)
+        if likely and kinds.count(likely) > len(kinds) / 2:
+            out["damage_type"] = likely
+        return out
+
     def _report(self, conf, up_close=True):
         if self.places:
             # The drone's position wanders along a blade unseen, so trust the surest sightings.
@@ -420,11 +481,15 @@ class Autopilot:
             y, z = self._on_axis(self.turbines[self.i], self.focus["blade"], at)
             self.focus = {**self.focus, "at": at, "y": y, "z": z}
         finding = {**self.place(self.focus), "confidence": round(conf, 2),
-                   "anomaly_type": self.damage, "seen_up_close": up_close}
+                   "anomaly_type": self.damage, "seen_up_close": up_close,
+                   **self._looks_like()}
         self.findings.append(finding)
         where = (f"at {finding['height']} m" if self.focus["blade"] is None
                  else self._where(self.focus))
-        self.on_event("finding", f"{self.focus['id']}: {self.damage} {where} "
+        what = finding.get("damage_type", self.damage)
+        if "size_cm" in finding:
+            what += f", about {finding['size_cm']} cm,"
+        self.on_event("finding", f"{self.focus['id']}: {what} {where} "
                       f"({finding['confidence']:.0%} sure"
                       + (")" if up_close else ", not examined up close)"))
 
@@ -481,7 +546,7 @@ class Autopilot:
             return False
         found = self._candidate(pos, detections)
         if found and "doubt" in found:
-            self.places.append((found["at"], found["doubt"]))
+            self._remember(found)
         # Zoom photos come slowly and one in a few misses, so one miss does not start over.
         if found:
             self.stale = self.stale if self.seen else 1
@@ -492,7 +557,7 @@ class Autopilot:
             self.seen = max(0, self.seen - 1) if self.zoom else 0
         self.spotted = found or (self.spotted if self.seen else None)
         if not self.spotted:
-            self.places = []
+            self.places, self.views = [], []
         if self.seen < CONFIRM_FRAMES:
             return False
         if not found:
@@ -503,11 +568,12 @@ class Autopilot:
 
     def step(self, dt, pos, battery, detections, frame_id):
         """Return (target point, speed limit)."""
+        self.battery = battery
         if self.phase not in ("DWELL", "RELOOK"):
             self.moving_s += dt
         if self.phase != "HOME" and battery <= self.safety.critical_battery:
             self.on_event("warning", "Battery critical: returning to base")
-            self.stop_early()
+            self.stop_early(battery=True)
             self.phase = "HOME"
         if self.phase == "HOME":
             return None, MAX_SPEED
@@ -556,8 +622,10 @@ class Autopilot:
                 self.look_from = (t.x + ROTOR_X - pos[0] - CAM_FORWARD, t.y - pos[1], HUB_Z - pos[2])
                 if t.rotor_deg is not None:
                     self.on_event("info", f"{t.id}: blades stopped at {t.rotor_deg:.0f} degrees")
-                    self.stops, self.phase = self._plan_blades(), "BLADES"
-                    self.first_back = next(s for s in self.stops if s[0] == "back")
+                    self.stops = [s for s in self._plan_blades()
+                                  if (self.i, s[0], s[1]) not in self.sides_done]
+                    self.phase = "BLADES"
+                    self.first_back = next((s for s in self.stops if s[0] == "back"), None)
                 elif self.timer > FIND_TIMEOUT_S:
                     self._skip("blades", "their angle could not be seen")
                     self._next_turbine()
@@ -600,9 +668,11 @@ class Autopilot:
                     self.last_s += dt
                     if self.last_photos < ZOOM_LAST_PHOTOS and self.last_s < ZOOM_LAST_S:
                         return target, self.blade_speed
-                self.stops.pop(0)
+                done = self.stops.pop(0)
+                if done[3]:
+                    self.sides_done.add((self.i, *done[:2]))
                 self.held_s, self.spotted, self.seen = 0.0, None, 0
-                self.unseen, self.searched_s, self.places = 0, 0.0, []
+                self.unseen, self.searched_s, self.places, self.views = 0, 0.0, [], []
                 self.last_photos, self.last_s = 0, 0.0
             return target, scan_speed if scanning else MAX_SPEED
 
@@ -614,7 +684,7 @@ class Autopilot:
                 again = self._candidate(pos, detections)
                 self.hits += again is not None
                 if again and "doubt" in again:
-                    self.places.append((again["at"], again["doubt"]))
+                    self._remember(again)
         if self.phase == "RELOOK" and self.timer >= RELOOK_S:
             again = self._candidate(pos, detections)
             if again is None:
@@ -655,6 +725,8 @@ class Pilot:
         self.input_at = -1e9
         self.energy_wh = BATTERY_WH
         self.auto = None
+        self.waiting = None          # the autopilot, while it goes home for a fresh battery
+        self.waited_s = 0.0
         self.vel = (0.0, 0.0, 0.0)
         self.warning = None
         self.obstacles = None        # an obstacles.Avoider, if a LiDAR looks all round
@@ -682,11 +754,13 @@ class Pilot:
                 return               # a forced return cannot be cancelled
             if self.mode in ("AUTO", "HOME"):
                 self.on_event("info", "You have control")
-            self.mode, self.auto = "MANUAL", None
+            self.mode, self.auto, self.waiting = "MANUAL", None, None
 
-    def _stop_early(self):
+    def _stop_early(self, battery=False):
+        """Only an empty battery is a reason to take off again; wind is not."""
         if self.auto:
-            self.auto.stop_early()
+            self.auto.stop_early(battery)
+        self.waiting = self.auto if battery and self.auto and self.auto.unfinished else None
 
     def _critical(self):
         return SafetyPolicy().critical_battery
@@ -695,7 +769,7 @@ class Pilot:
         if self.mode == "LANDING" or (name in ("takeoff", "auto") and self._too_windy()):
             return
         if name == "stop":
-            self.input = (0.0, 0.0, 0.0, 0.0)
+            self.input, self.waiting = (0.0, 0.0, 0.0, 0.0), None
             if self.mode != "LANDED":
                 self.mode, self.auto = "MANUAL", None
         elif name == "takeoff" and self.mode == "LANDED":
@@ -705,11 +779,14 @@ class Pilot:
         elif name == "auto" and self.mode != "AUTO" and self.battery > self._critical():
             self.auto = Autopilot(self.engine, self.turbines, self.on_event,
                                   self.site.close_look_s, self.site.blades,
-                                  self.site.map_error_m > 0, self.site.zoom)
-            self.mode = "AUTO"
+                                  self.site.map_error_m > 0, self.site.zoom,
+                                  self.site.recharge)
+            self.mode, self.waiting = "AUTO", None
             self.on_event("info", "Autopilot started")
-        elif name == "home" and self.mode != "LANDED":
-            self.mode = "HOME"
+        elif name == "home":
+            self.waiting = None
+            if self.mode != "LANDED":
+                self.mode = "HOME"
 
     def _ground_speed_limit(self, speed, d, dist):
         """Slow down into the wind so the drone keeps control margin for gusts."""
@@ -766,11 +843,18 @@ class Pilot:
 
         if self.mode not in ("LANDED", "HOME", "LANDING") and self.battery <= self._critical():
             self.on_event("warning", "Battery critical: returning to base")
-            self._stop_early()
+            self._stop_early(battery=True)
             self.mode, self.auto = "HOME", None
 
         if self.obstacles:
             watch(self, now, pos, yaw)
+
+        if self.mode == "LANDED" and self.waiting:
+            self.waited_s += dt
+            calm = self.wind <= MAX_WIND and self.wind_to_towers <= MAX_WIND_TO_TOWERS
+            if self.waited_s >= BATTERY_CHANGE_S and calm:
+                self.auto, self.waiting, self.mode = self.waiting, None, "AUTO"
+                self.auto.resume()
 
         if self.mode == "MANUAL":
             fwd, left, up, turn_in = (
@@ -796,6 +880,7 @@ class Pilot:
                 target, speed = self.auto.step(dt, pos, self.battery, detections, frame_id)
                 if target is None:
                     self.mode = "HOME"
+                    self.waiting = self.auto if self.auto.unfinished else None
             if target is None:
                 # Once descending over the pad, do not climb again for a small drift.
                 reach = 0.5 if pos[2] > 2.8 else 1.5
@@ -803,9 +888,10 @@ class Pilot:
                 target = PAD if near else (PAD[0], PAD[1], clamp(pos[2], 3.0, SCAN_TOP))
                 speed = MAX_CLIMB if near else MAX_SPEED
                 if near and (pos[2] - PAD[2] < 0.15 or self.on_ground):
-                    self.mode, self.auto = "LANDED", None
+                    self.mode, self.auto, self.waited_s = "LANDED", None, 0.0
                     self.energy_wh = BATTERY_WH
-                    self.on_event("info", "Landed and recharged")
+                    self.on_event("info", "Landed: changing the battery" if self.waiting
+                                  else "Landed and recharged")
             want = self._steer(pos, target, speed)
             facing = self.auto.facing if self.mode == "AUTO" else 0.0
             err = math.remainder(facing - yaw, 2 * math.pi)

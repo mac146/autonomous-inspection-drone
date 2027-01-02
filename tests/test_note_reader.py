@@ -8,7 +8,8 @@ from benchmarking.flight_runner import run_flight_scenario
 from benchmarking.notes_benchmark import load
 from decision_engine.budget_planner import BudgetPlannerEngine
 from decision_engine.note_reader import (
-    CallBudgetExceeded, InformedPlanner, JevNoteReader, ServiceRefused, keyword_reader)
+    CallBudgetExceeded, InformedPlanner, JevNoteReader, ServiceRefused, by_urgency, keyword_reader,
+    read_notes)
 from dynamics.energy import FlightEnergyModel
 from missions.wind_farm import random_wind_farm_mission
 
@@ -17,6 +18,24 @@ MODEL = FlightEnergyModel(0.0025, 0.016568, 0.0265, 18.0, 7.6)
 
 def reply(choice):
     return {"answers": {"urgency": {"choice": choice, "confidence": 0.9}}}
+
+
+def test_urgent_turbines_are_flown_to_first_and_unread_ones_keep_their_label():
+    class T:
+        def __init__(self, name, priority):
+            self.id, self.priority = name, priority
+    notes = {"T1": "No cracks found.", "T3": "Crack on blade A, not repaired yet."}
+    site = by_urgency([T("T1", "high"), T("T2", "low"), T("T3", "low")], read_notes(notes))
+    assert [(t.id, t.priority) for t in site] == [("T3", "high"), ("T1", "normal"), ("T2", "low")]
+
+
+def test_without_a_key_jev_is_replaced_by_the_keyword_reader(tmp_path, monkeypatch, capsys):
+    def no_key(*_):
+        raise RuntimeError("no key")
+    monkeypatch.setattr("decision_engine.typesafe_model._load_credentials", no_key)
+    notes = {"T1": "Crack on blade A, not repaired yet.", "T2": "No cracks found."}
+    assert read_notes(notes, "jev", tmp_path / "c.json") == {"T1": True, "T2": False}
+    assert "keywords" in capsys.readouterr().out
 
 
 def test_keyword_reader_handles_negation_repair_and_open_damage():

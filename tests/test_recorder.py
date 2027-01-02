@@ -79,6 +79,23 @@ def test_text_in_the_report_is_escaped(tmp_path):
     assert "<script>" not in fly(tmp_path, [finding("<script>")])[2]
 
 
+def test_growth_since_the_last_flight_is_pointed_out():
+    def flight(size):
+        f = finding()
+        if size:
+            f["size_cm"] = size
+        return {"findings": [f], "checked": []}
+    assert compare(flight(30), flight(12))[0] == ["GROWN from about 12 cm to 30 cm"]
+    assert compare(flight(14), flight(12))[0][0].startswith("seen before, about the same size")
+    assert compare(flight(None), flight(12))[0] == ["seen before"]
+
+
+def test_cracks_and_big_damage_come_first():
+    assert severity(finding(damage_type="crack"), "normal") == "High"
+    assert severity(finding(size_cm=45), "low") == "Medium"
+    assert severity(finding(damage_type="corrosion", size_cm=5), "normal") == "Medium"
+
+
 def test_provisional_severity_follows_priority_and_doubt():
     assert severity(finding(), "high") == "High" and severity(finding(), "low") == "Low"
     assert severity(finding(confidence=0.5), "normal") == "Low"

@@ -1,0 +1,99 @@
+{
+ "classes": [
+  "corrosion",
+  "crack",
+  "crazing",
+  "lightning strike",
+  "surface wear"
+ ],
+ "decay": 0.03,
+ "sure": 0.5,
+ "validation": {
+  "boxes": 239,
+  "right": 0.874,
+  "right_averaged_over_types": 0.919,
+  "named": 0.895,
+  "right_when_named": 0.921,
+  "table": {
+   "corrosion": {
+    "corrosion": 24,
+    "crack": 0,
+    "crazing": 1,
+    "lightning strike": 1,
+    "surface wear": 1
+   },
+   "crack": {
+    "corrosion": 0,
+    "crack": 10,
+    "crazing": 0,
+    "lightning strike": 0,
+    "surface wear": 0
+   },
+   "crazing": {
+    "corrosion": 3,
+    "crack": 4,
+    "crazing": 96,
+    "lightning strike": 0,
+    "surface wear": 7
+   },
+   "lightning strike": {
+    "corrosion": 0,
+    "crack": 0,
+    "crazing": 0,
+    "lightning strike": 14,
+    "surface wear": 0
+   },
+   "surface wear": {
+    "corrosion": 2,
+    "crack": 0,
+    "crazing": 10,
+    "lightning strike": 1,
+    "surface wear": 65
+   }
+  }
+ },
+ "test": {
+  "boxes": 229,
+  "right": 0.904,
+  "right_averaged_over_types": 0.922,
+  "named": 0.908,
+  "right_when_named": 0.928,
+  "table": {
+   "corrosion": {
+    "corrosion": 31,
+    "crack": 0,
+    "crazing": 0,
+    "lightning strike": 0,
+    "surface wear": 1
+   },
+   "crack": {
+    "corrosion": 0,
+    "crack": 34,
+    "crazing": 0,
+    "lightning strike": 0,
+    "surface wear": 0
+   },
+   "crazing": {
+    "corrosion": 4,
+    "crack": 2,
+    "crazing": 77,
+    "lightning strike": 0,
+    "surface wear": 6
+   },
+   "lightning strike": {
+    "corrosion": 0,
+    "crack": 0,
+    "crazing": 1,
+    "lightning strike": 9,
+    "surface wear": 0
+   },
+   "surface wear": {
+    "corrosion": 1,
+    "crack": 0,
+    "crazing": 4,
+    "lightning strike": 3,
+    "surface wear": 56
+   }
+  }
+ }
+}

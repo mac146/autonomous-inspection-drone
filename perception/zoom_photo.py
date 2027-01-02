@@ -141,6 +141,9 @@ class ZoomDetection:
     pitch: float
     taken_from: tuple            # drone position when the photo was taken
 
+    size: float = 0.0            # its longer side, as the tangent of an angle too
+    kind: str | None = None      # crack, corrosion, ...; None when the detector is not sure
+
     def locate(self, camera_z, distance):
         """(height, offset to the left) in metres on a surface straight ahead."""
         forward = math.cos(self.pitch) - self.up * math.sin(self.pitch)
@@ -224,5 +227,6 @@ def from_boxes(found, crop_side, photo_side, hfov, yaw, pitch, pos):
     for d in found:
         x, y, w, h = d.box
         out.append(ZoomDetection(d.confidence, (x + w / 2 - crop_side / 2) / focal,
-                                 (crop_side / 2 - y - h / 2) / focal, yaw, pitch, tuple(pos)))
+                                 (crop_side / 2 - y - h / 2) / focal, yaw, pitch, tuple(pos),
+                                 max(w, h) / focal, getattr(d, "kind", None)))
     return out

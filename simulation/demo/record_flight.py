@@ -97,7 +97,7 @@ def main():
     ap.add_argument("--wind", default="4")
     ap.add_argument("--site", choices=["photos", "obstacles_photos"], default="photos")
     ap.add_argument("--seed", type=int, default=0, help="another layout of damage; 0: the usual")
-    ap.add_argument("--limit", type=float, default=1200, help="seconds")
+    ap.add_argument("--limit", type=float, default=2100, help="seconds")
     ap.add_argument("--port", type=int, default=8772, help="two flights need two ports")
     ap.add_argument("--no-film", action="store_true", help="only score the flight")
     args = ap.parse_args()
@@ -139,7 +139,7 @@ def main():
                     s["t"] = frame / FPS
                     out.write(json.dumps(s) + "\n")
                     flown |= s["pos"][2] > 3
-                    if flown and s["mode"] == "LANDED":
+                    if flown and s["mode"] == "LANDED" and not s.get("changing_battery"):
                         landed_at = landed_at or frame
                         if frame - landed_at > 3 * FPS:
                             break

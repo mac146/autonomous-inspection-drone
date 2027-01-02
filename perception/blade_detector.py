@@ -19,6 +19,7 @@ from perception.camera_detector import Detection
 
 BACKBONE = Path(os.environ.get("BLADE_BACKBONE", Path.home() / "data" / "mobilenetv2-7.onnx"))
 HEAD = Path(__file__).parent / "models" / "blade_head.npz"
+TYPES = HEAD.with_name("damage_types.npz")
 SIDE = 640                       # network input; the grid is SIDE / 16
 MEAN = np.array([0.485, 0.456, 0.406], np.float32)
 STD = np.array([0.229, 0.224, 0.225], np.float32)
@@ -65,16 +66,47 @@ def cells_to_boxes(scores, threshold, width, height, min_cells=2):
     return sorted(out, key=lambda b: -b[4])
 
 
+def pooled(features, box):
+    """Average of the grid cells under a box, given as shares (x0, y0, x1, y1) of the picture."""
+    grid = int(round(len(features) ** 0.5))
+    x0, y0, x1, y1 = box
+    cols = slice(min(grid - 1, int(x0 * grid)), max(int(x0 * grid) + 1, int(np.ceil(x1 * grid))))
+    rows = slice(min(grid - 1, int(y0 * grid)), max(int(y0 * grid) + 1, int(np.ceil(y1 * grid))))
+    return features.reshape(grid, grid, -1)[rows, cols].mean((0, 1))
+
+
+class DamageTypes:
+    """Crack, corrosion or something else, from train_damage_types.py. None: not sure."""
+
+    def __init__(self, path=TYPES):
+        with np.load(path) as z:
+            self.model = dict(z)
+        self.names = [str(n) for n in self.model["classes"]]
+
+    def __call__(self, features, box):
+        m = self.model
+        z = (pooled(features, box) - m["mean"]) / m["std"] @ m["w"][:-1] + m["w"][-1]
+        p = np.exp(z - z.max())
+        p /= p.sum()
+        return self.names[int(p.argmax())] if p.max() >= m["sure"] else None
+
+
 class BladeDetector:
     def __init__(self, backbone=BACKBONE, head=HEAD, zoom=False):
         """zoom: for the drone's zoom camera, whose sightings are confirmed by more pictures."""
         self.backbone = Backbone(backbone)
         self.head = dict(np.load(head))
+        self.types = DamageTypes() if TYPES.exists() else None
         self.threshold = float(self.head["zoom_threshold" if zoom else "threshold"])
 
     def __call__(self, rgb: np.ndarray, hfov: float = 1.2) -> list:
         h, w = rgb.shape[:2]
-        boxes = cells_to_boxes(score_cells(
-            (self.backbone(rgb) - self.head["center"]) @ self.head["axes"], self.head),
-                               self.threshold, w, h)
-        return [Detection(b[:4], round(b[4], 2), (w, h), hfov) for b in boxes]
+        features = (self.backbone(rgb) - self.head["center"]) @ self.head["axes"]
+        out = []
+        for x, y, bw, bh, sure in cells_to_boxes(score_cells(features, self.head),
+                                                 self.threshold, w, h):
+            found = Detection((x, y, bw, bh), round(sure, 2), (w, h), hfov)
+            if self.types:
+                found.kind = self.types(features, (x / w, y / h, (x + bw) / w, (y + bh) / h))
+            out.append(found)
+        return out

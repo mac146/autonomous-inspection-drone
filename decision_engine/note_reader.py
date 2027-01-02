@@ -176,6 +176,32 @@ class JevNoteReader:
         return keyword_reader(note) if reply is None else reply["choice"] == "URGENT"
 
 
+def read_notes(notes, reader="keywords", cache="results/jev_notes.json"):
+    """{turbine: urgent?}, read before takeoff. Jev is asked once per note, never again."""
+    if reader == "jev":
+        ask = JevNoteReader(cache, max_calls=10 ** 9)
+        ask.max_calls = ask.data["calls"] + 2 * len(notes)       # one retry each, no more
+    else:
+        ask = keyword_reader
+    out = {}
+    for turbine, note in notes.items():
+        try:
+            out[turbine] = bool(ask(note))
+        except (RuntimeError, OSError) as exc:       # no key, no network, no credit
+            print(f"[warning] Jev did not answer ({exc}): reading the notes by keywords", flush=True)
+            ask = keyword_reader
+            out[turbine] = ask(note)
+    return out
+
+
+def by_urgency(turbines, urgent):
+    """The turbines with urgent notes first, as high priority. One without a note keeps its own."""
+    for t in turbines:
+        if t.id in urgent:
+            t.priority = "high" if urgent[t.id] else "normal"
+    return sorted(turbines, key=lambda t: not urgent.get(t.id, False))
+
+
 # ---------------------------------------------------------------- planner
 class InformedPlanner(BudgetPlannerEngine):
     """The budget planner, with urgency decided before takeoff instead of the label."""

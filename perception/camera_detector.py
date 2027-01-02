@@ -25,6 +25,7 @@ class Detection:
     image_size: tuple         # w, h
     hfov: float
     pitch: float = 0.0        # camera tilt when taken, radians, up is positive
+    kind: str | None = None   # type of damage, if the detector can tell
 
     def locate(self, camera_z: float, distance: float):
         """(height, offset to the left) in metres for a surface `distance` ahead."""

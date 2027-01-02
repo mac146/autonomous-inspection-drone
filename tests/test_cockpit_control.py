@@ -14,7 +14,7 @@ from decision_engine.rule_based import RuleBasedEngine
 from simulation.cockpit import control as c
 from simulation.cockpit.geometry import clearance
 from simulation.cockpit.ideal_sensors import gap_to_turbine, look, sense
-from simulation.cockpit.layout import PAD, Site, blade_site, default_site, farm_site
+from simulation.cockpit.layout import PAD, Site, blade_site, default_site, farm_site, photo_site
 
 DT = 0.05
 
@@ -289,6 +289,74 @@ def test_blades_are_inspected_on_both_sides_despite_a_wrong_map_and_unknown_angl
         assert found <= real, (seed, found - real)
         wanted, got = wanted + len(real), got + len(real & found)
     assert got / wanted > 0.9, (got, wanted)
+
+
+def fly_photos(slow=1, recharge=True, seed=5):
+    """The site with six turbines. `slow`: seconds the detector needs for one photo."""
+    w = World(site=photo_site(seed))
+    w.pilot.site.recharge = recharge
+    w.pilot.command("auto", 0)
+    auto, real_step, seen = w.pilot.auto, w.pilot.step, {"n": 0, "at": -9.0, "what": ()}
+
+    def step(dt, now, pos, yaw, detections=(), frame_id=0):
+        if now - seen["at"] >= slow:
+            seen.update(n=seen["n"] + 1, at=now, what=detections)
+        return real_step(dt, now, pos, yaw, seen["what"], seen["n"])
+    w.pilot.step = step
+    lowest = 100.0
+    while w.t < 5000 and (w.pilot.mode != "LANDED" or w.pilot.waiting):
+        w.tick()
+        lowest = min(lowest, w.pilot.battery)
+    return w, auto, lowest
+
+
+@pytest.mark.parametrize("slow", [1.0, 2.5])
+def test_lands_for_a_fresh_battery_and_finishes_every_turbine(slow):
+    w, auto, lowest = fly_photos(slow)
+    changes = sum("changing the battery" in text for _, text in w.events)
+    assert changes == (slow > 2) and lowest > 15
+    assert auto.i == 6 and not auto.not_inspected
+    assert len(auto.sides_done) == 36                # both sides of three blades, six times
+    places = [(f["target_id"], f["blade"], f["side"]) for f in auto.findings]
+    assert len(places) == len(set(places))
+    assert w.true_gap > 1.2
+
+
+def test_empty_battery_in_the_middle_of_a_turbine_goes_on_where_it_stopped():
+    w = World(site=photo_site(5))
+    w.pilot.command("auto", 0)
+    auto, drained = w.pilot.auto, False
+    while w.t < 3000 and (w.pilot.mode != "LANDED" or w.pilot.waiting):
+        w.tick()
+        if not drained and len(auto.sides_done) == 9:        # halfway through the second one
+            w.pilot.energy_wh, drained = 0.149 * c.BATTERY_WH, True
+    assert any("going on at T2" in text for _, text in w.events)
+    assert auto.i == 6 and len(auto.sides_done) == 36 and not auto.not_inspected
+
+
+def test_strong_wind_does_not_start_it_again():
+    w = World(site=photo_site(5))
+    w.pilot.command("auto", 0)
+    for _ in range(600):
+        w.tick()
+    for _ in range(4000):
+        w.pilot.wind_now = (-8.5, 0.0)
+        w.tick()
+    assert w.pilot.mode == "LANDED" and not w.pilot.waiting
+
+
+def test_without_a_fresh_battery_it_says_what_is_missing():
+    w, auto, _ = fly_photos(2.5, recharge=False)
+    assert w.pilot.mode == "LANDED" and auto.not_inspected
+    assert any("Not fully inspected" in text for _, text in w.events)
+
+
+def test_taking_over_cancels_the_next_takeoff():
+    w = World(site=photo_site(5))
+    w.pilot.command("auto", 0)
+    w.pilot.waiting, w.pilot.mode = w.pilot.auto, "LANDED"
+    w.pilot.command("stop", 1)
+    assert w.pilot.waiting is None
 
 
 def test_map_is_corrected_by_the_lidar():

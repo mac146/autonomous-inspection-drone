@@ -35,6 +35,7 @@ from gz.transport13 import Node
 
 from decision_engine.ai_adapter import AIModelAdapter
 from decision_engine.budget_planner import BudgetPlannerEngine
+from decision_engine.note_reader import by_urgency, read_notes
 from decision_engine.rule_based import RuleBasedEngine
 from perception.camera_detector import detect_corrosion
 from perception.blade_detector import BACKBONE, BladeDetector
@@ -132,10 +133,12 @@ class Cockpit:
     def snapshot(self):
         """Copies for the recorder; holds the lock only while copying."""
         with self.lock:
-            p, auto, link = self.pilot, self.pilot.auto, self.px4
+            p, link = self.pilot, self.px4
+            auto = p.auto or p.waiting
             truth = link.truth if link else None
             return {
-                "mode": p.mode, "pos": self.pose[0] if self.pose else (0.0, 0.0, 0.0),
+                "mode": p.mode, "changing_battery": bool(p.waiting),
+                "pos": self.pose[0] if self.pose else (0.0, 0.0, 0.0),
                 "battery": p.battery, "speed": math.sqrt(sum(v * v for v in p.vel)),
                 "wind": tuple(p.wind_now) if link else None,
                 "true_pos": (truth[0][0], truth[0][1], truth[0][2] + PAD[2]) if truth else None,
@@ -397,6 +400,7 @@ class Cockpit:
                 "speed": round(math.sqrt(sum(v * v for v in p.vel)), 1),
                 "lidar_age": round(min(99.0, p.obstacles.age), 2) if p.obstacles.now else None,
                 "warning": p.warning, "engine": p.engine.name, "zoom": self.zoom,
+                "changing_battery": bool(p.waiting),
                 "looking_for": auto.damage if auto else "corrosion",
                 "target": (auto.turbines[auto.i].id if auto and auto.i < len(auto.turbines)
                            else None),
@@ -546,6 +550,11 @@ def main():
                          "photos: 6 turbines with photos of real damage, judged by the "
                          "detector trained on real photos, about 15 minutes")
     ap.add_argument("--seed", type=int, help="another random layout, except on the small site")
+    ap.add_argument("--notes", type=Path, help="JSON file of maintenance notes, {\"T1\": \"text\"}; "
+                    "turbines with an urgent note are inspected first")
+    ap.add_argument("--note-reader", choices=["keywords", "jev"], default="keywords",
+                    help="who reads them, before takeoff: keywords is free and local; jev is a "
+                         "hosted model that costs money for each note it has not read before")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
     # Not "localhost": Windows tries IPv6 first there, adding 2 s to each connection.
@@ -559,6 +568,12 @@ def main():
     if site.zoom and args.flight == "simple":
         sys.exit("This site needs PX4: run simulation/setup/03_install_px4.sh")
     wind_to = args.wind_to or ("left" if site.blades else "away")
+    if args.notes:
+        readings = read_notes(json.loads(args.notes.read_text(encoding="utf-8")), args.note_reader,
+                              ROOT / "results" / "jev_notes.json")
+        site.turbines = by_urgency(site.turbines, readings)
+        print("From the maintenance notes, urgent: "
+              + (", ".join(t.id for t in site.turbines if readings.get(t.id)) or "none"), flush=True)
     cockpit = Cockpit(ENGINES[args.engine](), site)
     try:
         web = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(cockpit, args.port))

@@ -26,6 +26,9 @@ from pathlib import Path
 SAMPLE_S, REPORT_EVERY_S = 0.2, 10.0
 SAME_PLACE_M = 1.5
 SEVERITIES = ["Low", "Medium", "High"]
+GROWN = 1.5                      # times longer: less than that can be the measurement
+BIG_CM = 30
+SERIOUS = {"crack", "lightning strike"}
 COLUMNS = ["seconds", "mode", "x", "y", "z", "true_x", "true_y", "true_z",
            "battery_pct", "speed_mps", "wind_x", "wind_y"]
 
@@ -39,18 +42,28 @@ def same_place(a, b):
 
 
 def severity(finding, priority):
-    """A provisional order for the expert, not a damage rating: size is not measured."""
+    """A provisional order for the expert, not a damage rating: it follows no official scale."""
     level = 1 + (priority == "high") - (priority == "low")
     if finding.get("confidence", 0) < 0.6:
         level -= 1
-    return SEVERITIES[max(0, level)]
+    if finding.get("damage_type") in SERIOUS or finding.get("size_cm", 0) >= BIG_CM:
+        level += 1
+    return SEVERITIES[min(2, max(0, level))]
 
 
 def compare(now, before):
     """Mark each finding new or seen before; list earlier ones that did not show up."""
     old = before["findings"]
-    marks = ["seen before" if any(same_place(f, o) for o in old) else "new"
-             for f in now["findings"]]
+    marks = []
+    for f in now["findings"]:
+        same = next((o for o in old if same_place(f, o)), None)
+        mark = "new" if same is None else "seen before"
+        if same and f.get("size_cm") and same.get("size_cm"):
+            if f["size_cm"] >= GROWN * same["size_cm"]:
+                mark = f"GROWN from about {same['size_cm']} cm to {f['size_cm']} cm"
+            else:
+                mark = f"seen before, about the same size ({same['size_cm']} cm then)"
+        marks.append(mark)
     gone = [dict(o, checked=o["target_id"] in now["checked"]) for o in old
             if not any(same_place(f, o) for f in now["findings"])]
     return marks, gone
@@ -115,7 +128,8 @@ class Recorder:
 
     def tick(self, snap, now):
         # The snapshot comes first: whatever it shows, its events are already in the inbox.
-        flying = snap["mode"] != "LANDED"
+        # Landing for a fresh battery is part of the same inspection.
+        flying = snap["mode"] != "LANDED" or bool(snap.get("changing_battery"))
         if flying and not self.data:
             self._begin(snap, now)
         self._drain()
@@ -313,6 +327,10 @@ def _defect(f, mark, priority, folder):
     rows = [("Where", place(f)), ("Detector is", f"{f.get('confidence', 0):.0%} sure"),
             ("Provisional severity", f"{severity(f, priority)} (needs expert review)"),
             ("Turbine priority", priority)]
+    if f.get("size_cm"):
+        rows.insert(1, ("Size", f"about {f['size_cm']} cm across, measured in the photos"))
+    if f.get("damage_type"):
+        rows.insert(1, ("Looks like", f["damage_type"]))
     if f.get("seen_up_close") is False:
         rows.append(("Seen", "in passing only: no close look, to save battery"))
     if mark:
@@ -355,8 +373,8 @@ def render(data, points, before, folder):
                f"turbines fully checked.</b></p><h2>Defects</h2>")
     if n:
         out.append("<p class=note><b>Severity here is only a suggestion for which photo to look at "
-                   "first.</b> It uses the turbine's priority and how sure the detector is. It does "
-                   "not measure the damage and follows no official scale. A qualified inspector "
+                   "first.</b> It uses the turbine's priority, how sure the detector is, and the kind "
+                   "and size of the damage as the photos show it. It follows no official scale. A qualified inspector "
                    "must review every photo.</p>")
         out += [_defect(f, mark, priority.get(f["target_id"], "unknown"), folder)
                 for f, mark in order]
@@ -381,8 +399,10 @@ def render(data, points, before, folder):
                "some damage, so it does not prove the turbine is healthy.</p>")
     if before:
         last = datetime.fromisoformat(before["started"]).strftime("%d %B %Y, %H:%M %Z")
+        grown = sum(m.startswith("GROWN") for m in marks)
+        grown = f", {grown} of them bigger than before" if grown else ""
         out.append(f"<h2>Compared with the last flight ({last})</h2><p>New: {marks.count('new')}. "
-                   f"Seen before: {marks.count('seen before')}. Not seen this time: {len(gone)}.</p>")
+                   f"Seen before: {len(marks) - marks.count('new')}{grown}. Not seen this time: {len(gone)}.</p>")
         if gone:
             out.append("<ul>" + "".join(
                 f"<li>{escape(g['target_id'])}, {escape(place(g))}: "

@@ -64,6 +64,7 @@ class Site:
     blades: bool = False             # inspect the blades too, front and back
     map_error_m: float = 0.0         # the drone's map is this far off, up to, in x and in y
     zoom: bool = False               # real damage photos on the blades, judged by zoom camera
+    recharge: bool = False           # a fresh battery waits at the pad: land for it and fly on
     obstacles: list = field(default_factory=list)   # not on the drone's map, see site_obstacles
 
     def surveyed(self) -> list:
@@ -165,7 +166,7 @@ def photo_site(seed=None) -> Site:
     turbines = [Turbine(f"T{i + 1}", x, y, priorities[i], marks[i], round(rng.uniform(0, 120), 1))
                 for i, (x, y) in enumerate(spots)]
     return Site(turbines, (-15.0, 90.0), (-56.0, 56.0), close_look_s=5.0, blades=True,
-                map_error_m=1.5, zoom=True)
+                map_error_m=1.5, zoom=True, recharge=True)
 
 
 def _with_obstacles(blades=False, photos=False):

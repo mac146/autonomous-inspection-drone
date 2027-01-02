@@ -7,7 +7,7 @@ import numpy as np
 
 from perception.camera_detector import Detection
 from decision_engine.budget_planner import BudgetPlannerEngine
-from perception.zoom_photo import RotorDrift, ZoomDetection, aim, blade_end, blade_offset, judge, on_blade
+from perception.zoom_photo import RotorDrift, ZoomDetection, aim, blade_end, blade_offset, from_boxes, judge, on_blade
 from simulation.cockpit.control import Autopilot
 from simulation.cockpit.layout import HUB_Z, ROTOR_X, Turbine
 
@@ -317,6 +317,23 @@ class FlyingBack(unittest.TestCase):
         auto.step(0.1, past, 90.0, [], 3)
         self.assertIsNone(auto.spotted)
         self.assertGreater(auto.zoom_target(past)[0][2], HUB_Z + 5.5)
+
+
+class WhatItLooksLike(unittest.TestCase):
+    def test_size_and_kind_come_from_all_photos(self):
+        t = Turbine("T1", 18.0, 0.0, "high", [], 0.0)
+        auto = Autopilot(BudgetPlannerEngine(), [t], lambda k, x: None, 1.0, blades=True, zoom=True)
+        auto.phase, auto.stops = "BLADES", [("front", 0, 5.6, True)]
+        pos = auto._blade_point(t, ("front", 0, 3.0, False))
+        found = [Detection((700, 700, w, 80), 0.97, (1500, 1500), 0.4, kind=k)
+                 for w, k in ((200, "crack"), (210, "crack"), (900, None))]
+        yaw, pitch = aim((pos[0] + 0.6, *pos[1:]), (18.0 + ROTOR_X - 0.06, 0, HUB_Z + 3), 0.0)
+        for d in found:
+            auto._remember(auto._candidate(pos, from_boxes([d], 1600, 1600, 0.4, yaw, pitch, pos)))
+        expected = 100 * 210 / (800 / math.tan(0.2)) * (4.5 - 0.6 - 0.06)
+        looks = auto._looks_like()
+        self.assertAlmostEqual(looks["size_cm"], expected, delta=2)
+        self.assertEqual(looks["damage_type"], "crack")
 
 
 class GoingHome(unittest.TestCase):
