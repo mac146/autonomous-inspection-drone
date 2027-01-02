@@ -197,8 +197,9 @@ testing), damage marked by Gohar et al. Cut into squares of 640 pixels:
 | 0.9 | 22 (19%) | 390 (20%) |
 | 0.95 | 13 (12%) | 232 (12%) |
 
-At every threshold it alarms about as often where nothing is marked as it finds marked damage, so
-here it is hardly better than guessing. Squares of 1,024 pixels were worse (37 of 110 found, alarms on
+At every threshold it alarms about as often where nothing is marked as it finds marked damage: far
+too unreliable to use. It is not blind, though. Heads trained the same way on the same photos score a
+damaged square above an unmarked one 66% to 70% of the time, where guessing gives 50%. Squares of 1,024 pixels were worse (37 of 110 found, alarms on
 408 of 736). The comparison is rough: unmarked squares include background, and some damage may be
 unmarked. The good scores in simulated flights use photos from the training source, and do not
 show that it would work on a real turbine.

@@ -208,7 +208,7 @@ python3 perception/inspect_photos.py MY_PHOTOS --out report       # then open re
 
 About half a second per photo, no GPU. On
 photos like the ones it learned from it found about three of four defects. On photos from another
-turbine and drone it was hardly better than guessing, so **"nothing found" does not mean a
+turbine and drone it was far too unreliable to use, so **"nothing found" does not mean a
 blade is healthy**. Results and limits are in [RESEARCH.md](RESEARCH.md) section 6.
 
 Trained on "Multiclass Dataset for Intelligent Detection of Wind Turbine Blade Defects Using
