@@ -343,6 +343,24 @@ All five landed, with at least 19% battery left. The five flights of section 7 f
 false reports, but on partly other layouts. Layouts 12 and 13 were new; 0, 7 and 11 had been flown before.
 Layout 0 did worse than its earlier 10: single flights differ by a few damages.
 
+**Damage seen but not reported** (`photo_flights_tracking.json`). With the newest detector, two flights
+found 23 of 28. Each of the five misses was traced: the detector had seen most of them, but the report was
+lost when the battery ran low, the sighting was placed beside the blade because the drone's own position
+was off by up to a metre, or the camera looked past the blade. The drone now corrects where it
+believes the blades are from its own photos, waits for the last photos before leaving a blade, keeps the
+camera on spotted damage and reports before flying home.
+
+| Layout | 7 | 13 | 11 | 22 | 12 | 0 | 21 | Together |
+|---|---|---|---|---|---|---|---|---|
+| Damages found, of 14 | 12 | 13 | 14 | 14 | 14 | 13 | 13 | 93 of 98 |
+| False reports | 0 | 1 | 1 | 0 | 1 | 0 | 0 | 3 |
+
+All seven landed, with at least 15% battery left. Misses on layouts 0, 7 and 21 guided the fixes; on the other
+four it found 55 of 56. Of the false reports, one is real damage
+put 1.3 m from its place, one a photo of healthy blade and one bare blade.
+An earlier step of the same work, also in the file, found 6 of 14 on layout 7 and ran out of battery: the laptop
+was busy and judged too few photos. The drone has no cure for that yet.
+
 One flight more, among five cranes and a mast that are not on the map (`obstacles_photos`, layout 205,
 `photo_flight_with_obstacles.json`): 10 of 14 found, 1 false report, landed, 1.71 m from the nearest
 obstacle at its closest. With avoidance off, the idealised drone hit a crane on this site 5 to 6 s after the start

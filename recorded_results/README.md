@@ -14,6 +14,7 @@ New runs write to `results/`, which git ignores; copy a file here when a documen
 | `farm_comparison.json` | Cockpit autopilot over 200 random 12-turbine farms, ideal drone, no wind |
 | `conveyor_8m.json`, `conveyor_6m.json` | Conveyor inspection methods with the measured thermal camera |
 | `photo_flights_new_detector.json` | Two whole photo flights with the detector also trained through the zoom camera |
+| `photo_flights_tracking.json` | Fourteen photo flights while the drone learnt to follow the blades; the last seven are the newest code |
 | `conveyor_flights.json` | Twelve whole conveyor flights on PX4 |
 | `conveyor_flights_before_fixes.json` | The first six, before the drone kept count of the rollers and saw the belt's height |
 | `conveyor_memory.json` | Conveyor: remembering earlier visits, over five flights |
