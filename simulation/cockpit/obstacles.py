@@ -33,6 +33,7 @@ CELL_M, KEEP_M, BORDER_M = 0.5, 25.0, 4.0
 HIT, ENOUGH, TOP = 2, 4, 8    # two scans make an obstacle; eight that see through it clear it
 SEEN_THROUGH_M = 0.9          # a ray must pass this far beyond a cell to count against it
 STALE_S = 90.0                # not seen for so long: the drone's position has drifted since
+GROUND_OFF_M = 2.2            # the believed height has been 1.7 m wrong on PX4
 LOW_M = 0.8                   # above the ground: the drone never flies this low
 MAP_SLACK_M = 1.0             # returns this near a known turbine's keep-out are the turbine
 
@@ -41,6 +42,7 @@ LINE_M = 1.8                  # the same for flying a straight line
 REPLAN_S, MARGIN_M = 0.5, 20.0
 LAYERS = 29                   # 1 m layers of the planner's grid, as bits of one integer
 GAVE_UP_S, NO_WAY_S = 12.0, 4.0      # without getting nearer; without any way at all
+BRISK = 1.0                   # m/s: flying slower than this by choice, it may take longer
 MAX_DETOURS, HOME_TRIES = 5, 5       # then it is going round in circles; then it lands
 SAME_TARGET_M = 1.0
 REACHED_M = 0.8               # as in control.py
@@ -85,7 +87,7 @@ class Avoider:
         self.points = np.zeros((0, 3))       # centres of the occupied cells
         self.turbines: list = []
         self.poses = deque(maxlen=40)        # (time, position, heading) as believed
-        self.now = None
+        self.now, self.since_tick = None, 0.0
         self.scan_at = None                  # when the newest scan was taken
         self.near = np.zeros((0, 3))         # that scan's returns, and remembered cells
         self.blind_since = None
@@ -120,8 +122,10 @@ class Avoider:
     @staticmethod
     def _ground(p, pos):
         """Height of the ground as the drone believes it: its own height drifts too."""
-        below = p[(p[:, 2] < 1.5) & (pos[2] - p[:, 2] > 0.3 * np.hypot(*(p[:, :2] - pos[:2]).T))]
-        return min(0.7, float(np.median(below[:, 2]))) if len(below) > 30 else 0.0
+        below = p[(p[:, 2] < GROUND_OFF_M) & (pos[2] - p[:, 2] > 0.3 * np.hypot(
+            *(p[:, :2] - pos[:2]).T))]
+        # Not the middle one: a container under the drone must not pass for the ground.
+        return float(np.percentile(below[:, 2], 20)) if len(below) > 30 else 0.0
 
     def _unknown(self, p):
         """Which returns are not from a turbine the drone knows."""
@@ -176,6 +180,7 @@ class Avoider:
     def tick(self, now, pos, yaw, turbines):
         """Call first in every control step. Returns True once it has been blind too long."""
         before, self.now, self.turbines = self.now or now, now, turbines
+        self.since_tick = now - before
         self.poses.append((now, tuple(pos), yaw))
         if now - self.routed_at > 1.0:       # somebody else was flying
             self.forget_target()
@@ -245,6 +250,10 @@ class Avoider:
         self.no_way_since = self.why = None
         self.held_back = False
         self.best, self.best_at, self.detours = 1e9, self.now or 0.0, 0
+
+    def unhurried(self, speed):
+        """The pilot wants only this speed now: getting nearer slowly is then not being stuck."""
+        self.best_at += self.since_tick * (1 - min(1.0, speed / BRISK))
 
     def _line_is_clear(self, a, b):
         """Straight flight a-b stays LINE_M from obstacles, or leaves one it is already near."""

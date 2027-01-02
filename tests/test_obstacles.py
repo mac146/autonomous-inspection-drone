@@ -74,6 +74,20 @@ def test_known_turbines_and_the_ground_do_not_become_obstacles():
                 assert not len(near) or np.linalg.norm(near - believed, axis=1).min() > 8
 
 
+def test_the_ground_is_no_obstacle_when_the_height_is_wrong():
+    """On PX4 the believed height has been 1.6 m too high."""
+    for off in (-1.0, 0.5, 1.6):
+        for height in (1.5, 3.0, 6.0):
+            rig = Rig(off=(0, 0, off))
+            rig.scan((8, -13, height), 4)
+            assert not len(rig.avoider.points), (off, height)
+    box = Obstacle("container", [("box", (8, -13, 1.25), (6, 2.5, 2.5), 0, 0)])
+    for off in (0, 1.6):                     # but what stands on it still is one
+        rig = Rig([box], off=(0, 0, off))
+        rig.scan((8, -13, 5), 4)
+        assert len(rig.avoider.points) > 10
+
+
 def test_what_has_gone_is_forgotten_but_not_what_is_out_of_view():
     rig = Rig([mast(8, 0, height=9.0)])
     rig.scan((0, 0, 5), 5)
@@ -270,6 +284,18 @@ def test_manual_flying_in_between_does_not_count_as_stuck():
     rig.avoider.route(pos, (20, 0, 6), [])
     rig.scan((0, 0, 6), 100)                 # 20 s later
     assert not rig.avoider.stuck
+
+
+def test_flying_slowly_by_choice_does_not_count_as_stuck():
+    """It photographs a blade at 0.15 m/s or less when the computer is slow."""
+    for speed, stuck in ((0.15, False), (4.0, True)):
+        rig = Rig()
+        for _ in range(100):                 # 20 s
+            pos = rig.scan((0, 0, 20))
+            rig.avoider.route(pos, (3, 0, 20), [])
+            rig.avoider.unhurried(speed)
+            rig.avoider.held_back = True     # the blade was near once
+        assert rig.avoider.stuck == stuck
 
 
 # --- whole missions --------------------------------------------------------------------

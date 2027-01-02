@@ -804,6 +804,8 @@ class Pilot:
         if dist < 1e-6:
             return (0.0, 0.0, 0.0)
         speed = self._ground_speed_limit(speed, d, dist)
+        if self.obstacles:
+            self.obstacles.unhurried(speed)
         s = min(speed, 2.0 * dist, math.sqrt(6.0 * dist)) / dist     # brake at 3 m/s^2
         return (d[0] * s, d[1] * s, d[2] * s)
 
