@@ -15,7 +15,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements.txt
-      - run: pip install pytest opencv-python-headless -r requirements.txt
+      - run: pip install pytest "opencv-python-headless<5" -r requirements.txt
       # Tests skip themselves when something they need is missing. Here nothing may be missing.
       - run: python -c "import cv2, rotorpy, dynamics.quadrotor"
       - name: Build the C++ safety code

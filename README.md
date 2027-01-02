@@ -47,7 +47,9 @@ A separate safety layer checks every decision: distance to blades, wind, battery
 Two more flights froze on a known fault of the test setup and are not counted. Raw data:
 [recorded_results/](recorded_results/). Method and failures: [RESEARCH.md](RESEARCH.md).
 
-**What it cannot do yet:** it has never flown on real hardware. In the film's flights it found 10 of 14 damages with one
+**What it cannot do yet:** it has never flown on real hardware, and the detector does not work yet on
+photos a real drone took of another turbine: 53 of 113 marked damages found, with an alarm on 950 of
+1,998 squares without marks ([RESEARCH.md](RESEARCH.md) section 6). In the film's flights it found 10 of 14 damages with one
 false report, and 2 of 3 failing rollers with none. With the newer detector, about one damage in
 five is still missed.
 The detector misses faint damage,
@@ -204,8 +206,9 @@ bash simulation/setup/04_blade_detector_data.sh --network-only   # once, 14 MB
 python3 perception/inspect_photos.py MY_PHOTOS --out report       # then open report/index.html
 ```
 
-About half a second per photo, no GPU. In tests
-on real photos it found about three of four defects, so **"nothing found" does not mean a
+About half a second per photo, no GPU. On
+photos like the ones it learned from it found about three of four defects. On photos from another
+turbine and drone it was hardly better than guessing, so **"nothing found" does not mean a
 blade is healthy**. Results and limits are in [RESEARCH.md](RESEARCH.md) section 6.
 
 Trained on "Multiclass Dataset for Intelligent Detection of Wind Turbine Blade Defects Using

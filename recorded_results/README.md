@@ -18,6 +18,7 @@ New runs write to `results/`, which git ignores; copy a file here when a documen
 | `conveyor_flights_before_fixes.json` | The first six, before the drone kept count of the rollers and saw the belt's height |
 | `conveyor_memory.json` | Conveyor: remembering earlier visits, over five flights |
 | `zoom_photos.json` | Real-damage detector on zoom pictures of the `photos` site |
+| `real_drone_photos.json` | The damage detector on 48 photos a real drone took of another turbine |
 | `photo_flights.json` | Scores of the five whole flights on the `photos` site |
 | `photo_flights_after_fixes.json` | Five more, after damage had to be found twice |
 | `photo_flight_with_obstacles.json` | The same kind of flight among cranes that are not on the map |
