@@ -1,0 +1,27 @@
+name: export DINOv2
+# Makes the network file for careful photo checks. See perception/export_dinov2.py.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - perception/export_dinov2.py
+      - perception/models/careful_head.npz
+      - .github/workflows/export-dinov2.yml
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install transformers onnx onnxruntime "opencv-python-headless<5"
+      - run: python perception/export_dinov2.py dinov2_small.onnx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dinov2
+          path: "*.onnx"

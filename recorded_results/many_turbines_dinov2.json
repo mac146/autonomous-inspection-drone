@@ -1,0 +1,1006 @@
+{
+ "network": "dinov2",
+ "facts": {
+  "photos": {
+   "old": 1065,
+   "new": 3695,
+   "healthy": 430
+  },
+  "left_out_as_test_copies": 0,
+  "most_alike": [
+   0.812,
+   0.816,
+   0.819,
+   0.823,
+   0.827
+  ],
+  "groups": 3477,
+  "groups_in_both_sets": 2
+ },
+ "runs": [
+  {
+   "trained_on": "old",
+   "seed": 0,
+   "threshold": 0.95,
+   "test_old": {
+    "defects": 300,
+    "defects_found": 0.82,
+    "alarms_on_real_damage": 0.724,
+    "f1": 0.769
+   },
+   "test_new": {
+    "defects": 721,
+    "defects_found": 0.085,
+    "alarms_on_real_damage": 0.212,
+    "f1": 0.121
+   },
+   "healthy_frames_with_alarm": "11 of 120",
+   "nordtank_640": {
+    "ranking": 0.829,
+    "ranking_95": [
+     0.77,
+     0.881
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "100 of 113",
+     "alarms_on_unmarked": "1019 of 1998"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "83 of 113",
+     "alarms_on_unmarked": "663 of 1998"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "63 of 113",
+     "alarms_on_unmarked": "328 of 1998"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "52 of 113",
+     "alarms_on_unmarked": "202 of 1998"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "52 of 113",
+     "alarms_on_unmarked": "202 of 1998"
+    }
+   },
+   "nordtank_1024": {
+    "ranking": 0.76,
+    "ranking_95": [
+     0.677,
+     0.833
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "80 of 110",
+     "alarms_on_unmarked": "415 of 736"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "65 of 110",
+     "alarms_on_unmarked": "298 of 736"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "49 of 110",
+     "alarms_on_unmarked": "141 of 736"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "43 of 110",
+     "alarms_on_unmarked": "92 of 736"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "43 of 110",
+     "alarms_on_unmarked": "92 of 736"
+    }
+   }
+  },
+  {
+   "trained_on": "old",
+   "seed": 1,
+   "threshold": 0.95,
+   "test_old": {
+    "defects": 300,
+    "defects_found": 0.837,
+    "alarms_on_real_damage": 0.744,
+    "f1": 0.787
+   },
+   "test_new": {
+    "defects": 721,
+    "defects_found": 0.092,
+    "alarms_on_real_damage": 0.209,
+    "f1": 0.127
+   },
+   "healthy_frames_with_alarm": "14 of 120",
+   "nordtank_640": {
+    "ranking": 0.85,
+    "ranking_95": [
+     0.799,
+     0.895
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "100 of 113",
+     "alarms_on_unmarked": "891 of 1998"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "81 of 113",
+     "alarms_on_unmarked": "638 of 1998"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "64 of 113",
+     "alarms_on_unmarked": "300 of 1998"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "52 of 113",
+     "alarms_on_unmarked": "190 of 1998"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "52 of 113",
+     "alarms_on_unmarked": "190 of 1998"
+    }
+   },
+   "nordtank_1024": {
+    "ranking": 0.801,
+    "ranking_95": [
+     0.733,
+     0.863
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "87 of 110",
+     "alarms_on_unmarked": "367 of 736"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "67 of 110",
+     "alarms_on_unmarked": "269 of 736"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "43 of 110",
+     "alarms_on_unmarked": "132 of 736"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "34 of 110",
+     "alarms_on_unmarked": "82 of 736"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "34 of 110",
+     "alarms_on_unmarked": "82 of 736"
+    }
+   }
+  },
+  {
+   "trained_on": "old",
+   "seed": 2,
+   "threshold": 0.95,
+   "test_old": {
+    "defects": 300,
+    "defects_found": 0.823,
+    "alarms_on_real_damage": 0.735,
+    "f1": 0.777
+   },
+   "test_new": {
+    "defects": 721,
+    "defects_found": 0.078,
+    "alarms_on_real_damage": 0.191,
+    "f1": 0.11
+   },
+   "healthy_frames_with_alarm": "15 of 120",
+   "nordtank_640": {
+    "ranking": 0.816,
+    "ranking_95": [
+     0.754,
+     0.87
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "94 of 113",
+     "alarms_on_unmarked": "891 of 1998"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "76 of 113",
+     "alarms_on_unmarked": "618 of 1998"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "59 of 113",
+     "alarms_on_unmarked": "330 of 1998"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "44 of 113",
+     "alarms_on_unmarked": "202 of 1998"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "44 of 113",
+     "alarms_on_unmarked": "202 of 1998"
+    }
+   },
+   "nordtank_1024": {
+    "ranking": 0.745,
+    "ranking_95": [
+     0.653,
+     0.814
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "82 of 110",
+     "alarms_on_unmarked": "374 of 736"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "62 of 110",
+     "alarms_on_unmarked": "280 of 736"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "43 of 110",
+     "alarms_on_unmarked": "150 of 736"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "37 of 110",
+     "alarms_on_unmarked": "91 of 736"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "37 of 110",
+     "alarms_on_unmarked": "91 of 736"
+    }
+   }
+  },
+  {
+   "trained_on": "new",
+   "seed": 0,
+   "threshold": 0.9,
+   "test_old": {
+    "defects": 300,
+    "defects_found": 0.19,
+    "alarms_on_real_damage": 0.726,
+    "f1": 0.301
+   },
+   "test_new": {
+    "defects": 721,
+    "defects_found": 0.27,
+    "alarms_on_real_damage": 0.394,
+    "f1": 0.321
+   },
+   "healthy_frames_with_alarm": "15 of 120",
+   "nordtank_640": {
+    "ranking": 0.911,
+    "ranking_95": [
+     0.873,
+     0.94
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "103 of 113",
+     "alarms_on_unmarked": "763 of 1998"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "92 of 113",
+     "alarms_on_unmarked": "455 of 1998"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "67 of 113",
+     "alarms_on_unmarked": "156 of 1998"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "49 of 113",
+     "alarms_on_unmarked": "70 of 1998"
+    },
+    "chosen": {
+     "level": 0.9,
+     "found": "67 of 113",
+     "alarms_on_unmarked": "156 of 1998"
+    }
+   },
+   "nordtank_1024": {
+    "ranking": 0.883,
+    "ranking_95": [
+     0.853,
+     0.91
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "96 of 110",
+     "alarms_on_unmarked": "336 of 736"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "85 of 110",
+     "alarms_on_unmarked": "217 of 736"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "55 of 110",
+     "alarms_on_unmarked": "82 of 736"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "32 of 110",
+     "alarms_on_unmarked": "40 of 736"
+    },
+    "chosen": {
+     "level": 0.9,
+     "found": "55 of 110",
+     "alarms_on_unmarked": "82 of 736"
+    }
+   }
+  },
+  {
+   "trained_on": "new",
+   "seed": 1,
+   "threshold": 0.9,
+   "test_old": {
+    "defects": 300,
+    "defects_found": 0.117,
+    "alarms_on_real_damage": 0.711,
+    "f1": 0.2
+   },
+   "test_new": {
+    "defects": 721,
+    "defects_found": 0.272,
+    "alarms_on_real_damage": 0.375,
+    "f1": 0.315
+   },
+   "healthy_frames_with_alarm": "11 of 120",
+   "nordtank_640": {
+    "ranking": 0.901,
+    "ranking_95": [
+     0.863,
+     0.93
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "99 of 113",
+     "alarms_on_unmarked": "727 of 1998"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "83 of 113",
+     "alarms_on_unmarked": "425 of 1998"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "58 of 113",
+     "alarms_on_unmarked": "134 of 1998"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "46 of 113",
+     "alarms_on_unmarked": "77 of 1998"
+    },
+    "chosen": {
+     "level": 0.9,
+     "found": "58 of 113",
+     "alarms_on_unmarked": "134 of 1998"
+    }
+   },
+   "nordtank_1024": {
+    "ranking": 0.864,
+    "ranking_95": [
+     0.829,
+     0.895
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "95 of 110",
+     "alarms_on_unmarked": "337 of 736"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "75 of 110",
+     "alarms_on_unmarked": "208 of 736"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "50 of 110",
+     "alarms_on_unmarked": "67 of 736"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "33 of 110",
+     "alarms_on_unmarked": "37 of 736"
+    },
+    "chosen": {
+     "level": 0.9,
+     "found": "50 of 110",
+     "alarms_on_unmarked": "67 of 736"
+    }
+   }
+  },
+  {
+   "trained_on": "new",
+   "seed": 2,
+   "threshold": 0.9,
+   "test_old": {
+    "defects": 300,
+    "defects_found": 0.163,
+    "alarms_on_real_damage": 0.685,
+    "f1": 0.264
+   },
+   "test_new": {
+    "defects": 721,
+    "defects_found": 0.287,
+    "alarms_on_real_damage": 0.406,
+    "f1": 0.336
+   },
+   "healthy_frames_with_alarm": "10 of 120",
+   "nordtank_640": {
+    "ranking": 0.894,
+    "ranking_95": [
+     0.851,
+     0.923
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "99 of 113",
+     "alarms_on_unmarked": "759 of 1998"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "89 of 113",
+     "alarms_on_unmarked": "450 of 1998"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "64 of 113",
+     "alarms_on_unmarked": "164 of 1998"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "48 of 113",
+     "alarms_on_unmarked": "87 of 1998"
+    },
+    "chosen": {
+     "level": 0.9,
+     "found": "64 of 113",
+     "alarms_on_unmarked": "164 of 1998"
+    }
+   },
+   "nordtank_1024": {
+    "ranking": 0.879,
+    "ranking_95": [
+     0.852,
+     0.908
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "94 of 110",
+     "alarms_on_unmarked": "331 of 736"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "79 of 110",
+     "alarms_on_unmarked": "216 of 736"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "55 of 110",
+     "alarms_on_unmarked": "84 of 736"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "38 of 110",
+     "alarms_on_unmarked": "48 of 736"
+    },
+    "chosen": {
+     "level": 0.9,
+     "found": "55 of 110",
+     "alarms_on_unmarked": "84 of 736"
+    }
+   }
+  },
+  {
+   "trained_on": "old+new",
+   "seed": 0,
+   "threshold": 0.95,
+   "test_old": {
+    "defects": 300,
+    "defects_found": 0.797,
+    "alarms_on_real_damage": 0.725,
+    "f1": 0.759
+   },
+   "test_new": {
+    "defects": 721,
+    "defects_found": 0.212,
+    "alarms_on_real_damage": 0.558,
+    "f1": 0.307
+   },
+   "healthy_frames_with_alarm": "7 of 120",
+   "nordtank_640": {
+    "ranking": 0.915,
+    "ranking_95": [
+     0.888,
+     0.941
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "111 of 113",
+     "alarms_on_unmarked": "917 of 1998"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "108 of 113",
+     "alarms_on_unmarked": "568 of 1998"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "84 of 113",
+     "alarms_on_unmarked": "278 of 1998"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "65 of 113",
+     "alarms_on_unmarked": "166 of 1998"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "65 of 113",
+     "alarms_on_unmarked": "166 of 1998"
+    }
+   },
+   "nordtank_1024": {
+    "ranking": 0.882,
+    "ranking_95": [
+     0.847,
+     0.914
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "101 of 110",
+     "alarms_on_unmarked": "400 of 736"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "93 of 110",
+     "alarms_on_unmarked": "271 of 736"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "71 of 110",
+     "alarms_on_unmarked": "128 of 736"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "56 of 110",
+     "alarms_on_unmarked": "85 of 736"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "56 of 110",
+     "alarms_on_unmarked": "85 of 736"
+    }
+   }
+  },
+  {
+   "trained_on": "old+new",
+   "seed": 1,
+   "threshold": 0.95,
+   "test_old": {
+    "defects": 300,
+    "defects_found": 0.767,
+    "alarms_on_real_damage": 0.73,
+    "f1": 0.748
+   },
+   "test_new": {
+    "defects": 721,
+    "defects_found": 0.218,
+    "alarms_on_real_damage": 0.531,
+    "f1": 0.309
+   },
+   "healthy_frames_with_alarm": "12 of 120",
+   "nordtank_640": {
+    "ranking": 0.92,
+    "ranking_95": [
+     0.89,
+     0.944
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "111 of 113",
+     "alarms_on_unmarked": "858 of 1998"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "107 of 113",
+     "alarms_on_unmarked": "550 of 1998"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "86 of 113",
+     "alarms_on_unmarked": "246 of 1998"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "66 of 113",
+     "alarms_on_unmarked": "161 of 1998"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "66 of 113",
+     "alarms_on_unmarked": "161 of 1998"
+    }
+   },
+   "nordtank_1024": {
+    "ranking": 0.88,
+    "ranking_95": [
+     0.844,
+     0.912
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "102 of 110",
+     "alarms_on_unmarked": "397 of 736"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "86 of 110",
+     "alarms_on_unmarked": "263 of 736"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "69 of 110",
+     "alarms_on_unmarked": "116 of 736"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "61 of 110",
+     "alarms_on_unmarked": "85 of 736"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "61 of 110",
+     "alarms_on_unmarked": "85 of 736"
+    }
+   }
+  },
+  {
+   "trained_on": "old+new",
+   "seed": 2,
+   "threshold": 0.95,
+   "test_old": {
+    "defects": 300,
+    "defects_found": 0.78,
+    "alarms_on_real_damage": 0.697,
+    "f1": 0.736
+   },
+   "test_new": {
+    "defects": 721,
+    "defects_found": 0.233,
+    "alarms_on_real_damage": 0.502,
+    "f1": 0.318
+   },
+   "healthy_frames_with_alarm": "7 of 120",
+   "nordtank_640": {
+    "ranking": 0.923,
+    "ranking_95": [
+     0.895,
+     0.948
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "111 of 113",
+     "alarms_on_unmarked": "914 of 1998"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "107 of 113",
+     "alarms_on_unmarked": "566 of 1998"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "86 of 113",
+     "alarms_on_unmarked": "268 of 1998"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "76 of 113",
+     "alarms_on_unmarked": "173 of 1998"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "76 of 113",
+     "alarms_on_unmarked": "173 of 1998"
+    }
+   },
+   "nordtank_1024": {
+    "ranking": 0.89,
+    "ranking_95": [
+     0.853,
+     0.924
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "101 of 110",
+     "alarms_on_unmarked": "386 of 736"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "88 of 110",
+     "alarms_on_unmarked": "265 of 736"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "73 of 110",
+     "alarms_on_unmarked": "124 of 736"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "64 of 110",
+     "alarms_on_unmarked": "78 of 736"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "64 of 110",
+     "alarms_on_unmarked": "78 of 736"
+    }
+   }
+  },
+  {
+   "trained_on": "old+new+healthy",
+   "seed": 0,
+   "threshold": 0.95,
+   "test_old": {
+    "defects": 300,
+    "defects_found": 0.803,
+    "alarms_on_real_damage": 0.744,
+    "f1": 0.772
+   },
+   "test_new": {
+    "defects": 721,
+    "defects_found": 0.218,
+    "alarms_on_real_damage": 0.55,
+    "f1": 0.312
+   },
+   "healthy_frames_with_alarm": "0 of 120",
+   "nordtank_640": {
+    "ranking": 0.908,
+    "ranking_95": [
+     0.871,
+     0.937
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "108 of 113",
+     "alarms_on_unmarked": "790 of 1998"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "100 of 113",
+     "alarms_on_unmarked": "500 of 1998"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "80 of 113",
+     "alarms_on_unmarked": "221 of 1998"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "60 of 113",
+     "alarms_on_unmarked": "138 of 1998"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "60 of 113",
+     "alarms_on_unmarked": "138 of 1998"
+    }
+   },
+   "nordtank_1024": {
+    "ranking": 0.872,
+    "ranking_95": [
+     0.835,
+     0.905
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "93 of 110",
+     "alarms_on_unmarked": "357 of 736"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "84 of 110",
+     "alarms_on_unmarked": "234 of 736"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "58 of 110",
+     "alarms_on_unmarked": "114 of 736"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "49 of 110",
+     "alarms_on_unmarked": "70 of 736"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "49 of 110",
+     "alarms_on_unmarked": "70 of 736"
+    }
+   }
+  },
+  {
+   "trained_on": "old+new+healthy",
+   "seed": 1,
+   "threshold": 0.95,
+   "test_old": {
+    "defects": 300,
+    "defects_found": 0.763,
+    "alarms_on_real_damage": 0.679,
+    "f1": 0.719
+   },
+   "test_new": {
+    "defects": 721,
+    "defects_found": 0.222,
+    "alarms_on_real_damage": 0.525,
+    "f1": 0.312
+   },
+   "healthy_frames_with_alarm": "0 of 120",
+   "nordtank_640": {
+    "ranking": 0.895,
+    "ranking_95": [
+     0.857,
+     0.93
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "107 of 113",
+     "alarms_on_unmarked": "917 of 1998"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "96 of 113",
+     "alarms_on_unmarked": "552 of 1998"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "74 of 113",
+     "alarms_on_unmarked": "237 of 1998"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "62 of 113",
+     "alarms_on_unmarked": "152 of 1998"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "62 of 113",
+     "alarms_on_unmarked": "152 of 1998"
+    }
+   },
+   "nordtank_1024": {
+    "ranking": 0.856,
+    "ranking_95": [
+     0.813,
+     0.893
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "92 of 110",
+     "alarms_on_unmarked": "417 of 736"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "86 of 110",
+     "alarms_on_unmarked": "262 of 736"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "64 of 110",
+     "alarms_on_unmarked": "120 of 736"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "56 of 110",
+     "alarms_on_unmarked": "76 of 736"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "56 of 110",
+     "alarms_on_unmarked": "76 of 736"
+    }
+   }
+  },
+  {
+   "trained_on": "old+new+healthy",
+   "seed": 2,
+   "threshold": 0.95,
+   "test_old": {
+    "defects": 300,
+    "defects_found": 0.783,
+    "alarms_on_real_damage": 0.737,
+    "f1": 0.76
+   },
+   "test_new": {
+    "defects": 721,
+    "defects_found": 0.202,
+    "alarms_on_real_damage": 0.564,
+    "f1": 0.298
+   },
+   "healthy_frames_with_alarm": "0 of 120",
+   "nordtank_640": {
+    "ranking": 0.902,
+    "ranking_95": [
+     0.857,
+     0.939
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "108 of 113",
+     "alarms_on_unmarked": "944 of 1998"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "99 of 113",
+     "alarms_on_unmarked": "560 of 1998"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "77 of 113",
+     "alarms_on_unmarked": "220 of 1998"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "65 of 113",
+     "alarms_on_unmarked": "142 of 1998"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "65 of 113",
+     "alarms_on_unmarked": "142 of 1998"
+    }
+   },
+   "nordtank_1024": {
+    "ranking": 0.868,
+    "ranking_95": [
+     0.824,
+     0.905
+    ],
+    "0.5": {
+     "level": 0.5,
+     "found": "93 of 110",
+     "alarms_on_unmarked": "403 of 736"
+    },
+    "0.7": {
+     "level": 0.7,
+     "found": "82 of 110",
+     "alarms_on_unmarked": "257 of 736"
+    },
+    "0.9": {
+     "level": 0.9,
+     "found": "67 of 110",
+     "alarms_on_unmarked": "114 of 736"
+    },
+    "0.95": {
+     "level": 0.95,
+     "found": "51 of 110",
+     "alarms_on_unmarked": "64 of 736"
+    },
+    "chosen": {
+     "level": 0.95,
+     "found": "51 of 110",
+     "alarms_on_unmarked": "64 of 736"
+    }
+   }
+  }
+ ]
+}
