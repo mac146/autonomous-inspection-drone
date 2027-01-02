@@ -3,8 +3,8 @@
 A pretrained MobileNetV2 (ImageNet, frozen) turns the image into a grid of features and
 a small network trained by perception/train_blade_detector.py scores each grid cell as
 damaged or not. Neighbouring damaged cells become one detection. Runs on a CPU, no PyTorch:
-through ONNX Runtime when it is installed (pip install onnx onnxruntime; twice as fast, same
-numbers), otherwise through OpenCV 4.
+through ONNX Runtime when it is installed (faster, same numbers; see 03_install_px4.sh),
+otherwise through OpenCV 4.
 
 Accuracy on held-out photos is in perception/models/blade_head.json. Read it first.
 """
@@ -26,8 +26,12 @@ MEAN = np.array([0.485, 0.456, 0.406], np.float32)
 STD = np.array([0.229, 0.224, 0.225], np.float32)
 
 
-def onnx_runtime(path, layers):
-    """A function from network input to those layers' values, or None if it is not installed."""
+def onnx_runtime(path, layers, center=None, axes=None):
+    """A function from network input to those layers' values, or None if it is not installed.
+
+    With center and axes the values come out compressed: each layer's share of
+    (values - center) @ axes, for the caller to add up.
+    """
     try:
         import onnx
         import onnxruntime
@@ -35,9 +39,20 @@ def onnx_runtime(path, layers):
         return None
     model = onnx.load(str(path))
     graph = model.graph
+    names = list(layers)
+    if axes is not None:             # as 1 x 1 convolutions: plain NumPy can be very slow at this
+        first = 0
+        for k, (name, size) in enumerate(zip(layers, Backbone.SIZES)):
+            part = slice(first, first + size)
+            first += size
+            graph.initializer.extend([
+                onnx.numpy_helper.from_array(axes[part].T[:, :, None, None].astype(np.float32), f"axes{k}"),
+                onnx.numpy_helper.from_array((-center[part] @ axes[part]).astype(np.float32), f"bias{k}")])
+            names[k] = f"compressed{k}"
+            graph.node.append(onnx.helper.make_node("Conv", [name, f"axes{k}", f"bias{k}"], [names[k]]))
     del graph.output[:]
     graph.output.extend(onnx.helper.make_tensor_value_info(n, onnx.TensorProto.FLOAT, None)
-                        for n in layers)
+                        for n in names)
     weights = {w.name for w in graph.initializer}
     picture = next(i for i in graph.input if i.name not in weights)
     for dim, size in zip(picture.type.tensor_type.shape.dim, (1, 3, SIDE, SIDE)):
@@ -48,7 +63,7 @@ def onnx_runtime(path, layers):
     options.add_session_config_entry("session.intra_op.allow_spinning", "0")
     session = onnxruntime.InferenceSession(model.SerializeToString(), options,
                                            providers=["CPUExecutionProvider"])
-    return lambda x: session.run(layers, {picture.name: x})
+    return lambda x: session.run(names, {picture.name: x})
 
 
 class Backbone:
@@ -56,12 +71,17 @@ class Backbone:
 
     LAYERS = ["mobilenetv20_features_linearbottleneck13_relu0_fwd",    # 576 values, 40 x 40
               "mobilenetv20_features_relu1_fwd"]                       # 1280 values, 20 x 20
+    SIZES = (576, 1280)
 
-    def __init__(self, path=BACKBONE, fast=True):
-        self.run = onnx_runtime(path, self.LAYERS) if fast else None
+    def __init__(self, path=BACKBONE, fast=True, center=None, axes=None):
+        """With center and axes it returns (features - center) @ axes."""
+        self.center, self.axes, self.compresses = center, axes, False
+        self.run = onnx_runtime(path, self.LAYERS, center, axes) if fast else None
         if self.run is None:
             self.net = cv2.dnn.readNetFromONNX(str(path))
             self.run = self._opencv
+        else:
+            self.compresses = axes is not None
 
     def _opencv(self, x):
         self.net.setInput(x)
@@ -72,8 +92,15 @@ class Backbone:
         x = cv2.resize(rgb, (SIDE, SIDE), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
         x = ((x - MEAN) / STD).transpose(2, 0, 1)[None]
         fine, coarse = (o[0].transpose(1, 2, 0) for o in self.run(x))
-        coarse = coarse.repeat(2, axis=0).repeat(2, axis=1)
-        both = np.concatenate([fine, coarse], axis=2)
+        if self.axes is not None:
+            if not self.compresses:
+                n = self.SIZES[0]
+                # einsum has its own loops; without a tuned BLAS, @ takes five times as long
+                fine = np.einsum("yxi,ij->yxj", fine - self.center[:n], self.axes[:n])
+                coarse = np.einsum("yxi,ij->yxj", coarse - self.center[n:], self.axes[n:])
+            both = fine + coarse.repeat(2, axis=0).repeat(2, axis=1)
+        else:
+            both = np.concatenate([fine, coarse.repeat(2, axis=0).repeat(2, axis=1)], axis=2)
         return both.reshape(-1, both.shape[2])
 
 
@@ -126,14 +153,14 @@ class DamageTypes:
 class BladeDetector:
     def __init__(self, backbone=BACKBONE, head=HEAD, zoom=False):
         """zoom: for the drone's zoom camera, whose sightings are confirmed by more pictures."""
-        self.backbone = Backbone(backbone)
         self.head = dict(np.load(head))
+        self.backbone = Backbone(backbone, center=self.head["center"], axes=self.head["axes"])
         self.types = DamageTypes() if TYPES.exists() else None
         self.threshold = float(self.head["zoom_threshold" if zoom else "threshold"])
 
     def __call__(self, rgb: np.ndarray, hfov: float = 1.2) -> list:
         h, w = rgb.shape[:2]
-        features = (self.backbone(rgb) - self.head["center"]) @ self.head["axes"]
+        features = self.backbone(rgb)
         out = []
         for x, y, bw, bh, sure in cells_to_boxes(score_cells(features, self.head),
                                                  self.threshold, w, h):

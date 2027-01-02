@@ -13,5 +13,7 @@ if [ ! -x "$HOME/venv-drone/bin/python" ]; then
   sudo apt-get install -y python3-venv
   python3 -m venv --system-site-packages "$HOME/venv-drone"
 fi
-"$HOME/venv-drone/bin/pip" install pymavlink onnx onnxruntime    # the last two: a faster damage detector
+"$HOME/venv-drone/bin/pip" install pymavlink
+# A faster damage detector. Not newer: Gazebo's Python packages need Ubuntu's own NumPy 1 and protobuf 4.
+"$HOME/venv-drone/bin/pip" install "onnx==1.17.0" onnxruntime "numpy<2" "protobuf<5"
 echo "PX4 is ready. Start the cockpit with: bash simulation/cockpit.sh"
