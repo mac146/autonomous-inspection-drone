@@ -1,13 +1,13 @@
 # Autonomous Inspection Drone
 
-**A drone that inspects wind turbines by itself and decides what deserves a closer look before
-its battery runs out.** It runs on real flight software (PX4) in simulation, with a damage
-detector trained on photos of real turbine blades.
+**A drone that inspects wind turbines and conveyor belts by itself. It flies around cranes that are not
+on its map, and decides what deserves a closer look before its battery runs out.** It runs on real flight
+software (PX4) in simulation, with a damage detector trained on photos of real turbine blades.
 
-[![Demo: the drone finds damage on a turbine blade](docs/media/demo.gif)](docs/media/demo.mp4)
+[![Demo: the drone finds damage on a turbine blade](docs/media/demo.gif)](docs/media/short.mp4)
 
-*Click for the full film (85 seconds). Simulated flight, no human input after takeoff. The damage is
-real: photos of cracked, burnt and peeling blades that the detector never saw in training.*
+*Click for the full film (63 seconds): two simulated flights, with no human input after takeoff. The
+damage is real: photos of cracked, burnt and peeling blades that the detector never saw in training.*
 
 ## What it does
 
@@ -20,6 +20,9 @@ real: photos of cracked, burnt and peeling blades that the detector never saw in
 5. **Steers around what is not on its map** (cranes, masts, trees), seen with an all-round LiDAR. What
    it cannot reach it skips, and says so.
 6. **Flies home and writes a report** with photos, positions and what it could not check.
+
+On a **conveyor belt** it reads the heat of every roller, goes back to the ones it is unsure of, closer or from
+the other side, and names those that are failing.
 
 Apart from the drone, a C++ program [works out a phone's path without GPS](cpp/odometry/README.md), from
 its camera and motion sensors. The drone does not use it yet.
@@ -44,8 +47,8 @@ A separate safety layer checks every decision: distance to blades, wind, battery
 Two more flights froze on a known fault of the test setup and are not counted. Raw data:
 [recorded_results/](recorded_results/). Method and failures: [RESEARCH.md](RESEARCH.md).
 
-**What it cannot do yet:** it has never flown on real hardware. The film is
-from before the latest fixes (10 of 14 found, no false report). About one damage in four is still missed.
+**What it cannot do yet:** it has never flown on real hardware. In the film's flights it found 10 of 14 damages with one
+false report, and 2 of 3 failing rollers with none. About one damage in four is still missed.
 The detector misses faint damage,
 and on photos of whole healthy blades from another source it raised false alarms on 34 to 44%. The back of a
 blade behind the tower stays unseen, and the back is skipped when the wind blows towards it.
@@ -238,3 +241,8 @@ Blade photos in the film and in `simulation/assets/blade_photos/`: "Multiclass D
 Intelligent Detection of Wind Turbine Blade Defects Using Drone Imagery",
 [doi 10.6084/m9.figshare.30210175](https://doi.org/10.6084/m9.figshare.30210175), CC BY 4.0;
 cropped and recoloured.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The blade photos, and the detector trained on them, come from a
+dataset under CC BY 4.0: see [their credits](simulation/assets/blade_photos/README.md).
