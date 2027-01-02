@@ -1,0 +1,1596 @@
+[
+ {
+  "code": "ccea496",
+  "layout": 0,
+  "lowest_battery_pct": 23.6,
+  "landed": true,
+  "damage_on_site": 14,
+  "found": 12,
+  "false_findings": [],
+  "healthy_photos_on_site": 8,
+  "hits": [
+   {
+    "target_id": "T1",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 2.7,
+    "photo": "damage_149"
+   },
+   {
+    "target_id": "T1",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.8,
+    "photo": "damage_681"
+   },
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.1,
+    "photo": "damage_462"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 3.6,
+    "photo": "damage_698"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 1.7,
+    "photo": "damage_556"
+   },
+   {
+    "target_id": "T4",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 3.7,
+    "photo": "damage_109"
+   },
+   {
+    "target_id": "T4",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 2.5,
+    "photo": "damage_492"
+   },
+   {
+    "target_id": "T5",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 3.5,
+    "photo": "damage_565"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 3.1,
+    "photo": "damage_463"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.0,
+    "photo": "damage_158"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.6,
+    "photo": "damage_268"
+   },
+   {
+    "target_id": "T6",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 2.0,
+    "photo": "damage_49"
+   }
+  ],
+  "missed": [
+   {
+    "target_id": "T4",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 4.4,
+    "photo": "damage_222"
+   },
+   {
+    "target_id": "T5",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 3.3,
+    "photo": "damage_612"
+   }
+  ]
+ },
+ {
+  "code": "ccea496",
+  "layout": 21,
+  "lowest_battery_pct": 24.4,
+  "landed": true,
+  "damage_on_site": 14,
+  "found": 13,
+  "false_findings": [],
+  "healthy_photos_on_site": 8,
+  "hits": [
+   {
+    "target_id": "T1",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 4.2,
+    "photo": "damage_437"
+   },
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.2,
+    "photo": "damage_268"
+   },
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 2.4,
+    "photo": "damage_641"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.2,
+    "photo": "damage_681"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.1,
+    "photo": "damage_109"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 4.3,
+    "photo": "damage_565"
+   },
+   {
+    "target_id": "T4",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 5.0,
+    "photo": "damage_688"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.4,
+    "photo": "damage_149"
+   },
+   {
+    "target_id": "T5",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 4.0,
+    "photo": "damage_462"
+   },
+   {
+    "target_id": "T5",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 4.8,
+    "photo": "damage_827"
+   },
+   {
+    "target_id": "T6",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 5.0,
+    "photo": "damage_463"
+   },
+   {
+    "target_id": "T6",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.4,
+    "photo": "damage_222"
+   },
+   {
+    "target_id": "T6",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 2.7,
+    "photo": "damage_689"
+   }
+  ],
+  "missed": [
+   {
+    "target_id": "T3",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 2.1,
+    "photo": "damage_626"
+   }
+  ]
+ },
+ {
+  "code": "5183398",
+  "layout": 22,
+  "lowest_battery_pct": 20.9,
+  "landed": true,
+  "damage_on_site": 14,
+  "found": 14,
+  "false_findings": [],
+  "healthy_photos_on_site": 8,
+  "hits": [
+   {
+    "target_id": "T1",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 3.2,
+    "photo": "damage_222"
+   },
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 3.5,
+    "photo": "damage_565"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.9,
+    "photo": "damage_612"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 4.3,
+    "photo": "damage_681"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 2.7,
+    "photo": "damage_698"
+   },
+   {
+    "target_id": "T3",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 2.9,
+    "photo": "damage_827"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 3.1,
+    "photo": "damage_492"
+   },
+   {
+    "target_id": "T4",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 2.7,
+    "photo": "damage_688"
+   },
+   {
+    "target_id": "T4",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 3.2,
+    "photo": "damage_725"
+   },
+   {
+    "target_id": "T4",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 5.0,
+    "photo": "damage_626"
+   },
+   {
+    "target_id": "T5",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 3.5,
+    "photo": "damage_437"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.7,
+    "photo": "damage_109"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.7,
+    "photo": "damage_158"
+   },
+   {
+    "target_id": "T6",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 3.5,
+    "photo": "damage_693"
+   }
+  ],
+  "missed": []
+ },
+ {
+  "code": "5183398",
+  "layout": 12,
+  "lowest_battery_pct": 17.2,
+  "landed": true,
+  "damage_on_site": 14,
+  "found": 14,
+  "false_findings": [],
+  "healthy_photos_on_site": 8,
+  "hits": [
+   {
+    "target_id": "T2",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 2.1,
+    "photo": "damage_268"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 2.3,
+    "photo": "damage_149"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 2.9,
+    "photo": "damage_698"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 2.5,
+    "photo": "damage_49"
+   },
+   {
+    "target_id": "T3",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 3.8,
+    "photo": "damage_463"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 2.9,
+    "photo": "damage_827"
+   },
+   {
+    "target_id": "T4",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 3.5,
+    "photo": "damage_626"
+   },
+   {
+    "target_id": "T4",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 2.6,
+    "photo": "damage_222"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 2.0,
+    "photo": "damage_725"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.7,
+    "photo": "damage_492"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 3.3,
+    "photo": "damage_693"
+   },
+   {
+    "target_id": "T6",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 3.3,
+    "photo": "damage_688"
+   },
+   {
+    "target_id": "T6",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.4,
+    "photo": "damage_437"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 3.4,
+    "photo": "damage_612"
+   }
+  ],
+  "missed": []
+ },
+ {
+  "code": "5183398",
+  "layout": 21,
+  "lowest_battery_pct": 21.3,
+  "landed": true,
+  "damage_on_site": 14,
+  "found": 14,
+  "false_findings": [],
+  "healthy_photos_on_site": 8,
+  "hits": [
+   {
+    "target_id": "T1",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 3.5,
+    "photo": "damage_437"
+   },
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 3.9,
+    "photo": "damage_268"
+   },
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 2.6,
+    "photo": "damage_641"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.3,
+    "photo": "damage_681"
+   },
+   {
+    "target_id": "T3",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 1.9,
+    "photo": "damage_626"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 5.1,
+    "photo": "damage_109"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 4.5,
+    "photo": "damage_565"
+   },
+   {
+    "target_id": "T4",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.6,
+    "photo": "damage_688"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.1,
+    "photo": "damage_149"
+   },
+   {
+    "target_id": "T5",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 4.0,
+    "photo": "damage_462"
+   },
+   {
+    "target_id": "T5",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 4.5,
+    "photo": "damage_827"
+   },
+   {
+    "target_id": "T6",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 4.9,
+    "photo": "damage_463"
+   },
+   {
+    "target_id": "T6",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.1,
+    "photo": "damage_222"
+   },
+   {
+    "target_id": "T6",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 2.6,
+    "photo": "damage_689"
+   }
+  ],
+  "missed": []
+ },
+ {
+  "code": "5183398",
+  "layout": 0,
+  "lowest_battery_pct": 16.9,
+  "landed": true,
+  "damage_on_site": 14,
+  "found": 12,
+  "false_findings": [],
+  "healthy_photos_on_site": 8,
+  "hits": [
+   {
+    "target_id": "T1",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 3.4,
+    "photo": "damage_149"
+   },
+   {
+    "target_id": "T1",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.9,
+    "photo": "damage_681"
+   },
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.4,
+    "photo": "damage_462"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 3.1,
+    "photo": "damage_698"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 2.2,
+    "photo": "damage_556"
+   },
+   {
+    "target_id": "T4",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 3.6,
+    "photo": "damage_109"
+   },
+   {
+    "target_id": "T4",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 2.5,
+    "photo": "damage_492"
+   },
+   {
+    "target_id": "T5",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 2.7,
+    "photo": "damage_565"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 2.8,
+    "photo": "damage_463"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.7,
+    "photo": "damage_158"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 5.1,
+    "photo": "damage_268"
+   },
+   {
+    "target_id": "T6",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 2.2,
+    "photo": "damage_49"
+   }
+  ],
+  "missed": [
+   {
+    "target_id": "T4",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 4.4,
+    "photo": "damage_222"
+   },
+   {
+    "target_id": "T5",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 3.3,
+    "photo": "damage_612"
+   }
+  ]
+ },
+ {
+  "code": "5183398",
+  "layout": 7,
+  "lowest_battery_pct": 15.0,
+  "landed": true,
+  "damage_on_site": 14,
+  "found": 6,
+  "false_findings": [
+   {
+    "target_id": "T1",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.2,
+    "photo": null
+   }
+  ],
+  "healthy_photos_on_site": 8,
+  "hits": [
+   {
+    "target_id": "T1",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 5.0,
+    "photo": "damage_437"
+   },
+   {
+    "target_id": "T2",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 5.0,
+    "photo": "damage_158"
+   },
+   {
+    "target_id": "T2",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.8,
+    "photo": "damage_689"
+   },
+   {
+    "target_id": "T3",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 3.3,
+    "photo": "damage_693"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 5.0,
+    "photo": "damage_688"
+   },
+   {
+    "target_id": "T4",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 3.4,
+    "photo": "damage_641"
+   }
+  ],
+  "missed": [
+   {
+    "target_id": "T1",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 2.3,
+    "photo": "damage_492"
+   },
+   {
+    "target_id": "T1",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.1,
+    "photo": "damage_268"
+   },
+   {
+    "target_id": "T4",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.3,
+    "photo": "damage_698"
+   },
+   {
+    "target_id": "T5",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 4.8,
+    "photo": "damage_463"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 4.8,
+    "photo": "damage_827"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 3.0,
+    "photo": "damage_565"
+   },
+   {
+    "target_id": "T6",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 2.6,
+    "photo": "damage_556"
+   },
+   {
+    "target_id": "T6",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 3.9,
+    "photo": "damage_109"
+   }
+  ]
+ },
+ {
+  "code": "82bb352",
+  "layout": 7,
+  "lowest_battery_pct": 20.7,
+  "landed": true,
+  "damage_on_site": 14,
+  "found": 12,
+  "false_findings": [],
+  "healthy_photos_on_site": 8,
+  "hits": [
+   {
+    "target_id": "T1",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.6,
+    "photo": "damage_437"
+   },
+   {
+    "target_id": "T1",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.0,
+    "photo": "damage_268"
+   },
+   {
+    "target_id": "T2",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 4.1,
+    "photo": "damage_158"
+   },
+   {
+    "target_id": "T2",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.6,
+    "photo": "damage_689"
+   },
+   {
+    "target_id": "T3",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 3.2,
+    "photo": "damage_693"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 4.4,
+    "photo": "damage_688"
+   },
+   {
+    "target_id": "T4",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 3.4,
+    "photo": "damage_641"
+   },
+   {
+    "target_id": "T4",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.4,
+    "photo": "damage_698"
+   },
+   {
+    "target_id": "T5",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 4.0,
+    "photo": "damage_463"
+   },
+   {
+    "target_id": "T6",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 3.7,
+    "photo": "damage_109"
+   },
+   {
+    "target_id": "T6",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 2.4,
+    "photo": "damage_556"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 4.2,
+    "photo": "damage_827"
+   }
+  ],
+  "missed": [
+   {
+    "target_id": "T1",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 2.3,
+    "photo": "damage_492"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 3.0,
+    "photo": "damage_565"
+   }
+  ]
+ },
+ {
+  "code": "82bb352",
+  "layout": 13,
+  "lowest_battery_pct": 18.9,
+  "landed": true,
+  "damage_on_site": 14,
+  "found": 13,
+  "false_findings": [
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 2.2,
+    "photo": null
+   }
+  ],
+  "healthy_photos_on_site": 8,
+  "hits": [
+   {
+    "target_id": "T1",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 5.1,
+    "photo": "damage_689"
+   },
+   {
+    "target_id": "T1",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 3.1,
+    "photo": "damage_437"
+   },
+   {
+    "target_id": "T2",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.0,
+    "photo": "damage_827"
+   },
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 5.2,
+    "photo": "damage_49"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.3,
+    "photo": "damage_149"
+   },
+   {
+    "target_id": "T3",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 2.7,
+    "photo": "damage_688"
+   },
+   {
+    "target_id": "T3",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 3.8,
+    "photo": "damage_268"
+   },
+   {
+    "target_id": "T5",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 3.3,
+    "photo": "damage_725"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 2.4,
+    "photo": "damage_626"
+   },
+   {
+    "target_id": "T5",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 3.9,
+    "photo": "damage_641"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.7,
+    "photo": "damage_222"
+   },
+   {
+    "target_id": "T6",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.7,
+    "photo": "damage_565"
+   },
+   {
+    "target_id": "T6",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 4.3,
+    "photo": "damage_492"
+   }
+  ],
+  "missed": [
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 3.5,
+    "photo": "damage_693"
+   }
+  ]
+ },
+ {
+  "code": "82bb352",
+  "layout": 11,
+  "lowest_battery_pct": 18.7,
+  "landed": true,
+  "damage_on_site": 14,
+  "found": 14,
+  "false_findings": [
+   {
+    "target_id": "T3",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 1.8,
+    "photo": null
+   }
+  ],
+  "healthy_photos_on_site": 8,
+  "hits": [
+   {
+    "target_id": "T2",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 4.8,
+    "photo": "damage_556"
+   },
+   {
+    "target_id": "T2",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 5.0,
+    "photo": "damage_827"
+   },
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 2.1,
+    "photo": "damage_463"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.1,
+    "photo": "damage_49"
+   },
+   {
+    "target_id": "T3",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 3.9,
+    "photo": "damage_462"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 5.2,
+    "photo": "damage_693"
+   },
+   {
+    "target_id": "T4",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 2.3,
+    "photo": "damage_688"
+   },
+   {
+    "target_id": "T4",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 3.2,
+    "photo": "damage_725"
+   },
+   {
+    "target_id": "T5",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 3.5,
+    "photo": "damage_565"
+   },
+   {
+    "target_id": "T5",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 1.7,
+    "photo": "damage_492"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 4.8,
+    "photo": "damage_109"
+   },
+   {
+    "target_id": "T5",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 3.0,
+    "photo": "damage_612"
+   },
+   {
+    "target_id": "T6",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 3.9,
+    "photo": "damage_158"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 1.8,
+    "photo": "damage_681"
+   }
+  ],
+  "missed": []
+ },
+ {
+  "code": "82bb352",
+  "layout": 22,
+  "lowest_battery_pct": 18.4,
+  "landed": true,
+  "damage_on_site": 14,
+  "found": 14,
+  "false_findings": [],
+  "healthy_photos_on_site": 8,
+  "hits": [
+   {
+    "target_id": "T1",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 4.3,
+    "photo": "damage_222"
+   },
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 4.1,
+    "photo": "damage_565"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 5.0,
+    "photo": "damage_612"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 4.0,
+    "photo": "damage_681"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 2.9,
+    "photo": "damage_698"
+   },
+   {
+    "target_id": "T3",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 2.4,
+    "photo": "damage_827"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 2.5,
+    "photo": "damage_492"
+   },
+   {
+    "target_id": "T4",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 2.0,
+    "photo": "damage_688"
+   },
+   {
+    "target_id": "T4",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 3.4,
+    "photo": "damage_725"
+   },
+   {
+    "target_id": "T4",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 4.8,
+    "photo": "damage_626"
+   },
+   {
+    "target_id": "T5",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 3.5,
+    "photo": "damage_437"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.8,
+    "photo": "damage_109"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.5,
+    "photo": "damage_158"
+   },
+   {
+    "target_id": "T6",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 4.1,
+    "photo": "damage_693"
+   }
+  ],
+  "missed": []
+ },
+ {
+  "code": "82bb352",
+  "layout": 12,
+  "lowest_battery_pct": 21.7,
+  "landed": true,
+  "damage_on_site": 14,
+  "found": 14,
+  "false_findings": [
+   {
+    "target_id": "T1",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 3.6,
+    "photo": "healthy_109"
+   }
+  ],
+  "healthy_photos_on_site": 8,
+  "hits": [
+   {
+    "target_id": "T2",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 2.3,
+    "photo": "damage_268"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 2.2,
+    "photo": "damage_149"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 2.9,
+    "photo": "damage_698"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 2.8,
+    "photo": "damage_49"
+   },
+   {
+    "target_id": "T3",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 4.0,
+    "photo": "damage_463"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 3.0,
+    "photo": "damage_827"
+   },
+   {
+    "target_id": "T4",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 3.3,
+    "photo": "damage_626"
+   },
+   {
+    "target_id": "T4",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 1.8,
+    "photo": "damage_222"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 2.9,
+    "photo": "damage_725"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.0,
+    "photo": "damage_492"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 3.7,
+    "photo": "damage_693"
+   },
+   {
+    "target_id": "T6",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 2.3,
+    "photo": "damage_688"
+   },
+   {
+    "target_id": "T6",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.2,
+    "photo": "damage_437"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 3.4,
+    "photo": "damage_612"
+   }
+  ],
+  "missed": []
+ },
+ {
+  "code": "82bb352",
+  "layout": 0,
+  "lowest_battery_pct": 15.0,
+  "landed": true,
+  "damage_on_site": 14,
+  "found": 13,
+  "false_findings": [],
+  "healthy_photos_on_site": 8,
+  "hits": [
+   {
+    "target_id": "T1",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 3.1,
+    "photo": "damage_149"
+   },
+   {
+    "target_id": "T1",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.4,
+    "photo": "damage_681"
+   },
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.5,
+    "photo": "damage_462"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 3.6,
+    "photo": "damage_698"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 2.1,
+    "photo": "damage_556"
+   },
+   {
+    "target_id": "T4",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 4.5,
+    "photo": "damage_222"
+   },
+   {
+    "target_id": "T4",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 3.2,
+    "photo": "damage_109"
+   },
+   {
+    "target_id": "T4",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 2.8,
+    "photo": "damage_492"
+   },
+   {
+    "target_id": "T5",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 4.0,
+    "photo": "damage_565"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 3.4,
+    "photo": "damage_463"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.3,
+    "photo": "damage_158"
+   },
+   {
+    "target_id": "T6",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.6,
+    "photo": "damage_268"
+   },
+   {
+    "target_id": "T6",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 2.2,
+    "photo": "damage_49"
+   }
+  ],
+  "missed": [
+   {
+    "target_id": "T5",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 3.3,
+    "photo": "damage_612"
+   }
+  ]
+ },
+ {
+  "code": "82bb352",
+  "layout": 21,
+  "lowest_battery_pct": 15.0,
+  "landed": true,
+  "damage_on_site": 14,
+  "found": 13,
+  "false_findings": [],
+  "healthy_photos_on_site": 8,
+  "hits": [
+   {
+    "target_id": "T1",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 4.2,
+    "photo": "damage_437"
+   },
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.0,
+    "photo": "damage_268"
+   },
+   {
+    "target_id": "T2",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 1.9,
+    "photo": "damage_641"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "front",
+    "radius_m": 4.4,
+    "photo": "damage_681"
+   },
+   {
+    "target_id": "T3",
+    "blade": "B",
+    "side": "front",
+    "radius_m": 2.3,
+    "photo": "damage_626"
+   },
+   {
+    "target_id": "T3",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.8,
+    "photo": "damage_109"
+   },
+   {
+    "target_id": "T3",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 4.8,
+    "photo": "damage_565"
+   },
+   {
+    "target_id": "T4",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 4.2,
+    "photo": "damage_688"
+   },
+   {
+    "target_id": "T5",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 3.4,
+    "photo": "damage_149"
+   },
+   {
+    "target_id": "T5",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 4.0,
+    "photo": "damage_462"
+   },
+   {
+    "target_id": "T5",
+    "blade": "A",
+    "side": "back",
+    "radius_m": 4.3,
+    "photo": "damage_827"
+   },
+   {
+    "target_id": "T6",
+    "blade": "C",
+    "side": "front",
+    "radius_m": 4.4,
+    "photo": "damage_463"
+   },
+   {
+    "target_id": "T6",
+    "blade": "C",
+    "side": "back",
+    "radius_m": 2.8,
+    "photo": "damage_222"
+   }
+  ],
+  "missed": [
+   {
+    "target_id": "T6",
+    "blade": "B",
+    "side": "back",
+    "radius_m": 2.4,
+    "photo": "damage_689"
+   }
+  ]
+ }
+]

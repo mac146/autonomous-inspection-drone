@@ -18,7 +18,8 @@ JPEG = b"\xff\xd8" + b"x" * 50
 
 
 @pytest.fixture
-def phone(tmp_path):
+def phone(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "MIN_FREE", 0)      # whatever this computer has left
     web = ThreadingHTTPServer(("127.0.0.1", 0), None)
     port = web.server_address[1]
     web.RequestHandlerClass = make_handler(tmp_path / "recordings", port)
@@ -90,3 +91,8 @@ def test_one_phone_listed_twice_is_one_phone(monkeypatch, serials, problem):
     monkeypatch.setattr(server.subprocess, "run", run)
     answer = server.connect_phone(8780)
     assert answer is None if problem is None else answer.startswith(problem)
+
+
+def test_refuses_to_start_on_a_full_disk(phone, monkeypatch):
+    monkeypatch.setattr(server, "MIN_FREE", 10 ** 18)
+    assert phone("/start")[0] == 507

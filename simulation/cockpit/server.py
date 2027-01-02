@@ -41,6 +41,7 @@ from perception.camera_detector import detect_corrosion
 from perception.blade_detector import BACKBONE, BladeDetector
 from perception.turbine_finder import find_blade_angle, find_tower
 from perception.zoom_photo import aim, blade_end, blade_offset, crop, from_boxes, judge
+from simulation.cockpit import control
 from simulation.cockpit.child import start_child
 from simulation.cockpit.control import Pilot
 from simulation.cockpit.layout import (
@@ -555,12 +556,15 @@ def main():
     ap.add_argument("--note-reader", choices=["keywords", "jev"], default="keywords",
                     help="who reads them, before takeoff: keywords is free and local; jev is a "
                          "hosted model that costs money for each note it has not read before")
+    ap.add_argument("--battery-minutes", type=float, help="hovering time of one battery; usually 18")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
     # Not "localhost": Windows tries IPv6 first there, adding 2 s to each connection.
     url = f"http://127.0.0.1:{args.port}"
 
     ThreadingHTTPServer.daemon_threads = True
+    if args.battery_minutes:         # before the pilot is made: it starts with a full one
+        control.BATTERY_WH = args.battery_minutes * 60 * control.HOVER_WH_S
     site = SITES[args.site](args.seed) if args.seed and args.site != "small" else SITES[args.site]()
     if site.zoom and not BACKBONE.exists():
         sys.exit("The damage detector is missing: run "

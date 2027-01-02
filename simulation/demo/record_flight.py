@@ -11,6 +11,7 @@ import argparse
 import csv
 import json
 import os
+import shlex
 import signal
 import subprocess
 import sys
@@ -99,6 +100,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0, help="another layout of damage; 0: the usual")
     ap.add_argument("--limit", type=float, default=2100, help="seconds")
     ap.add_argument("--port", type=int, default=8772, help="two flights need two ports")
+    ap.add_argument("--cockpit", default="", help="more options for the cockpit, in one string")
     ap.add_argument("--no-film", action="store_true", help="only score the flight")
     args = ap.parse_args()
     global URL
@@ -108,7 +110,7 @@ def main():
     cockpit = subprocess.Popen(
         ["bash", str(ROOT / "simulation/cockpit.sh"), "--site", args.site, "--flight", "px4",
          "--wind", args.wind, "--port", str(args.port), "--no-browser",
-         "--seed", str(args.seed)],
+         "--seed", str(args.seed), *shlex.split(args.cockpit)],
         stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     films = {}
     try:

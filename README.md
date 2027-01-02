@@ -33,7 +33,7 @@ A separate safety layer checks every decision: distance to blades, wind, battery
 
 | Test, all in simulation | Result |
 |---|---|
-| Whole inspections on PX4 with photos of real damage, 2 flights with the newest detector | 23 of 28 damages found, 1 false report (5 flights with the one before: 51 of 70, 1 false) |
+| Whole inspections on PX4 with photos of real damage, 7 flights | 93 of 98 damages found, 3 false reports (the version before: 23 of 28, 1 false) |
 | The same among cranes that are not on the map, 1 flight, detector before | 10 of 14 found, 1 false report, never closer than 1.7 m to an obstacle |
 | Conveyor belt with a heat camera on PX4, 12 flights | all landed, 41 of 54 failing rollers found, among them all 36 that ran at least 14 degrees warmer than the belt, 4 false alarms (a single plain pass: 41 found, 40 false alarms) |
 | Obstacles that are not on the map, 100 random sites, idealised drone | 0 crashes, against 58 without avoidance |
@@ -50,8 +50,8 @@ Two more flights froze on a known fault of the test setup and are not counted. R
 **What it cannot do yet:** it has never flown on real hardware, and the detector does not work yet on
 photos a real drone took of another turbine: 53 of 113 marked damages found, with an alarm on 950 of
 1,998 squares without marks ([RESEARCH.md](RESEARCH.md) section 6). In the film's flights it found 10 of 14 damages with one
-false report, and 2 of 3 failing rollers with none. With the newer detector, about one damage in
-five is still missed.
+false report, and 2 of 3 failing rollers with none. The newest version still misses about one damage in
+twenty there. On a laptop too busy to judge the photos in time, one flight found only 6 of 14.
 The detector misses faint damage,
 and on photos of whole healthy blades from another source it raised false alarms on 34 to 44%. The back of a
 blade behind the tower stays unseen, and the back is skipped when the wind blows towards it.
