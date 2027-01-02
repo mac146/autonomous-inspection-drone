@@ -22,32 +22,37 @@ BACKGROUND = 296.0
 ROWS, COLUMNS = np.mgrid[:HEIGHT, :WIDTH]
 
 
-def picture(pilot, conveyor, true_pos, heading=0.0):
+def picture(pilot, conveyor, true_pos, heading=0.0, rise=0.0):
     """What the thermal camera sees from true_pos: one warm disc per roller end.
-    heading: how far the drone is turned from where it believes it points, in radians."""
-    (cx, cy, cz), _, down, distance = pilot.camera(true_pos)
+    heading: how far the drone is turned from where it believes it points, in radians.
+    rise: how much higher it is than it believes, in metres."""
+    (cx, cy, cz), _, down, distance = pilot.camera(
+        (*true_pos[:2], true_pos[2] - rise + pilot.lift))      # the camera is aimed from there
+    cz += rise - pilot.lift
+    expected = distance
     s = -1 if pilot.side == 0 else 1
     distance = math.hypot(s * (cy - BELT_Y) - BEARING_Y, cz - BEARING_Z)
+    middle = HEIGHT / 2 + (rise - pilot.lift) * math.cos(down) / expected * thermal.FOCAL
     cx -= thermal.along(pilot.side) * distance * heading
     image = np.full((HEIGHT, WIDTH), BACKGROUND)
     rows, columns = ROWS, COLUMNS
     along_belt = cx + thermal.along(pilot.side) * (columns - WIDTH / 2) * distance / thermal.FOCAL
-    belt = (along_belt > START_X - BELT_BEFORE) & (np.abs(rows - HEIGHT / 2 + 0.2 / distance * thermal.FOCAL)
-                                                   < 0.15 / distance * thermal.FOCAL)
-    image[belt] = BACKGROUND + 2                 # the belt's edge, just above the rollers
+    belt = (along_belt > START_X - BELT_BEFORE) & (np.abs(rows - middle + 0.215 / distance * thermal.FOCAL)
+                                                   < 0.425 / distance * thermal.FOCAL)
+    image[belt] = BACKGROUND + 2                 # the belt: 0.64 m above the rollers to 0.21 below
     for i in range(len(conveyor)):
         column = WIDTH / 2 + thermal.along(pilot.side) * (roller_x(i) - cx) / distance * thermal.FOCAL
         if -50 < column < WIDTH + 50:
             radius = 0.09 / distance * thermal.FOCAL
-            near = (slice(max(0, int(HEIGHT / 2 - radius)), int(HEIGHT / 2 + radius) + 2),
+            near = (slice(max(0, int(middle - radius)), max(0, int(middle + radius)) + 2),
                     slice(max(0, int(column - radius)), max(0, int(column + radius) + 2)))
-            disc = np.hypot(rows[near] - HEIGHT / 2, columns[near] - column) < radius
+            disc = np.hypot(rows[near] - middle, columns[near] - column) < radius
             image[near][disc] = BACKGROUND + 2 + conveyor.heat[i] + conveyor.glare[i, pilot.side]
     return image
 
 
 def fly(seed=5, map_error=(0.4, -0.3), site=World(fault_rate=0.1), late=0.0, seconds=600,
-        drift=0.0, heading=0.0):
+        drift=0.0, heading=0.0, rise=lambda t: 0.0):
     """A whole mission with a simple drone that follows its orders a little late, in gusts."""
     conveyor, rng = make_conveyor(seed, LENGTH_M, site), random.Random(seed)
     events = []
@@ -57,14 +62,14 @@ def fly(seed=5, map_error=(0.4, -0.3), site=World(fault_rate=0.1), late=0.0, sec
     pos, vel, t, closest, path = list(PAD), [0.0] * 3, 0.0, math.inf, []
     yaw, turning_while_reading = 0.0, 0
     while not pilot.done and t < seconds:
-        command = pilot.step(0.05, t, (pos[0] + drift, *pos[1:]), yaw)
+        command = pilot.step(0.05, t, (pos[0] + drift, pos[1], pos[2] - rise(t)), yaw)
         yaw += command[3] * 0.05
         turning_while_reading += abs(command[3]) > 0.1 and pilot.phase in ("OUT", "BACK", "LOOK")
         path.append(tuple(pos))
         if len(path) % 4 == 0:                   # the picture shows where it was `late` ago
             shown = path[max(0, len(path) - 1 - round(late / 0.05))]
             pilot.picture(picture(
-                pilot, conveyor, shown, heading(t) if callable(heading) else heading)
+                pilot, conveyor, shown, heading(t) if callable(heading) else heading, rise(t))
                           + image_rng.normal(0, 0.05, (HEIGHT, WIDTH)), t)
         vel = [v + (c - v) * 0.15 for v, c in zip(vel, command)]
         pos = [p + (v + rng.gauss(0, 0.3)) * 0.05 for p, v in zip(pos, vel)]
@@ -158,6 +163,17 @@ def test_keeps_count_and_looks_at_the_right_roller_with_a_wandering_heading(seed
         assert k["reading"] == pytest.approx(true, abs=3.0)
 
 
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_still_sees_the_rollers_when_its_height_is_a_metre_wrong(sign):
+    """Seen in flight: on the way back every roller read as warm as the belt, and none was found."""
+    pilot, conveyor, closest, *_ = fly(seed=11, rise=lambda t: sign * min(1.0, t / 60))
+    for side in (0, 1):
+        errors = [value - conveyor.heat[i] - conveyor.glare[i, side]
+                  for (i, s), value in pilot.readings.items() if s == side]
+        assert len(errors) == ROLLERS and np.std(errors) < 1.0
+    assert pilot.lift == pytest.approx(sign, abs=0.25) and closest > 1.5
+
+
 def test_place_tells_a_wrong_map_from_late_pictures():
     place, rng = Place(), np.random.default_rng(1)
     for k, speed in enumerate([0.0] * 15 + [2.0] * 5 + [4.0] * 100 + [-4.0] * 100):
@@ -185,7 +201,7 @@ def test_place_stays_right_wherever_along_the_belt_it_looks(camera_x, speed):
     _, y, z = pilot.station(0, 0)
     for k in range(30):
         pos = (camera_x + 0.1 * speed * k / 30, y, z)
-        pilot._trail.append((k * 0.1, pos, 0, "OUT", speed))
+        pilot._trail.append((k * 0.1, pos, 0, "OUT", speed, 0.0))
         pilot.picture(picture(pilot, conveyor, pos), k * 0.1)
     assert abs(pilot.place.shift(speed, pilot._arm(0, False))) < 0.15
 
@@ -242,7 +258,7 @@ def test_something_like_a_belt_start_halfway_along_does_not_move_the_rollers(mon
     monkeypatch.setattr(thermal, "belt_start", lambda profile, x: 60.0)
     _, y, z = pilot.station(0, 0)
     for k in range(10):
-        pilot._trail.append((k * 0.1, (60.0, y, z), 0, "OUT", 0.0))
+        pilot._trail.append((k * 0.1, (60.0, y, z), 0, "OUT", 0.0, 0.0))
         pilot.picture(picture(pilot, conveyor, (60.0, y, z)), k * 0.1)
     assert abs(pilot.place.shift(0.0)) < 0.3
 

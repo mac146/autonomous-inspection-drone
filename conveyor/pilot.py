@@ -33,6 +33,7 @@ SURVEY_SPEED, LOOK_SPEED = 4.0, 3.5
 APPROACH = 0.7                           # m/s per metre still to go; more overshoots in wind
 RUN_UP_M = 2.0                           # flown beyond both ends
 START_GATE_M = 2.5       # map (0.5) and position estimate (about 1) are never further off together
+MAX_LOW_M, MAX_LIFT_M = 1.5, 2.0         # height errors beyond this are not believed
 AHEAD_M, BEHIND_M = 2.6, 0.8             # a roller is read while this far ahead or behind
 DWELL_PICTURES, DWELL_TIMEOUT_S = 10, 5.0
 RESERVE = 0.15
@@ -113,6 +114,7 @@ class ConveyorPilot:
         self.phase, self.side, self.focus = "CLIMB", 0, None
         self.done = self._timing = self.anchored = False
         self.place = Place()
+        self.lift = 0.0                           # how much higher it is than it believes
         self.vel, self.warning, self.pos = (0.0, 0.0, 0.0), None, None
         self._second, self._off, self.count_sure = [], 0, 0.0        # see _check_count
         self._seen, self._dwell, self._trail = defaultdict(list), None, deque(maxlen=40)
@@ -151,11 +153,16 @@ class ConveyorPilot:
         """Use one thermal picture. Returns [(roller, column in the picture)] for drawing."""
         if self.phase not in ("START", "OUT", "BACK", "LOOK") or not self._trail:
             return []
-        _, pos, side, phase, speed = min(self._trail, key=lambda p: abs(p[0] - taken_at))
+        _, pos, side, phase, speed, lift = min(self._trail, key=lambda p: abs(p[0] - taken_at))
         if (side, phase) != (self.side, self.phase):
             return []                             # taken before it turned to something else
-        (cx, _, _), _, _, distance = self.camera(pos)
-        profile, x = thermal.warmest(kelvin, distance), thermal.places(cx, distance, side)
+        (cx, _, _), _, down, distance = self.camera(pos)
+        low = thermal.belt_low(kelvin, distance)
+        if low is not None and abs(low) < MAX_LOW_M:
+            self.lift += 0.2 * (clamp(lift + low / math.cos(down), -MAX_LIFT_M, MAX_LIFT_M) - self.lift)
+        else:
+            low = 0.0
+        profile, x = thermal.warmest(kelvin, distance, low), thermal.places(cx, distance, side)
         arm = self._arm(side, phase == "LOOK")
         edge = thermal.belt_start(profile, x) if phase != "LOOK" else None
         if edge is not None and abs(edge - (self.x0 - BELT_BEFORE)) > START_GATE_M:
@@ -385,9 +392,9 @@ class ConveyorPilot:
 
     def step(self, dt, now, pos, yaw):
         """Next (vx, vy, vz, turn rate) in the world frame, from the estimated position."""
-        moved = math.dist(pos, self.pos) if self.pos else 0.0
-        self.pos = tuple(pos)
-        self._trail.append((now, self.pos, self.side, self.phase, self._speed(now)))
+        moved = math.dist(pos[:2], self.pos[:2]) if self.pos else 0.0
+        self.pos = (pos[0], pos[1], pos[2] + self.lift)
+        self._trail.append((now, self.pos, self.side, self.phase, self._speed(now), self.lift))
         self.energy_wh -= HOVER_WH_S * dt + CRUISE_WH_M * moved
         self.used += dt if self._timing else 0.0
         wanted = next(self._script)

@@ -14,6 +14,8 @@ from conveyor.render import HEIGHT, HFOV, WIDTH
 from conveyor.site import SPACING_M
 
 FOCAL = WIDTH / 2 / math.tan(HFOV / 2)
+WARM_K = 0.8                         # the belt is at least this much warmer than the ground
+STRIPE_M, GAP_M, EDGE_M = 0.5, 0.15, 0.21    # its least width, gaps in it, rollers to lower edge
 BAND_M, REACH_M = 0.6, 0.55          # how far from the expected place to search: up/down, along
 
 
@@ -22,10 +24,32 @@ def along(side):
     return 1 if side == 0 else -1
 
 
-def warmest(kelvin, distance):
-    """Per picture column: hottest 2x2 spot near the expected row, above the typical background."""
+def belt_low(kelvin, distance):
+    """How far the rollers lie below the middle of the picture, in metres, or None.
+
+    The drone's height estimate drifts by more than half a metre, which puts the rollers outside
+    a fixed band. But the belt is a warm stripe across the picture, and its lower edge runs a
+    fixed distance below the line of roller ends. At the belt's ends it fills part of the width.
+    """
+    high = np.percentile(kelvin, 88, axis=1) - np.percentile(kelvin, 20)
+    warm = np.r_[False, high > WARM_K, False]
+    for k in range(1, max(2, int(GAP_M / distance * FOCAL))):       # a dark line runs along the belt
+        gap = warm[:-k - 1] & warm[k + 1:]
+        for j in range(1, k + 1):
+            warm[j:len(warm) - k - 1 + j] |= gap
+    starts, ends = np.flatnonzero(warm[1:] & ~warm[:-1]), np.flatnonzero(~warm[1:] & warm[:-1])
+    if not len(starts):
+        return None
+    k = int(np.argmax(ends - starts))
+    if (ends[k] - starts[k]) * distance / FOCAL < STRIPE_M or ends[k] >= len(high):
+        return None                                # too thin, or cut off by the picture's edge
+    return (ends[k] - len(high) / 2) * distance / FOCAL - EDGE_M
+
+
+def warmest(kelvin, distance, low=0.0):
+    """Per picture column: hottest 2x2 spot near the rollers' row (see belt_low), above the typical background."""
     high = max(4, int(BAND_M / distance * FOCAL))
-    middle = HEIGHT // 2
+    middle = min(max(HEIGHT // 2 + int(round(low / distance * FOCAL)), high), HEIGHT - 1 - high)
     band = kelvin[max(0, middle - high):middle + high + 1]
     spots = (band[:-1, :-1] + band[1:, :-1] + band[:-1, 1:] + band[1:, 1:]) / 4
     return spots.max(0) - np.median(band)

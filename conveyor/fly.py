@@ -195,7 +195,7 @@ class Flight:
                 p.position.x, p.position.y, p.position.z = place
                 p.orientation.w, p.orientation.x, p.orientation.y, p.orientation.z = turn
             put("drone", (x, y, z), q)
-            believed = (*estimate[0][:2], estimate[0][2] + PAD[2])
+            believed = (*estimate[0][:2], estimate[0][2] + PAD[2] + self.pilot.lift)
             lens, yaw, down, _ = self.pilot.camera(believed)
             wrong = truth[1] - estimate[1]                 # the gimbal turns with the drone
             put("thermal", [t + c - b for t, c, b in zip((x, y, z), lens, believed)],
@@ -278,7 +278,7 @@ class Flight:
                 next_trace += 1.0
                 turn = math.degrees(math.remainder(true_yaw - yaw, 2 * math.pi))
                 trace.append([round(now - start), pilot.phase, pilot.side, round(x, 1), round(x - tx, 2),
-                              round(turn, 1), *(round(float(v), 3) for v in pilot.place.state), pilot._off])
+                              round(turn, 1), round(tz - z, 2), round(pilot.lift, 2), *(round(float(v), 3) for v in pilot.place.state), pilot._off])
             if now - link.estimate_at > 0.5:               # no position: hold still
                 link.set_velocity(0, 0, 0)
                 continue
