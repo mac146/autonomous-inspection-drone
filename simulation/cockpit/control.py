@@ -41,6 +41,7 @@ ZOOM_BLADE_SPEED = 1.0            # at most; a photo shows 1.4 m of blade
 ZOOM_STEP_M, ZOOM_SLOWEST = 0.5, 0.15    # blade between two judged photos; m/s on a slow computer
 ZOOM_END_M = 0.25                 # how close to both ends of a blade a scan must get
 ZOOM_HOLD_S = 8.0                 # longest stop, per blade side, to make sure of a sighting
+ZOOM_LAST_PHOTOS, ZOOM_LAST_S = 2, 5.0   # wait for these at the end of a blade, at most so long
 ZOOM_LOST, ZOOM_SEARCH_M = 2, 0.6 # photos without the blade: then look this far beside it
 ZOOM_SEARCH_MAX_S = 4.0           # longest stop for that, per blade side; the tower may hide it
 ZOOM_SEEN_AGAIN = 0.5             # share of close-up photos that must show the damage again
@@ -125,6 +126,7 @@ class Autopilot:
         self.drift = RotorDrift()    # where the blades are, compared with where they should be
         self.tracking = False        # has the camera found any blade yet
         self.unseen, self.searched_s = 0, 0.0    # photos since the blade was seen; time searching
+        self.last_photos, self.last_s = 0, 0.0   # judged, and time waited, at a blade's end
         self.places: list = []       # (metres from the hub, doubt) of each sighting of one spot
         self.looks = self.hits = 0   # photos taken in this close look, and showing the damage
         self.safety = SafetyPolicy()
@@ -577,10 +579,18 @@ class Autopilot:
                 return pos, self.blade_speed
             if math.dist(pos, target) < REACHED_M and (
                     abs(math.remainder(self.yaw - self.facing, 2 * math.pi)) < 0.1) and (
-                    not self.zoom or self._along_blade(t, pos) < ZOOM_END_M):
+                    not self.zoom or self._along_blade(t, pos) < ZOOM_END_M or self.last_s):
+                if scanning and self.zoom:
+                    # A photo is judged a second after it was taken. Leaving at once would miss
+                    # damage near the end: the answer would come on the way to the next blade.
+                    self.last_photos += new_frame
+                    self.last_s += dt
+                    if self.last_photos < ZOOM_LAST_PHOTOS and self.last_s < ZOOM_LAST_S:
+                        return target, self.blade_speed
                 self.stops.pop(0)
                 self.held_s, self.spotted, self.seen = 0.0, None, 0
                 self.unseen, self.searched_s, self.places = 0, 0.0, []
+                self.last_photos, self.last_s = 0, 0.0
             return target, scan_speed if scanning else MAX_SPEED
 
         target = self._close_up(t, pos)

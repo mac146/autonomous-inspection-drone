@@ -146,7 +146,35 @@ class FirstSighting(unittest.TestCase):
         x = auto._blade_point(t, auto.stops[0])[0]
         auto.step(0.1, (x, 0.0, HUB_Z + 5.0), 90.0, [], 1)
         self.assertEqual(len(auto.stops), 1)
-        auto.step(0.1, (x, 0.0, HUB_Z + 5.5), 90.0, [], 2)
+        for photo in (2, 3):
+            self.assertEqual(len(auto.stops), 1)
+            auto.step(0.1, (x, 0.0, HUB_Z + 5.5), 90.0, [], photo)
+        self.assertEqual(len(auto.stops), 0)
+
+    def test_waits_for_the_last_photo_of_a_blade(self):
+        """The answer came when the drone had already left, twice in two flights."""
+        t = Turbine("T1", 18.0, 0.0, "high", [], 0.0)
+        auto = Autopilot(BudgetPlannerEngine(), [t], lambda k, x: None, 1.0, blades=True, zoom=True)
+        auto.phase, auto.stops, auto.first_back = "BLADES", [("front", 0, 5.6, True)], None
+        x = auto._blade_point(t, auto.stops[0])[0]
+        end, before = (x, 0.0, HUB_Z + 5.5), (x, 0.0, HUB_Z + 4.6)
+        for _ in range(10):              # at the end, the photo taken on the way not judged yet
+            auto.step(0.1, end, 90.0, [], 1)
+        yaw, pitch = aim((x + 0.6, 0, HUB_Z + 4.6), (18.0 + ROTOR_X - 0.06, 0, HUB_Z + 4.4), 0.0)
+        late = ZoomDetection(0.97, 0, 0, yaw, pitch, before)
+        goal, _ = auto.step(0.1, end, 90.0, [late], 2)
+        goal, _ = auto.step(0.1, end, 90.0, [late], 2)
+        self.assertEqual(len(auto.stops), 1)
+        self.assertAlmostEqual(goal[2], HUB_Z + 4.4, delta=0.1)
+
+    def test_does_not_wait_for_ever_for_photos(self):
+        t = Turbine("T1", 18.0, 0.0, "high", [], 0.0)
+        auto = Autopilot(BudgetPlannerEngine(), [t], lambda k, x: None, 1.0, blades=True, zoom=True)
+        auto.phase, auto.stops, auto.first_back = "BLADES", [("front", 0, 5.6, True)], None
+        x = auto._blade_point(t, auto.stops[0])[0]
+        for _ in range(60):
+            if auto.stops:
+                auto.step(0.1, (x, 0.0, HUB_Z + 5.5), 90.0, [], 1)
         self.assertEqual(len(auto.stops), 0)
 
     def test_slows_down_when_photos_are_judged_slowly(self):
