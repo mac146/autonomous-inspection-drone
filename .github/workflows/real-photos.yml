@@ -20,8 +20,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install numpy "opencv-python-headless<5"   # version 5 renames the layers we read
+      - run: pip install pytest numpy onnx onnxruntime "opencv-python-headless<5"   # 5 renames layers
       - run: bash simulation/setup/04_blade_detector_data.sh --network-only
+      - run: python -m pytest -q tests/real_network.py      # both engines give the same answer
       - run: python perception/evaluate_real_drone.py --out results/real_drone.json
       - uses: actions/upload-artifact@v4
         with:

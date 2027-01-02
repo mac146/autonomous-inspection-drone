@@ -13,5 +13,5 @@ if [ ! -x "$HOME/venv-drone/bin/python" ]; then
   sudo apt-get install -y python3-venv
   python3 -m venv --system-site-packages "$HOME/venv-drone"
 fi
-"$HOME/venv-drone/bin/pip" install pymavlink
+"$HOME/venv-drone/bin/pip" install pymavlink onnx onnxruntime    # the last two: a faster damage detector
 echo "PX4 is ready. Start the cockpit with: bash simulation/cockpit.sh"

@@ -101,8 +101,8 @@ class Cockpit:
         self.zoom_ready = threading.Event()
         if site.zoom:
             self.feeds["zoom"] = Feed()
-            self.detector = BladeDetector(zoom=True)
             cv2.setNumThreads(4)     # leave the other cores to the simulator and PX4
+            self.detector = BladeDetector(zoom=True)
         self.pilot = Pilot(engine, site, self._event)
         self.pilot.obstacles = Avoider(site.fence_x, site.fence_y)
         self.node = Node()
