@@ -8,7 +8,7 @@ rotorpy
 
 # Optional, later milestones (NOT required for the above):
 #   flask                        # web dashboard
-#   opencv-python, torch         # real perception
+#   "opencv-python<5", torch     # real perception; version 5 renames the layers we read
 #
 # The Gazebo simulation (simulation/) is a system install of ROS 2 Jazzy + Gazebo on
 # Ubuntu 24.04 (see simulation/setup/), not a pip dependency.

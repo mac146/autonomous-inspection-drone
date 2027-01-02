@@ -183,7 +183,25 @@ unchanged. It needs damaged **and** healthy photos from the same real site.
 - **Do not use it on the plain simulator sites:** it raised false alarms on 67% of their clean
   views (31 of 46). They keep the rust-colour detector. Zoomed in on the realistic `photos` site
   it does work: see section 7.
-- It says nothing yet about a different wind farm, camera or drone.
+- These numbers do not carry over to a different wind farm, camera or drone; see below.
+
+**Another turbine, photographed by a real drone** (`perception/evaluate_real_drone.py`, run on
+GitHub's computers). 48 photos of the Nordtank turbine in Denmark
+([doi 10.17632/hd96prn3nc](https://doi.org/10.17632/hd96prn3nc.2), CC BY-NC 3.0, used only for
+testing), damage marked by Gohar et al. Cut into squares of 640 pixels:
+
+| alarm threshold | marked damage found | squares without marks that raised an alarm |
+|---|---|---|
+| 0.5 | 53 of 113 (47%) | 950 of 1,998 (48%) |
+| 0.7 | 35 (31%) | 720 (36%) |
+| 0.9 | 22 (19%) | 390 (20%) |
+| 0.95 | 13 (12%) | 232 (12%) |
+
+At every threshold it alarms about as often where nothing is marked as it finds marked damage, so
+here it is hardly better than guessing. Squares of 1,024 pixels were worse (37 of 110 found, alarms on
+408 of 736). The comparison is rough: unmarked squares include background, and some damage may be
+unmarked. The good scores in simulated flights use photos from the training source, and do not
+show that it would work on a real turbine.
 
 With the measured miss rate (27%), `budget_planner` still catches about 0.32 more of the
 high-priority defects than the rules at any false-alarm rate tried (5%, 20%, 40%):

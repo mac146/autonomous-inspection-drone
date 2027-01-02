@@ -1,0 +1,118 @@
+{
+ "photos": 48,
+ "detector_input": 640,
+ "results": [
+  {
+   "square_px": 640,
+   "threshold": 0.5,
+   "marks": 113,
+   "found": 53,
+   "unmarked_squares": 1998,
+   "alarms_there": 950,
+   "by_kind": {
+    "edge crack": "6 of 13",
+    "edge erosion": "37 of 77",
+    "lightning receptor damage": "3 of 6",
+    "surface peeling": "7 of 17"
+   }
+  },
+  {
+   "square_px": 640,
+   "threshold": 0.7,
+   "marks": 113,
+   "found": 35,
+   "unmarked_squares": 1998,
+   "alarms_there": 720,
+   "by_kind": {
+    "edge crack": "2 of 13",
+    "edge erosion": "25 of 77",
+    "lightning receptor damage": "3 of 6",
+    "surface peeling": "5 of 17"
+   }
+  },
+  {
+   "square_px": 640,
+   "threshold": 0.9,
+   "marks": 113,
+   "found": 22,
+   "unmarked_squares": 1998,
+   "alarms_there": 390,
+   "by_kind": {
+    "edge crack": "1 of 13",
+    "edge erosion": "17 of 77",
+    "lightning receptor damage": "3 of 6",
+    "surface peeling": "1 of 17"
+   }
+  },
+  {
+   "square_px": 640,
+   "threshold": 0.95,
+   "marks": 113,
+   "found": 13,
+   "unmarked_squares": 1998,
+   "alarms_there": 232,
+   "by_kind": {
+    "edge crack": "0 of 13",
+    "edge erosion": "9 of 77",
+    "lightning receptor damage": "3 of 6",
+    "surface peeling": "1 of 17"
+   }
+  },
+  {
+   "square_px": 1024,
+   "threshold": 0.5,
+   "marks": 110,
+   "found": 37,
+   "unmarked_squares": 736,
+   "alarms_there": 408,
+   "by_kind": {
+    "edge crack": "2 of 13",
+    "edge erosion": "31 of 73",
+    "lightning receptor damage": "0 of 8",
+    "surface peeling": "4 of 16"
+   }
+  },
+  {
+   "square_px": 1024,
+   "threshold": 0.7,
+   "marks": 110,
+   "found": 17,
+   "unmarked_squares": 736,
+   "alarms_there": 319,
+   "by_kind": {
+    "edge crack": "0 of 13",
+    "edge erosion": "15 of 73",
+    "lightning receptor damage": "0 of 8",
+    "surface peeling": "2 of 16"
+   }
+  },
+  {
+   "square_px": 1024,
+   "threshold": 0.9,
+   "marks": 110,
+   "found": 4,
+   "unmarked_squares": 736,
+   "alarms_there": 160,
+   "by_kind": {
+    "edge crack": "0 of 13",
+    "edge erosion": "4 of 73",
+    "lightning receptor damage": "0 of 8",
+    "surface peeling": "0 of 16"
+   }
+  },
+  {
+   "square_px": 1024,
+   "threshold": 0.95,
+   "marks": 110,
+   "found": 4,
+   "unmarked_squares": 736,
+   "alarms_there": 103,
+   "by_kind": {
+    "edge crack": "0 of 13",
+    "edge erosion": "4 of 73",
+    "lightning receptor damage": "0 of 8",
+    "surface peeling": "0 of 16"
+   }
+  }
+ ]
+}
