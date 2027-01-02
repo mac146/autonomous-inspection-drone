@@ -15,16 +15,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: quick, args: "--most 15 --old 60 --nordtank 6 --seeds 1"}
-          - {name: full, args: ""}
+          - {name: quick, args: "--network dinov2 --most 15 --old 60 --nordtank 6 --seeds 1"}
+          - {name: full, args: "--network dinov2"}      # without it: MobileNetV2, as the detector uses now
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install numpy "opencv-python-headless<5"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install transformers
       - run: bash simulation/setup/04_blade_detector_data.sh
       - run: |
           curl -fL --retry 5 -A blade-detector-test -o wtbs.zip https://ndownloader.figshare.com/files/53997608

@@ -10,6 +10,9 @@ licences allow any use:
 Tested on the Nordtank photos of evaluate_real_drone.py, which are never used for training or
 for choosing anything. Training photos that look like a copy of a test photo are left out.
 
+--network dinov2 looks through DINOv2 small (Apache 2.0, needs torch and transformers) instead of
+MobileNetV2: about ten times the work, but its features carry over better to unfamiliar pictures.
+
 "ranking" is the chance that a damaged square scores higher than an unmarked one: 0.5 is guessing.
 """
 from __future__ import annotations
@@ -31,13 +34,36 @@ import numpy as np
 from perception import evaluate_real_drone as real
 from perception import healthy_frames
 from perception import train_blade_detector as t
-from perception.blade_detector import Backbone, cells_to_boxes, score_cells
+from perception.blade_detector import MEAN, STD, Backbone, cells_to_boxes, score_cells
 
 NOT_DAMAGE = {"surface stains", "oil leakage"}      # neither damage nor clean: cells ignored
 KEEP = 256                       # features per cell after compression
 CELLS = 60                       # per training photo, damaged and clean each
 TOO_ALIKE = 0.90                 # average features of a training and a test photo
 _net = None
+
+
+class DinoV2:
+    """Two layers of DINOv2 on the same 40 x 40 grid."""
+
+    def __init__(self):
+        import torch
+        from transformers import AutoModel
+        torch.set_num_threads(1)
+        self.torch = torch
+        self.net = AutoModel.from_pretrained("facebook/dinov2-small").eval()
+
+    def __call__(self, rgb):
+        side = 14 * t.GRID
+        x = cv2.resize(rgb, (side, side), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+        x = self.torch.from_numpy(((x - MEAN) / STD).transpose(2, 0, 1)[None])
+        with self.torch.inference_mode():
+            layers = self.net(x, output_hidden_states=True).hidden_states
+        # the first value of each layer describes the whole picture
+        return np.concatenate([layers[k][0, 1:].numpy() for k in (8, 12)], axis=1)
+
+
+NETWORKS = {"mobilenet": Backbone, "dinov2": DinoV2}
 
 
 def read(path):
@@ -57,10 +83,10 @@ def boxes_from_yolo(path):
     return out
 
 
-def start(projection):
+def start(network, projection):
     global _net
     cv2.setNumThreads(1)
-    _net = (Backbone(), *projection)
+    _net = (NETWORKS[network](), *projection)
 
 
 def raw_cells(path):
@@ -138,6 +164,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--wtbs", type=Path, required=True)
     ap.add_argument("--healthy", type=Path, required=True, help="folder of healthy_frames.py")
+    ap.add_argument("--network", choices=NETWORKS, default="mobilenet")
     ap.add_argument("--most", type=int, default=450, help="new photos per kind of damage")
     ap.add_argument("--old", type=int, default=2000)
     ap.add_argument("--nordtank", type=int, default=48)
@@ -201,14 +228,14 @@ def main():
 
     spawn = mp.get_context("spawn")
     some = [path[n] for n in rng.permutation(names)[:240]]
-    with spawn.Pool(4, start, ((None, None),)) as pool:
+    with spawn.Pool(4, start, (args.network, (None, None))) as pool:
         x = np.concatenate(pool.map(raw_cells, some, 8))
     center = x.mean(0)
     axes = np.linalg.eigh(np.cov((x - center).T))[1][:, ::-1][:, :KEEP].astype(np.float32)
     center = center.astype(np.float32)
 
     grids, means, prints, flipped = {}, [], [], {}
-    with spawn.Pool(4, start, ((center, axes),)) as pool:
+    with spawn.Pool(4, start, (args.network, (center, axes))) as pool:
         for k, (r, (f, m, p)) in enumerate(zip(tiles, pool.imap(look, [r["job"] for r in tiles], 8))):
             r["x"], r["mean"] = f, m
             if k % 500 == 0:
@@ -280,7 +307,7 @@ def main():
                                     cells_to_boxes(s[n], level, 1000, 1000)], damage)
         return {k: r[k] for k in ("defects", "defects_found", "alarms_on_real_damage", "f1")}
 
-    out = {"facts": facts, "runs": []}
+    out = {"network": args.network, "facts": facts, "runs": []}
     for which in (("old",), ("new",), ("old", "new"), ("old", "new", "healthy")):
         for seed in range(args.seeds):
             rng = np.random.default_rng(seed)
