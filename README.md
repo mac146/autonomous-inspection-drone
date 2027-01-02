@@ -33,13 +33,13 @@ A separate safety layer checks every decision: distance to blades, wind, battery
 
 | Test, all in simulation | Result |
 |---|---|
-| Whole inspections on PX4 with photos of real damage, 5 flights | 51 of 70 damages found, 1 false report |
-| The same among cranes that are not on the map, 1 flight | 10 of 14 found, 1 false report, never closer than 1.7 m to an obstacle |
+| Whole inspections on PX4 with photos of real damage, 2 flights with the newest detector | 23 of 28 damages found, 1 false report (5 flights with the one before: 51 of 70, 1 false) |
+| The same among cranes that are not on the map, 1 flight, detector before | 10 of 14 found, 1 false report, never closer than 1.7 m to an obstacle |
 | Conveyor belt with a heat camera on PX4, 12 flights | all landed, 41 of 54 failing rollers found, among them all 36 that ran at least 14 degrees warmer than the belt, 4 false alarms (a single plain pass: 41 found, 40 false alarms) |
 | Obstacles that are not on the map, 100 random sites, idealised drone | 0 crashes, against 58 without avoidance |
 | The same on PX4 in gusty wind, 7 flights | all landed, no contact |
 | Position without GPS, 20 simulated walks of 20 m | 0.64% drift (13 cm), worst 1.3% |
-| Detector alone through the zoom camera, 3 layouts | 36 of 42 damages found, 4 false alarms on 57 healthy spots |
+| Detector alone through the zoom camera, 4 layouts | 51 of 56 damages found, no false alarm on 205 healthy spots (the one before: 46 and 5) |
 | Battery planning: 12 turbines, too little battery for all, PX4 | all 3 serious defects found in 5 of 5 flights |
 | Gusty wind, 5 m/s average, close to the blades, PX4 | 14 of 14 flights landed, no contact |
 | Choosing where to look, 200 random wind farms, idealised drone | 84% of serious defects, against 44% with fixed rules |
@@ -48,7 +48,8 @@ Two more flights froze on a known fault of the test setup and are not counted. R
 [recorded_results/](recorded_results/). Method and failures: [RESEARCH.md](RESEARCH.md).
 
 **What it cannot do yet:** it has never flown on real hardware. In the film's flights it found 10 of 14 damages with one
-false report, and 2 of 3 failing rollers with none. About one damage in four is still missed.
+false report, and 2 of 3 failing rollers with none. With the newer detector, about one damage in
+five is still missed.
 The detector misses faint damage,
 and on photos of whole healthy blades from another source it raised false alarms on 34 to 44%. The back of a
 blade behind the tower stays unseen, and the back is skipped when the wind blows towards it.

@@ -205,6 +205,22 @@ behind), three layouts (`perception/evaluate_zoom_photos.py`):
 | Front | 19 of 22 | 2 of 30 |
 | Back | 17 of 20 | 2 of 27 |
 
+**Then it was also trained through the zoom camera.** In flight, 20 of 23 missed damages were in plain view
+(the tower hid the other 3): the detector had learnt from ordinary photographs and never seen damage the way the drone
+does. `perception/make_zoom_photos.py` puts damage from the *training* photos on simulated blades and
+photographs it like the drone, and `perception/train_zoom_head.py` trains on both kinds. Its
+threshold was chosen on validation photos. On the held-out photos above, four layouts, same pictures for both:
+
+| Detector | Damages found | False alarms on healthy spots |
+|---|---|---|
+| Ordinary photos only | 46 of 56 | 5 of 205 |
+| Ordinary and zoom photos | 51 of 56 | 0 of 205 |
+
+Two whole flights with it: 12 of 14 on layout 0 (8 of 14 before, same program otherwise except for the true-height
+repair in section 8) and 11 of 14 with one false report on layout 21, which had never been flown. That false report
+is real damage, reported 1.2 m from its place, where 1 m is allowed; it counts as a miss and as a
+false report. More flights are needed to be sure of the gain.
+
 **Whole flights on PX4**, 4 m/s wind, no human input (`simulation/demo/record_flight.py`).
 Each
 version came from looking at what the one before it missed, so layouts 0 and 7 were used for tuning.
